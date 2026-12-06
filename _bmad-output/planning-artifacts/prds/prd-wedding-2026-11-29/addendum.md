@@ -1,7 +1,7 @@
 ---
 title: "Addendum – PRD Hochzeits-App Jana & Claudio"
 created: 2026-11-29
-updated: 2026-11-29
+updated: 2026-12-06
 ---
 
 # Addendum zum PRD
@@ -13,8 +13,8 @@ Inhalte für Architektur und Umsetzung, die nicht ins PRD gehören.
 - Backend: Spring Boot (aktueller Stack), Mehrschicht-Architektur
 - Frontend: Spring Boot mit Thymeleaf, Bootstrap (vorerst Template der Prototypen unter `\bootstrap\*`)
 - API: REST, dokumentiert mit Swagger/OpenAPI
-- Datenbank: MariaDB 10 (Host 192.168.1.10, DB/User `wedding`), später Wechsel auf PostgreSQL – beide müssen unterstützt werden. Passwort nur zur Laufzeit via Umgebungsvariable/Docker-Secret.
-- E-Mail: Versand über gmx.ch (SMTP); Zugangsdaten folgen, nur via Umgebungsvariable/Docker-Secret.
+- Datenbank: MariaDB ab 10.11 (heute Host 192.168.1.10 mit 10.3 – zu alt; Betrieb ab Umzug Ende Dezember 2026 auf der DS925+; DB/User `wedding`), später Wechsel auf PostgreSQL – beide müssen unterstützt werden. Passwort nur zur Laufzeit via Umgebungsvariable/Docker-Secret.
+- E-Mail: Versand über Infomaniak (SMTP, bezahltes Abo: 500 E-Mails/Tag, max. 100 Empfänger pro Mail; Entscheid 2026-12-06, ersetzt gmx.ch); Zugangsdaten nur via Umgebungsvariable/Docker-Secret.
 - Domain: janaundclaudio.andreses.ch, später janaundclaudio.ch; nur TLS; Let's-Encrypt-Zertifikat mit automatischer Erneuerung.
 - Paketierung: Docker-Image; nach jedem Release neues Image bauen und exportieren.
 - Bestehender Platzhalter: nginx-unprivileged (alpine-slim), Port 8085→8080, read-only Container (`platzhalter/`).

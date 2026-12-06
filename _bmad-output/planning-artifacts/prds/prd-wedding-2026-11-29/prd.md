@@ -2,7 +2,7 @@
 title: "PRD – Hochzeits-App Jana & Claudio"
 status: final
 created: 2026-11-29
-updated: 2026-11-29
+updated: 2026-12-06
 ---
 
 # PRD – Hochzeits-App Jana & Claudio
@@ -207,12 +207,12 @@ Planungsannahmen; das Hochzeitsdatum ist fix, alle anderen Daten sind verschiebb
 
 ### Betrieb & Zuverlässigkeit
 
-- **NFR-9** Die App läuft mit MariaDB 10 und ohne Code-Änderung mit PostgreSQL.
+- **NFR-9** Die App läuft mit MariaDB ab 10.11 und ohne Code-Änderung mit PostgreSQL.
 - **NFR-10** Auslieferung als Docker-Image; pro Release wird ein neues Image gebaut und exportiert.
 - **NFR-11** Im Monat vor dem Anmeldeschluss weniger als 3 Ausfälle (S5). Die Datenbank wird täglich gesichert (bestehendes Backup über die Synology).
 - **NFR-12** Seiten laden auf dem Handy über eine normale Mobilfunkverbindung in unter 3 Sekunden; Fotos werden für die Anzeige verkleinert.
 - **NFR-14** Die App schreibt übliche Anwendungslogs, sodass Fehler nachvollzogen und behoben werden können; Logs enthalten keine Passwörter oder Magic-Link-Tokens.
-- **NFR-18** Massenmails (Einladungen, Reminder, Rundmail) werden gedrosselt in Etappen von 10 E-Mails versendet, damit die Limits des GMX-Kontos nicht überschritten werden. Die Pause zwischen den Etappen beträgt ca. 1 Minute; fehlgeschlagene E-Mails werden dem Administrator angezeigt. **Risiko:** Versandlimits und Zustellbarkeit bei GMX sind vor M2 zu testen.
+- **NFR-18** Massenmails (Einladungen, Reminder, Rundmail) werden über das Infomaniak-Konto (SMTP) einzeln pro Empfänger und gedrosselt in Etappen von 50 E-Mails mit Pause versendet. Das Tageskontingent von 500 E-Mails wird eingehalten: Ist es erreicht, läuft der Versand am nächsten Tag weiter. Etappengrösse, Pause und Tageskontingent sind konfigurierbar; fehlgeschlagene E-Mails werden dem Administrator angezeigt. **Risiko:** Zustellbarkeit (Spam-Einstufung, SPF/DKIM) ist vor M2 per Testversand zu prüfen.
 
 ### Qualität
 
@@ -223,5 +223,5 @@ Planungsannahmen; das Hochzeitsdatum ist fix, alle anderen Daten sind verschiebb
 | Punkt | Verantwortlich | Spätestens |
 |---|---|---|
 | Liste der Textbausteine pro Geschenk-Kategorie (FR-37) | Peter | vor Umsetzung der Stories zu F7 |
-| GMX-Zugangsdaten und Test der Versandlimits (NFR-18) | Peter | vor M2 (Einladungsversand) |
+| Infomaniak-Zugangsdaten und Testversand zur Zustellbarkeit (NFR-18) | Peter | vor M2 (Einladungsversand) |
 | Zweiter Faktor (TOTP) für den Administrator | Peter | nach v1 wieder aufgreifen |
