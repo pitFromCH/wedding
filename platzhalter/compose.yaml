@@ -1,0 +1,11 @@
+services:
+  platzhalter:
+    build: .
+    image: wedding-platzhalter:latest
+    container_name: wedding-platzhalter
+    ports:
+      - "8085:8080"
+    read_only: true
+    tmpfs:
+      - /tmp
+    restart: unless-stopped

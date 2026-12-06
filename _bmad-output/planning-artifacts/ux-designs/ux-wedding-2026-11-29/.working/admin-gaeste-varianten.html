@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Admin Gästeverwaltung – Varianten</title>
+<style>
+/* Entwurf zur Entscheidung "eine Gästeliste vs. zwei Seiten" (FR-26..32, FR-43, FR-44).
+   Basis: Tabler-Look (neutral), Akzent Rose-Gold aus Prototyp V1. Offline, ohne JS. */
+:root{
+  --bg:#f6f8fb; --card:#fff; --line:#e6e8ee; --text:#1d273b; --muted:#667085;
+  --accent:#c48a5a; --accent-d:#a86f42; --accent-soft:#f6ece3;
+  --ok:#2f9e5b; --ok-soft:#e5f5ec; --no:#c0392b; --no-soft:#fbe9e7;
+  --wait:#b7791f; --wait-soft:#fdf3e1; --info:#3b6fd4; --info-soft:#e8effc; --grey-soft:#eef0f4;
+  --radius:8px; --sidebar:232px;
+}
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text)}
+.switch{position:sticky;top:0;z-index:5;background:#1d273b;color:#fff;padding:10px 16px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.switch b{margin-right:8px}
+.switch label{padding:6px 12px;border-radius:999px;background:#334160;cursor:pointer;font-size:13px}
+input[name=v]{display:none}
+#vA:checked ~ .switch label[for=vA],#vB:checked ~ .switch label[for=vB],#vM:checked ~ .switch label[for=vM],#vD:checked ~ .switch label[for=vD]{background:var(--accent)}
+.view{display:none}
+#vA:checked ~ .vA,#vB:checked ~ .vB,#vM:checked ~ .vM,#vD:checked ~ .vD{display:block}
+.shell{display:flex;min-height:calc(100vh - 48px)}
+aside{width:var(--sidebar);background:#fff;border-right:1px solid var(--line);padding:18px 12px;flex-shrink:0}
+.brand{font-weight:700;font-size:15px;padding:4px 10px 18px;display:flex;align-items:center;gap:8px}
+.brand i{width:26px;height:26px;border-radius:7px;background:var(--accent);display:inline-block}
+nav a{display:flex;justify-content:space-between;padding:8px 10px;border-radius:6px;color:var(--text);text-decoration:none;margin-bottom:2px}
+nav a.on{background:var(--accent-soft);color:var(--accent-d);font-weight:600}
+nav a small{color:var(--muted)}
+main{flex:1;padding:22px 28px;min-width:0}
+h1{font-size:20px;margin:0}
+.head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:16px;flex-wrap:wrap}
+.sub{color:var(--muted);font-size:13px;margin-top:2px}
+.btn{display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:6px;border:1px solid var(--line);background:#fff;font:inherit;color:var(--text)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius)}
+.tabs{display:flex;gap:4px;padding:0 12px;border-bottom:1px solid var(--line);overflow-x:auto}
+.tabs span{padding:11px 10px;color:var(--muted);white-space:nowrap;border-bottom:2px solid transparent}
+.tabs span.on{color:var(--text);border-color:var(--accent);font-weight:600}
+.tabs em{font-style:normal;background:var(--grey-soft);border-radius:999px;padding:1px 7px;margin-left:4px;font-size:12px}
+.tabs span.on em{background:var(--accent-soft);color:var(--accent-d)}
+.toolbar{display:flex;gap:8px;padding:12px;align-items:center;flex-wrap:wrap}
+.search{flex:1;min-width:180px;padding:7px 10px;border:1px solid var(--line);border-radius:6px;color:var(--muted)}
+.bulk{display:flex;gap:8px;align-items:center;padding:9px 12px;background:var(--accent-soft);border-top:1px solid var(--line);border-bottom:1px solid var(--line);flex-wrap:wrap}
+.bulk b{color:var(--accent-d)}
+table{width:100%;border-collapse:collapse}
+th{text-align:left;font-size:12px;text-transform:uppercase;letter-spacing:.03em;color:var(--muted);font-weight:600;padding:9px 12px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:middle}
+tr.sel td{background:#fbf6f1}
+.cb{width:15px;height:15px;border:1.5px solid #b6bcc8;border-radius:4px;display:inline-block;vertical-align:middle}
+.cb.on{background:var(--accent);border-color:var(--accent)}
+.name b{display:block}.name small{color:var(--muted)}
+.chip{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:600;white-space:nowrap}
+.c-ok{background:var(--ok-soft);color:var(--ok)}.c-no{background:var(--no-soft);color:var(--no)}
+.c-wait{background:var(--wait-soft);color:var(--wait)}.c-info{background:var(--info-soft);color:var(--info)}
+.c-grey{background:var(--grey-soft);color:var(--muted)}
+.role{display:inline-block;width:22px;height:22px;line-height:22px;text-align:center;border-radius:5px;font-size:11px;font-weight:700;background:var(--grey-soft);color:var(--muted);margin-right:2px}
+.role.on{background:var(--accent-soft);color:var(--accent-d)}
+.na{color:#c3c8d2}
+.note{color:var(--muted);font-size:12px}
+.foot{display:flex;justify-content:space-between;padding:10px 12px;color:var(--muted);font-size:13px}
+.explain{background:#fff;border:1px dashed var(--accent);border-radius:var(--radius);padding:12px 14px;margin-bottom:16px;color:#5a4636;font-size:13px}
+.explain b{color:var(--accent-d)}
+.grid{display:grid;gap:14px}
+.kpis{grid-template-columns:repeat(auto-fit,minmax(210px,1fr));margin-bottom:14px}
+.kpi{padding:14px 16px}
+.kpi h3{margin:0 0 4px;font-size:13px;color:var(--muted);font-weight:600}
+.kpi .big{font-size:26px;font-weight:700}
+.kpi .big small{font-size:13px;color:var(--muted);font-weight:500}
+.bar{display:flex;height:8px;border-radius:99px;overflow:hidden;background:var(--grey-soft);margin:10px 0 6px}
+.bar i{display:block}
+.legend{display:flex;gap:10px;font-size:12px;color:var(--muted);flex-wrap:wrap}
+.legend span::before{content:"";display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:4px;background:currentColor}
+.todo li{padding:9px 0;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:8px;align-items:center}
+.todo{list-style:none;margin:0;padding:0 16px}
+.two{grid-template-columns:2fr 1fr}
+.cardh{padding:12px 16px;border-bottom:1px solid var(--line);font-weight:600;display:flex;justify-content:space-between}
+/* Mobile-Ansicht */
+.phone{width:380px;margin:20px auto;border:10px solid #1d273b;border-radius:34px;overflow:hidden;background:var(--bg);box-shadow:0 10px 30px rgba(0,0,0,.15)}
+.phone .top{background:#fff;padding:12px 14px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line)}
+.phone .burger{width:22px;height:14px;border-top:2px solid var(--text);border-bottom:2px solid var(--text);position:relative}
+.phone .burger::after{content:"";position:absolute;left:0;right:0;top:4px;border-top:2px solid var(--text)}
+.mcard{background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px;margin:10px 12px}
+.mcard .row{display:flex;justify-content:space-between;align-items:center;margin-top:8px;gap:6px;flex-wrap:wrap}
+.fab{position:sticky;bottom:12px;margin:12px auto 14px;display:block;width:calc(100% - 24px);text-align:center;justify-content:center}
+@media (max-width:900px){aside{display:none}main{padding:16px}.two{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<input type="radio" name="v" id="vD" checked>
+<input type="radio" name="v" id="vA">
+<input type="radio" name="v" id="vB">
+<input type="radio" name="v" id="vM">
+<div class="switch">
+  <b>Entwurf Admin</b>
+  <label for="vD">0 · Übersicht</label>
+  <label for="vA">A · Eine Gästeliste</label>
+  <label for="vB">B · Zwei Seiten</label>
+  <label for="vM">A auf dem Handy</label>
+</div>
+
+<!-- ================= Übersicht ================= -->
+<div class="view vD"><div class="shell">
+<aside>
+  <div class="brand"><i></i>Jana &amp; Claudio · Admin</div>
+  <nav>
+    <a class="on" href="#">Übersicht</a>
+    <a href="#">Gäste <small>72</small></a>
+    <a href="#">Wunschliste <small>38</small></a>
+    <a href="#">Fotos</a>
+    <a href="#">Rundmail</a>
+    <a href="#">Einstellungen</a>
+  </nav>
+</aside>
+<main>
+  <div class="explain"><b>Übersicht (Vorschlag):</b> Oben die drei Anlässe als Kennzahlen mit Balken (Zusage / Absage / offen), darunter „Was ist zu tun?“ mit direkten Aktionen. Die Reihenfolge der Kacheln ist noch offen – sag mir, was dir am wichtigsten ist.</div>
+  <div class="head"><div><h1>Übersicht</h1><div class="sub">Anmeldeschluss 31.05.2027 · noch 47 Tage</div></div></div>
+  <div class="grid kpis">
+    <div class="card kpi"><h3>Apéro</h3><div class="big">96 <small>Personen zugesagt · 48 Haushalte</small></div>
+      <div class="bar"><i style="width:67%;background:var(--ok)"></i><i style="width:8%;background:var(--no)"></i></div>
+      <div class="legend"><span style="color:var(--ok)">48 Zusagen</span><span style="color:var(--no)">6 Absagen</span><span style="color:#b6bcc8">18 offen</span></div></div>
+    <div class="card kpi"><h3>Hochzeit</h3><div class="big">64 <small>Personen zugesagt · 31 Haushalte</small></div>
+      <div class="bar"><i style="width:72%;background:var(--ok)"></i><i style="width:7%;background:var(--no)"></i></div>
+      <div class="legend"><span style="color:var(--ok)">31 Zusagen</span><span style="color:var(--no)">3 Absagen</span><span style="color:#b6bcc8">9 offen</span></div></div>
+    <div class="card kpi"><h3>Ferien</h3><div class="big">22 <small>Personen zugesagt · 11 Haushalte</small></div>
+      <div class="bar"><i style="width:65%;background:var(--ok)"></i><i style="width:12%;background:var(--no)"></i></div>
+      <div class="legend"><span style="color:var(--ok)">11 Zusagen</span><span style="color:var(--no)">2 Absagen</span><span style="color:#b6bcc8">4 offen</span></div></div>
+    <div class="card kpi"><h3>Wunschliste</h3><div class="big">21 <small>von 38 Geschenken reserviert</small></div>
+      <div class="bar"><i style="width:55%;background:var(--accent)"></i></div>
+      <div class="legend"><span style="color:var(--accent)">21 reserviert</span><span style="color:#b6bcc8">17 offen</span></div></div>
+  </div>
+  <div class="grid two">
+    <div class="card"><div class="cardh">Was ist zu tun?</div>
+      <ul class="todo">
+        <li><span><span class="chip c-wait">9</span> Haushalte haben ihren Link noch nicht eingelöst (3 abgelaufen)</span><span class="btn">Neue Links senden</span></li>
+        <li><span><span class="chip c-wait">14</span> Haushalte ohne Rückmeldung</span><span class="btn">Reminder senden</span></li>
+        <li><span><span class="chip c-no">1</span> Konto gesperrt (zu viele Fehlversuche)</span><span class="btn">Ansehen</span></li>
+        <li><span><span class="chip c-info">2</span> neue Bemerkungen seit gestern</span><span class="btn">Lesen</span></li>
+      </ul>
+    </div>
+    <div class="card"><div class="cardh">Letzte Aktivitäten</div>
+      <ul class="todo">
+        <li><span class="note">heute 09:12</span><span>Familie Brunner: Zusage Apéro, 4 P.</span></li>
+        <li><span class="note">gestern</span><span>Vreni Muster: Kaffeemaschine reserviert</span></li>
+        <li><span class="note">gestern</span><span>Marco Rossi: Passwort gesetzt</span></li>
+      </ul>
+    </div>
+  </div>
+</main></div></div>
+
+<!-- ================= Variante A ================= -->
+<div class="view vA"><div class="shell">
+<aside>
+  <div class="brand"><i></i>Jana &amp; Claudio · Admin</div>
+  <nav>
+    <a href="#">Übersicht</a>
+    <a class="on" href="#">Gäste <small>72</small></a>
+    <a href="#">Wunschliste <small>38</small></a>
+    <a href="#">Fotos</a>
+    <a href="#">Rundmail</a>
+    <a href="#">Einstellungen</a>
+  </nav>
+</aside>
+<main>
+  <div class="explain"><b>Variante A – eine Gästeliste für alles:</b> Stammdaten, Einladungsstatus und Rückmeldungen pro Anlass in einer Tabelle (Matrix Haushalt × Apéro/Hochzeit/Ferien). Filter-Tabs mit Zählern; wer Zeilen anhakt, bekommt die Sammelaktionen-Leiste (Reminder, neuer Link, Rollen). Sortierbar nach Name, Vorname, Anlass.</div>
+  <div class="head">
+    <div><h1>Gäste</h1><div class="sub">72 Haushalte · 158 Personen eingeladen</div></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><span class="btn">Importieren</span><span class="btn">+ Gast</span><span class="btn primary">Einladungen senden</span></div>
+  </div>
+  <div class="card">
+    <div class="tabs">
+      <span>Alle<em>72</em></span><span>Nicht eingeladen<em>0</em></span><span>Link offen<em>9</em></span>
+      <span class="on">Keine Rückmeldung<em>14</em></span><span>Zugesagt<em>51</em></span><span>Abgesagt<em>7</em></span><span>Gesperrt<em>1</em></span>
+    </div>
+    <div class="toolbar"><span class="search">Suchen nach Name oder E-Mail …</span><span class="btn">Anlass: alle ▾</span><span class="btn">Rolle: alle ▾</span></div>
+    <div class="bulk"><b>3 ausgewählt</b><span class="btn primary">Reminder senden</span><span class="btn">Neuen Link senden</span><span class="btn">Rollen ändern</span><span class="note">Versand erfolgt in Etappen à 10</span></div>
+    <div style="overflow-x:auto">
+    <table>
+      <tr><th></th><th>Haushalt ▲</th><th>Rollen</th><th>Einladung</th><th>Apéro</th><th>Hochzeit</th><th>Ferien</th><th>Pers.</th><th>Letzter Reminder</th><th></th></tr>
+      <tr class="sel"><td><span class="cb on"></span></td><td class="name"><b>Brunner Thomas</b><small>t.brunner@… · DE</small></td>
+        <td><span class="role on">A</span><span class="role on">H</span><span class="role">F</span><span class="role on">W</span></td>
+        <td><span class="chip c-ok">Passwort gesetzt</span></td><td><span class="chip c-wait">offen</span></td><td><span class="chip c-wait">offen</span></td><td class="na">–</td><td>–</td><td class="note">12.03.2027</td><td>⋯</td></tr>
+      <tr class="sel"><td><span class="cb on"></span></td><td class="name"><b>Dubois Claire</b><small>claire.d@… · FR</small></td>
+        <td><span class="role on">A</span><span class="role">H</span><span class="role">F</span><span class="role on">W</span></td>
+        <td><span class="chip c-wait">Link offen · 6 T.</span></td><td><span class="chip c-wait">offen</span></td><td class="na">–</td><td class="na">–</td><td>–</td><td class="note">–</td><td>⋯</td></tr>
+      <tr class="sel"><td><span class="cb on"></span></td><td class="name"><b>Rossi Marco</b><small>m.rossi@… · IT</small></td>
+        <td><span class="role on">A</span><span class="role on">H</span><span class="role on">F</span><span class="role on">W</span></td>
+        <td><span class="chip c-ok">Passwort gesetzt</span></td><td><span class="chip c-ok">✓ Zusage</span></td><td><span class="chip c-wait">offen</span></td><td><span class="chip c-wait">offen</span></td><td>2</td><td class="note">–</td><td>⋯</td></tr>
+      <tr><td><span class="cb"></span></td><td class="name"><b>Muster Vreni</b><small>vreni.m@… · DE · 💬 Bemerkung</small></td>
+        <td><span class="role on">A</span><span class="role on">H</span><span class="role">F</span><span class="role on">W</span></td>
+        <td><span class="chip c-ok">Passwort gesetzt</span></td><td><span class="chip c-ok">✓ Zusage</span></td><td><span class="chip c-no">✗ Absage</span></td><td class="na">–</td><td>2</td><td class="note">–</td><td>⋯</td></tr>
+      <tr><td><span class="cb"></span></td><td class="name"><b>Smith Emma</b><small>emma.s@… · EN</small></td>
+        <td><span class="role on">A</span><span class="role">H</span><span class="role">F</span><span class="role">W</span></td>
+        <td><span class="chip c-no">Link abgelaufen</span></td><td><span class="chip c-wait">offen</span></td><td class="na">–</td><td class="na">–</td><td>–</td><td class="note">01.03.2027</td><td>⋯</td></tr>
+    </table>
+    </div>
+    <div class="foot"><span>5 von 14 angezeigt</span><span>‹ 1 2 3 ›</span></div>
+  </div>
+</main></div></div>
+
+<!-- ================= Variante B ================= -->
+<div class="view vB"><div class="shell">
+<aside>
+  <div class="brand"><i></i>Jana &amp; Claudio · Admin</div>
+  <nav>
+    <a href="#">Übersicht</a>
+    <a class="on" href="#">Gäste <small>72</small></a>
+    <a class="on" href="#" style="background:#fff;border:1px dashed var(--accent)">Rückmeldungen <small>65</small></a>
+    <a href="#">Wunschliste <small>38</small></a>
+    <a href="#">Fotos</a>
+    <a href="#">Rundmail</a>
+    <a href="#">Einstellungen</a>
+  </nav>
+</aside>
+<main>
+  <div class="explain"><b>Variante B – zwei Seiten:</b> „Gäste“ verwaltet Stammdaten, Rollen und Einladungsstatus (oben). „Rückmeldungen“ ist eine eigene, sortierbare Liste nur mit Zu-/Absagen (unten) – nah an der ursprünglichen Anforderung. Einfacher pro Seite, aber für „wer hat noch nicht geantwortet?“ springt man zwischen den Seiten.</div>
+  <div class="head"><div><h1>Gäste</h1><div class="sub">Stammdaten &amp; Einladungen</div></div>
+    <div style="display:flex;gap:8px"><span class="btn">Importieren</span><span class="btn">+ Gast</span><span class="btn primary">Einladungen senden</span></div></div>
+  <div class="card" style="margin-bottom:22px">
+    <div class="tabs"><span class="on">Alle<em>72</em></span><span>Link offen<em>9</em></span><span>Gesperrt<em>1</em></span></div>
+    <table>
+      <tr><th>Haushalt ▲</th><th>E-Mail</th><th>Sprache</th><th>Rollen</th><th>Einladung</th><th></th></tr>
+      <tr><td><b>Brunner Thomas</b></td><td>t.brunner@…</td><td>DE</td><td><span class="role on">A</span><span class="role on">H</span><span class="role">F</span><span class="role on">W</span></td><td><span class="chip c-ok">Passwort gesetzt</span></td><td>⋯</td></tr>
+      <tr><td><b>Dubois Claire</b></td><td>claire.d@…</td><td>FR</td><td><span class="role on">A</span><span class="role">H</span><span class="role">F</span><span class="role on">W</span></td><td><span class="chip c-wait">Link offen · 6 T.</span></td><td>⋯</td></tr>
+      <tr><td><b>Smith Emma</b></td><td>emma.s@…</td><td>EN</td><td><span class="role on">A</span><span class="role">H</span><span class="role">F</span><span class="role">W</span></td><td><span class="chip c-no">Link abgelaufen</span></td><td>⋯</td></tr>
+    </table>
+  </div>
+  <div class="head"><div><h1>Rückmeldungen</h1><div class="sub">sortierbar nach Name, Vorname, Anlass</div></div><span class="btn">Reminder an „keine Rückmeldung“</span></div>
+  <div class="card">
+    <div class="tabs"><span class="on">Alle Anlässe</span><span>Apéro</span><span>Hochzeit</span><span>Ferien</span></div>
+    <table>
+      <tr><th>Name ▲</th><th>Vorname</th><th>Anlass</th><th>Status</th><th>Pers.</th><th>Bemerkung</th><th>Datum</th></tr>
+      <tr><td>Muster</td><td>Vreni</td><td>Apéro</td><td><span class="chip c-ok">Zusage</span></td><td>2</td><td class="note">Hans kommt später</td><td class="note">14.02.</td></tr>
+      <tr><td>Muster</td><td>Vreni</td><td>Hochzeit</td><td><span class="chip c-no">Absage</span></td><td>–</td><td></td><td class="note">14.02.</td></tr>
+      <tr><td>Rossi</td><td>Marco</td><td>Apéro</td><td><span class="chip c-ok">Zusage</span></td><td>2</td><td></td><td class="note">20.02.</td></tr>
+      <tr><td>Brunner</td><td>Thomas</td><td>Apéro</td><td><span class="chip c-wait">offen</span></td><td>–</td><td></td><td class="note">–</td></tr>
+    </table>
+  </div>
+</main></div></div>
+
+<!-- ================= Variante A mobil ================= -->
+<div class="view vM">
+  <div class="explain" style="max-width:640px;margin:16px auto 0">Variante A auf dem Handy: Die Tabelle wird zu Karten; Filter-Tabs scrollen horizontal; Sammelaktionen über die Schaltfläche unten.</div>
+  <div class="phone">
+    <div class="top"><span class="burger"></span><b>Gäste</b><span class="note">72</span></div>
+    <div class="tabs" style="background:#fff"><span>Alle<em>72</em></span><span class="on">Keine Rückm.<em>14</em></span><span>Link offen<em>9</em></span></div>
+    <div class="mcard"><div style="display:flex;justify-content:space-between"><b>Brunner Thomas</b><span class="cb on"></span></div>
+      <div class="note">DE · Passwort gesetzt · Reminder 12.03.</div>
+      <div class="row"><span class="chip c-wait">Apéro offen</span><span class="chip c-wait">Hochzeit offen</span></div></div>
+    <div class="mcard"><div style="display:flex;justify-content:space-between"><b>Dubois Claire</b><span class="cb on"></span></div>
+      <div class="note">FR · <span style="color:var(--wait)">Link offen · 6 Tage</span></div>
+      <div class="row"><span class="chip c-wait">Apéro offen</span></div></div>
+    <div class="mcard"><div style="display:flex;justify-content:space-between"><b>Rossi Marco</b><span class="cb"></span></div>
+      <div class="note">IT · Passwort gesetzt · 2 Personen</div>
+      <div class="row"><span class="chip c-ok">Apéro ✓</span><span class="chip c-wait">Hochzeit offen</span><span class="chip c-wait">Ferien offen</span></div></div>
+    <span class="btn primary fab">2 ausgewählt · Reminder senden</span>
+  </div>
+</div>
+</body>
+</html>

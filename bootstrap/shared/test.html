@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Wedding shared modules – Tests</title>
+  <style>
+    body { font: 15px/1.5 system-ui, sans-serif; max-width: 760px; margin: 2rem auto; padding: 0 1rem; color: #222; }
+    h1 { font-size: 1.4rem; }
+    #summary { font-size: 1.2rem; font-weight: 600; padding: .6rem 1rem; border-radius: 6px; }
+    #summary.ok { background: #e3f3e3; color: #1d5e1d; }
+    #summary.fail { background: #fbe3e3; color: #8a1d1d; }
+    ol { padding-left: 1.4rem; }
+    li.pass::marker { content: "✓  "; color: #1d7e1d; }
+    li.fail::marker { content: "✗  "; color: #b01d1d; }
+    li.fail { color: #b01d1d; }
+    #fixture { display: none; }
+  </style>
+</head>
+<body>
+  <h1>Wedding – Tests der gemeinsamen Module</h1>
+  <p id="summary">…</p>
+  <ol id="results"></ol>
+
+  <!-- DOM fixture for filterAccess -->
+  <div id="fixture">
+    <ul id="fx-nav">
+      <li id="fx-l-all">alle</li>
+      <li id="fx-l-apero" data-access="apero">apero</li>
+      <li id="fx-l-hochzeit" data-access="hochzeit">hochzeit</li>
+      <li id="fx-l-ferien" data-access="ferien">ferien</li>
+      <li id="fx-l-wunsch" data-access="wunschliste">wunsch</li>
+      <li id="fx-l-rsvp" data-access="apero hochzeit ferien">rsvp</li>
+    </ul>
+    <section id="fx-s-apero" data-access="apero"><p id="fx-inner" data-access="hochzeit">nested</p></section>
+  </div>
+
+  <!-- DOM fixtures for content bindings / language / responses -->
+  <div id="fixture2" style="display:none">
+    <link data-bs-css href="css/vendor/bootstrap.min.css">
+    <p id="fx-c" data-c="events.apero.place"></p>
+    <ul id="fx-list" data-c-list="events.apero.program"></ul>
+    <div id="fx-rsvp" data-rsvp></div>
+  </div>
+
+  <!-- No body[data-wedding] → access/responses do not auto-init -->
+  <script src="i18n.js"></script>
+  <script src="responses.js"></script>
+  <script src="access.js"></script>
+  <script>
+  (function () {
+    'use strict';
+    var W = window.Wedding;
+    var results = [];
+    function test(name, fn) {
+      var ok = false, msg = '';
+      try { var r = fn(); ok = r === true; if (!ok) msg = ' → got ' + JSON.stringify(r); }
+      catch (e) { msg = ' → ' + e; }
+      results.push({ name: name + msg, ok: ok });
+    }
+
+    var FIXTURE_GUESTS = [
+      { code: 'ABC123', name: 'Fixture A', maxPersons: 2, greeting: { de: 'Hallo A' }, sections: ['apero', 'hochzeit'] },
+      { code: 'test-w', name: 'Fixture W', maxPersons: 1, greeting: { de: 'Hallo W' }, sections: ['wunschliste'] }
+    ];
+
+    /* normalizeCode */
+    test('normalizeCode: Leerzeichen + Kleinbuchstaben', function () { return W.normalizeCode('  abc123 ') === 'ABC123'; });
+    test('normalizeCode: Leerzeichen innen', function () { return W.normalizeCode('ab c 123') === 'ABC123'; });
+    test('normalizeCode: null/undefined → ""', function () { return W.normalizeCode(null) === '' && W.normalizeCode(undefined) === ''; });
+
+    /* findGuest */
+    test('findGuest: exakter Code', function () { return W.findGuest('ABC123', FIXTURE_GUESTS) === FIXTURE_GUESTS[0]; });
+    test('findGuest: Gross/Klein egal, getrimmt', function () { return W.findGuest(' abc123 ', FIXTURE_GUESTS) === FIXTURE_GUESTS[0]; });
+    test('findGuest: Code in Liste klein geschrieben', function () { return W.findGuest('TEST-W', FIXTURE_GUESTS) === FIXTURE_GUESTS[1]; });
+    test('findGuest: unbekannter Code → null', function () { return W.findGuest('NOPE', FIXTURE_GUESTS) === null; });
+    test('findGuest: leerer Code → null', function () { return W.findGuest('   ', FIXTURE_GUESTS) === null; });
+
+    /* filterAccess */
+    test('filterAccess: apero+hochzeit entfernt ferien/wunschliste, behält Rest', function () {
+      var root = document.getElementById('fixture').cloneNode(true);
+      var removed = W.filterAccess(root, ['apero', 'hochzeit']);
+      var has = function (id) { return !!root.querySelector('#' + id); };
+      return removed === 2 && has('fx-l-all') && has('fx-l-apero') && has('fx-l-hochzeit') &&
+        !has('fx-l-ferien') && !has('fx-l-wunsch') && has('fx-l-rsvp') && has('fx-s-apero') && has('fx-inner');
+    });
+    test('filterAccess: mehrere Tokens = sichtbar wenn einer passt (nur ferien)', function () {
+      var root = document.getElementById('fixture').cloneNode(true);
+      W.filterAccess(root, ['ferien']);
+      return !!root.querySelector('#fx-l-rsvp') && !root.querySelector('#fx-l-apero') && !root.querySelector('#fx-s-apero');
+    });
+    test('filterAccess: nur wunschliste → RSVP-Link entfernt (nicht versteckt)', function () {
+      var root = document.getElementById('fixture').cloneNode(true);
+      W.filterAccess(root, ['wunschliste']);
+      return !root.querySelector('#fx-l-rsvp') && !!root.querySelector('#fx-l-wunsch') && root.querySelectorAll('[data-access]').length === 1;
+    });
+    test('filterAccess: keine Bereiche → alle [data-access] weg', function () {
+      var root = document.getElementById('fixture').cloneNode(true);
+      W.filterAccess(root, []);
+      return root.querySelectorAll('[data-access]').length === 0 && !!root.querySelector('#fx-l-all');
+    });
+
+    /* t() */
+    test('t(): DE-Wert', function () { return W.t('rsvp.yes', 'de') === 'Ja, gerne'; });
+    test('t(): FR-Wert', function () { return W.t('rsvp.yes', 'fr') === 'Oui, avec plaisir'; });
+    test('t(): fehlender AR-Key → DE-Fallback', function () {
+      W.dict.de['__test.only_de'] = 'Nur Deutsch';
+      var ok = W.t('__test.only_de', 'ar') === 'Nur Deutsch';
+      delete W.dict.de['__test.only_de'];
+      return ok;
+    });
+    test('t(): unbekannter Key → Key selbst', function () { return W.t('__does.not.exist', 'fr') === '__does.not.exist'; });
+    test('t(): Platzhalter {n}', function () { return W.t('rsvp.status.yes', 'de', { n: 2 }) === 'Zugesagt · 2 Person(en)'; });
+    test('pick(): fehlende Sprache → DE', function () { return W.pick({ de: 'A', fr: '' }, 'fr') === 'A' && W.pick({ de: 'A', ar: 'ب' }, 'ar') === 'ب'; });
+    test('formatDate(): AR mit lateinischen Ziffern', function () {
+      var s = W.formatDate('2027-08-07', 'long', 'ar');
+      return /7/.test(s) && /2027/.test(s) && !/[٠-٩]/.test(s);
+    });
+
+    /* storage fallback */
+    test('createStore: localStorage wirft → Speicher im RAM, persistent=false', function () {
+      var blocked = { getItem: function () { throw new Error('blocked'); }, setItem: function () { throw new Error('blocked'); }, removeItem: function () { throw new Error('blocked'); } };
+      var s = W.createStore(function () { return blocked; });
+      var wrote = s.set('k', 'v');
+      return s.persistent === false && wrote === false && s.get('k') === 'v';
+    });
+    test('createStore: Zugriff auf localStorage selbst wirft → kein Absturz', function () {
+      var s = W.createStore(function () { throw new Error('SecurityError'); });
+      s.setJSON('x', { a: 1 });
+      return s.persistent === false && s.getJSON('x').a === 1;
+    });
+    test('createStore: funktionierendes Backend → persistent=true', function () {
+      var data = {};
+      var ok = { getItem: function (k) { return k in data ? data[k] : null; }, setItem: function (k, v) { data[k] = String(v); }, removeItem: function (k) { delete data[k]; } };
+      var s = W.createStore(function () { return ok; });
+      s.set('a', '1'); s.remove('a');
+      return s.persistent === true && data.a === undefined && s.get('a') === null;
+    });
+    test('storagePrefix: Template + Code getrennt', function () {
+      return W.storagePrefix('everly', 'ABC123') === 'wedding:everly:ABC123:' && W.storagePrefix('wedding1', 'ABC123') !== W.storagePrefix('everly', 'ABC123');
+    });
+    test('buildMailto: < 1800 Zeichen auch bei langem Text', function () {
+      var long = new Array(3000).join('ä');
+      var url = W.buildMailto('a@example.ch', 'Betreff', long);
+      return url.length <= 1800 && url.indexOf('mailto:a@example.ch?subject=') === 0;
+    });
+
+    /* ---- content bindings, language, responses (fixture content + guest,
+       in-memory store; global state restored afterwards) ---- */
+    var FIXTURE_CONTENT = {
+      date: '2027-08-07T14:00:00+02:00',
+      mail: { to: 'fixture@example.ch' },
+      events: [
+        { id: 'apero', date: '2027-08-07', time: '14:00', place: { de: 'Schloss', fr: 'Château' }, title: { de: 'Apéro' },
+          program: [{ time: '14:00', text: { de: 'Empfang', fr: 'Accueil' } }, { time: '15:00', text: { de: 'Foto' } }] },
+        { id: 'hochzeit', date: '2027-08-07', time: '18:00', place: { de: 'Halle' }, title: { de: 'Hochzeit' }, program: [] }
+      ],
+      ferien: { id: 'ferien', from: '2027-08-09', to: '2027-08-16', resort: 'Borgo', title: { de: 'Ferien' } },
+      wishlist: [],
+      guests: []
+    };
+    var FIXTURE_GUEST = { code: 'FX1', name: 'Fixture', maxPersons: 2, greeting: { de: 'Hallo' }, sections: ['hochzeit', 'ferien'] };
+    var saved = {
+      content: window.WeddingContent, store: W.store, guest: W.guest, lang: W.lang,
+      dir: document.documentElement.getAttribute('dir'), langAttr: document.documentElement.getAttribute('lang')
+    };
+    var fontLinkBefore = !!document.getElementById('wedding-font-ar');
+    window.WeddingContent = FIXTURE_CONTENT;
+    W.store = W.createStore(function () {
+      var d = {};
+      return { getItem: function (k) { return k in d ? d[k] : null; }, setItem: function (k, v) { d[k] = String(v); }, removeItem: function (k) { delete d[k]; } };
+    });
+    try {
+      test('content(): Array-Eintrag per id', function () {
+        return W.content('events.hochzeit.time') === '18:00' && W.content('events.apero.place').de === 'Schloss' &&
+          W.content('ferien.resort') === 'Borgo' && W.content('events.nope.time') === undefined;
+      });
+      test('translate(): data-c (FR, DE-Fallback) und data-c-list', function () {
+        W.lang = 'fr';
+        W.translate(document.getElementById('fixture2'));
+        var c = document.getElementById('fx-c').textContent;
+        var lis = document.querySelectorAll('#fx-list li');
+        return c === 'Château' && lis.length === 2 &&
+          lis[0].querySelector('.prog-time').textContent === '14:00' &&
+          lis[0].lastChild.textContent === 'Accueil' && lis[1].lastChild.textContent === 'Foto';
+      });
+      test('setLang(ar): dir=rtl, Bootstrap-RTL; setLang(de): zurück', function () {
+        var link = document.querySelector('#fixture2 link[data-bs-css]');
+        W.setLang('ar', true);
+        var ar = document.documentElement.dir === 'rtl' && document.documentElement.lang === 'ar' &&
+          link.getAttribute('href') === 'css/vendor/bootstrap.rtl.min.css';
+        W.setLang('de', true);
+        var de = document.documentElement.dir === 'ltr' && link.getAttribute('href') === 'css/vendor/bootstrap.min.css';
+        return ar && de;
+      });
+      test('saveRsvp(): Schlüssel wedding:<template>:<code>:rsvp:<id>', function () {
+        document.body.setAttribute('data-wedding', 'fxtpl');
+        W.guest = FIXTURE_GUEST;
+        try {
+          W.saveRsvp('hochzeit', { status: 'yes', persons: 2, note: '' });
+          var v = W.store.getJSON('wedding:fxtpl:FX1:rsvp:hochzeit');
+          return !!v && v.status === 'yes' && v.persons === 2 && W.getRsvp('hochzeit').persons === 2;
+        } finally { document.body.removeAttribute('data-wedding'); }
+      });
+      test('renderResponses(): nur freigegebene Anlässe', function () {
+        document.body.setAttribute('data-wedding', 'fxtpl');
+        W.guest = FIXTURE_GUEST;
+        try {
+          W.lang = 'de';
+          W.renderResponses();
+          var ids = Array.prototype.map.call(document.querySelectorAll('#fx-rsvp [data-event]'), function (e) { return e.getAttribute('data-event'); });
+          return ids.join() === 'hochzeit,ferien';
+        } finally { document.body.removeAttribute('data-wedding'); }
+      });
+    } finally {
+      window.WeddingContent = saved.content;
+      W.store = saved.store;
+      W.guest = saved.guest;
+      W.lang = saved.lang;
+      if (saved.dir === null) document.documentElement.removeAttribute('dir'); else document.documentElement.setAttribute('dir', saved.dir);
+      if (saved.langAttr === null) document.documentElement.removeAttribute('lang'); else document.documentElement.setAttribute('lang', saved.langAttr);
+      var font = document.getElementById('wedding-font-ar');
+      if (font && !fontLinkBefore) font.parentNode.removeChild(font);
+      document.getElementById('fx-rsvp').innerHTML = '';
+    }
+
+    /* render */
+    var list = document.getElementById('results');
+    var pass = 0;
+    results.forEach(function (r) {
+      var li = document.createElement('li');
+      li.className = r.ok ? 'pass' : 'fail';
+      li.textContent = r.name;
+      list.appendChild(li);
+      if (r.ok) pass++;
+    });
+    var sum = document.getElementById('summary');
+    sum.textContent = pass + '/' + results.length + ' bestanden';
+    sum.className = pass === results.length ? 'ok' : 'fail';
+    document.title = pass + '/' + results.length + ' bestanden';
+  })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="de" dir="ltr">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Jana &amp; Claudio · 7. August 2027</title>
+    <meta name="description" content="Hochzeitswebsite von Jana &amp; Claudio">
+    <meta name="robots" content="noindex, nofollow">
+
+    <link href="https://fonts.googleapis.com/css?family=Alice|Zilla+Slab:400,700" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Pinyon+Script&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/vendor/bootstrap.min.css" data-bs-css>
+    <link rel="stylesheet" href="css/style.min.css">
+    <link rel="stylesheet" href="css/template-bs5.css">
+    <link rel="stylesheet" href="../shared/wedding.css">
+    <link href="css/wedding-modern.css" rel="stylesheet">
+  </head>
+  <body data-wedding="wedding1">
+
+    <!-- Fixed navbar -->
+    <nav class="navbar navbar-expand-xl probootstrap-navbar" data-i18n-attr="aria-label:nav.primary">
+      <div class="container">
+        <a class="navbar-brand" href="index.html"><span data-i18n="couple.bride"></span> <em data-i18n="couple.amp"></em> <span data-i18n="couple.groom"></span></a>
+        <button type="button" class="navbar-toggler navbar-toggle collapsed" data-bs-toggle="collapse" data-bs-target="#navbar-collapse" aria-expanded="false" aria-controls="navbar-collapse" data-i18n-attr="aria-label:nav.menuOpen">
+          <span class="icon-bar"></span>
+          <span class="icon-bar"></span>
+          <span class="icon-bar"></span>
+        </button>
+
+        <div id="navbar-collapse" class="navbar-collapse collapse">
+          <ul class="nav navbar-nav ms-auto">
+            <li class="active"><a href="#" data-nav-section="home" data-i18n="nav.home"></a></li>
+            <li><a href="#" data-nav-section="groom-bride" data-i18n="nav.couple"></a></li>
+            <li data-access="apero"><a href="#" data-nav-section="apero" data-i18n="nav.apero"></a></li>
+            <li data-access="hochzeit"><a href="#" data-nav-section="hochzeit" data-i18n="nav.hochzeit"></a></li>
+            <li data-access="ferien"><a href="#" data-nav-section="ferien" data-i18n="nav.ferien"></a></li>
+            <li data-access="wunschliste"><a href="#" data-nav-section="wunschliste" data-i18n="nav.wunschliste"></a></li>
+            <li class="nav-logout"><a href="#" data-logout data-i18n="nav.logout"></a></li>
+            <li class="nav-lang"><div class="wl-lang" data-lang-switch></div></li>
+          </ul>
+        </div>
+      </div>
+    </nav>
+
+    <main>
+    <section class="flexslider" data-section="home">
+      <div class="container text-intro-wrap">
+        <div class="row">
+          <div class="col-md-12 text-center text-intro probootstrap-animate">
+            <p class="wm-greet" data-greeting></p>
+            <h1><span data-i18n="couple.bride"></span> <em data-i18n="couple.amp"></em> <span data-i18n="couple.groom"></span></h1>
+            <h2><span data-fdate="date" data-fdate-style="long"></span> <span class="wm-sep">&middot;</span> <span data-i18n="hero.place"></span></h2>
+          </div>
+        </div>
+      </div>
+      <ul class="slides">
+        <li style="background-image: url(../shared/img/hero-1.jpg)"></li>
+        <li style="background-image: url(../shared/img/hero-2.jpg)"></li>
+        <li style="background-image: url(../shared/img/hero-3.jpg)"></li>
+      </ul>
+    </section>
+
+    <section class="probootstrap-section probootstrap-section-colored probootstrap-wedding-countdown">
+      <div class="container">
+        <div class="row">
+          <div class="col-md-12 text-center probootstrap-animate"><h4 data-i18n="cd.title"></h4></div>
+          <div class="col-md-12 probootstrap-animate">
+            <div class="date-countdown" data-i18n-attr="aria-label:cd.label"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="probootstrap-section probootstrap-bg" data-section="groom-bride">
+      <div class="container">
+        <div class="row">
+          <div class="col-md-12 probootstrap-groom-bride">
+
+            <div class="probootstrap-bride probootstrap-animate">
+              <figure>
+                <img src="../shared/img/jana.jpg" data-i18n-attr="alt:couple.bride" alt="" class="img-fluid">
+              </figure>
+              <span class="probootstrap-caption" data-i18n="story.jana.role"></span>
+              <h2 class="text-center" data-i18n="couple.bride"></h2>
+              <p data-i18n="story.jana.text"></p>
+            </div>
+
+            <div class="probootstrap-divider probootstrap-animate"><span data-i18n="couple.amp"></span></div>
+
+            <div class="probootstrap-groom probootstrap-animate">
+              <figure>
+                <img src="../shared/img/claudio.jpg" data-i18n-attr="alt:couple.groom" alt="" class="img-fluid">
+              </figure>
+              <span class="probootstrap-caption" data-i18n="story.claudio.role"></span>
+              <h2 class="text-center" data-i18n="couple.groom"></h2>
+              <p data-i18n="story.claudio.text"></p>
+            </div>
+
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Apéro -->
+    <section class="probootstrap-section probootstrap-border-top wm-event" data-section="apero" data-access="apero">
+      <div class="container">
+        <div class="row mb40 text-center">
+          <div class="col-md-12 probootstrap-animate">
+            <span class="wm-eyebrow" data-i18n="apero.eyebrow"></span>
+            <h2 class="mt0" data-i18n="apero.title"></h2>
+            <p class="wm-lead" data-c="events.apero.text"></p>
+          </div>
+        </div>
+        <div class="row align-items-center">
+          <div class="col-lg-6 probootstrap-animate">
+            <p><img src="../shared/img/venue-apero.jpg" data-i18n-attr="alt:apero.alt" alt="" class="img-fluid img-rounded wm-photo"></p>
+          </div>
+          <div class="col-lg-6 probootstrap-animate">
+            <div class="wm-card">
+              <p class="wm-date" data-fdate="events.apero.date" data-fdate-style="full"></p>
+              <h3 data-c="events.apero.place"></h3>
+              <p class="wm-address wl-ltr" data-c="events.apero.address"></p>
+              <ul class="wm-program" data-c-list="events.apero.program"></ul>
+              <p class="wm-note" data-c="events.apero.note"></p>
+              <p class="wm-actions">
+                <a class="btn btn-ghost" data-c-href="events.apero.mapUrl" href="#" target="_blank" rel="noopener" data-i18n="common.map"></a>
+                <a class="btn btn-primary smoothscroll" href="#rsvp-apero" data-i18n="common.rsvp"></a>
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div class="wl-rsvp wm-rsvp" id="rsvp-apero" data-rsvp="apero"></div>
+        <div data-gallery="events.apero.gallery"></div>
+      </div>
+    </section>
+
+    <!-- Hochzeit (was: When & Where) -->
+    <div class="probootstrap-section probootstrap-section-colored wm-event wm-event--band" data-section="hochzeit" data-access="hochzeit">
+      <div class="container">
+        <div class="row mb40 text-center">
+          <div class="col-md-12 probootstrap-animate">
+            <span class="wm-eyebrow" data-i18n="hochzeit.eyebrow"></span>
+            <h2 class="mt0" data-i18n="hochzeit.title"></h2>
+            <p class="wm-lead" data-c="events.hochzeit.text"></p>
+          </div>
+        </div>
+        <div class="row align-items-center">
+          <div class="col-lg-6 order-lg-2 probootstrap-animate">
+            <p><img src="../shared/img/venue-hochzeit.jpg" data-i18n-attr="alt:hochzeit.alt" alt="" class="img-fluid img-rounded wm-photo"></p>
+          </div>
+          <div class="col-lg-6 probootstrap-animate">
+            <div class="wm-card">
+              <p class="wm-date" data-fdate="events.hochzeit.date" data-fdate-style="full"></p>
+              <h3 data-c="events.hochzeit.place"></h3>
+              <p class="wm-address wl-ltr" data-c="events.hochzeit.address"></p>
+              <ul class="wm-program" data-c-list="events.hochzeit.program"></ul>
+              <p class="wm-note" data-c="events.hochzeit.note"></p>
+              <p class="wm-actions">
+                <a class="btn btn-ghost" data-c-href="events.hochzeit.mapUrl" href="#" target="_blank" rel="noopener" data-i18n="common.map"></a>
+                <a class="btn btn-primary smoothscroll" href="#rsvp-hochzeit" data-i18n="common.rsvp"></a>
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div class="wl-rsvp wm-rsvp" id="rsvp-hochzeit" data-rsvp="hochzeit"></div>
+        <div data-gallery="events.hochzeit.gallery"></div>
+      </div>
+    </div>
+
+    <!-- Ferien -->
+    <section class="probootstrap-section probootstrap-border-top wm-event" data-section="ferien" data-access="ferien">
+      <div class="container">
+        <div class="row mb40 text-center">
+          <div class="col-md-12 probootstrap-animate">
+            <span class="wm-eyebrow" data-i18n="ferien.eyebrow"></span>
+            <h2 class="mt0" data-i18n="ferien.title"></h2>
+            <p class="wm-lead" data-c="ferien.text"></p>
+            <p><span class="wl-placeholder" data-i18n="ferien.badge"></span></p>
+          </div>
+        </div>
+        <div class="row align-items-center">
+          <div class="col-lg-6 probootstrap-animate">
+            <p><img src="../shared/img/ferien.jpg" data-i18n-attr="alt:ferien.alt" alt="" class="img-fluid img-rounded wm-photo"></p>
+          </div>
+          <div class="col-lg-6 probootstrap-animate">
+            <div class="wm-card">
+              <p class="wm-date" data-c="ferien.region"></p>
+              <h3 class="wl-ltr" data-c="ferien.resort"></h3>
+              <dl class="wm-facts">
+                <dt data-i18n="ferien.when"></dt>
+                <dd><span data-fdate="ferien.from" data-fdate-style="dm"></span> – <span data-fdate="ferien.to" data-fdate-style="long"></span></dd>
+                <dt data-i18n="ferien.stay"></dt>
+                <dd data-c="ferien.stay"></dd>
+                <dt data-i18n="ferien.travel"></dt>
+                <dd data-c="ferien.travel"></dd>
+              </dl>
+              <p class="wm-actions"><a class="btn btn-primary smoothscroll" href="#rsvp-ferien" data-i18n="ferien.signup"></a></p>
+            </div>
+          </div>
+        </div>
+
+        <div class="wl-rsvp wm-rsvp" id="rsvp-ferien" data-rsvp="ferien"></div>
+        <div data-gallery="ferien.gallery"></div>
+      </div>
+    </section>
+
+    <section class="probootstrap-section probootstrap-section-colored-darker" data-section="wunschliste" data-access="wunschliste">
+      <div class="container text-center">
+        <div class="row mb40">
+          <div class="col-md-12 probootstrap-animate">
+            <h2 class="mt0" data-i18n="wish.title"></h2>
+            <p data-i18n="wish.lead"></p>
+          </div>
+        </div>
+        <div class="row">
+          <div class="col-12">
+            <div class="wm-wishlist" data-wishlist></div>
+          </div>
+        </div>
+      </div>
+    </section>
+    </main>
+
+    <footer class="probootstrap-footer">
+      <div class="container text-center">
+        <div class="row">
+          <div class="col-md-12">
+            <p class="wm-footer-names"><span data-i18n="couple.bride"></span> <span data-i18n="couple.amp"></span> <span data-i18n="couple.groom"></span> &middot; <span data-fdate="date" data-fdate-style="long"></span></p>
+            <p class="wm-footer-links"><a href="#" data-logout data-i18n="nav.logout"></a> &middot; <span data-i18n="footer.photos"></span></p>
+            <span data-i18n-html="footer.credit">&copy; 2026 <a href="https://uicookies.com/">uiCookies:Wedding</a>. All Rights Reserved. Designed &amp; Developed by <a href="https://uicookies.com">uicookies.com</a></span>
+          </div>
+        </div>
+      </div>
+    </footer>
+
+    <script src="js/vendor/bootstrap.bundle.min.js"></script>
+    <script src="../shared/content.js"></script>
+    <script src="../shared/i18n.js"></script>
+    <script src="../shared/responses.js"></script>
+    <script src="../shared/access.js"></script>
+    <script src="../shared/gallery.js"></script>
+    <script src="js/custom.js"></script>
+  </body>
+</html>

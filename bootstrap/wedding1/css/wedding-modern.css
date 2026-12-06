@@ -1,0 +1,359 @@
+/* ============================================================
+   uiCookies:Wedding — modern design layer (2026)
+   An elegant, contemporary refresh over the existing markup.
+   Loaded LAST so it wins. Markup is untouched.
+   Accent: soft rose-gold / warm caramel. Elegant serif accents.
+   ============================================================ */
+
+:root {
+  --bg: #ffffff;
+  --text: #5f5952;                 /* warm body gray */
+  --heading: #2c2620;              /* elegant warm charcoal */
+  --muted: #9a938c;
+  --accent: #c48a5a;               /* soft rose-gold */
+  --accent-deep: #a86f42;          /* darker rose-gold (hover) */
+  --band: linear-gradient(135deg, #cf9469 0%, #bd7748 100%);
+  --band-darker: linear-gradient(135deg, #a97046 0%, #8c5730 100%);
+  --footer: #241d18;
+  --line: #ece7e1;
+  --radius: 14px;
+  --radius-sm: 10px;
+  --shadow: 0 2px 10px rgba(60,40,25,.06), 0 8px 30px rgba(60,40,25,.07);
+  --shadow-hover: 0 18px 44px rgba(60,40,25,.18);
+}
+
+/* ---------- base ---------- */
+body {
+  color: var(--text);
+  background: var(--bg);
+  line-height: 1.75;
+  -webkit-font-smoothing: antialiased;
+}
+a { color: var(--accent); transition: color .2s ease; }
+a:hover, a:focus, a:active { color: var(--accent-deep); text-decoration: none; }
+img { max-width: 100%; }
+
+/* elegant headings in warm charcoal; accent stays for captions/dividers.
+   Colored-band + hero headings keep their own (higher-specificity) white rules. */
+h1, h2, h3, h4 { color: var(--heading); font-weight: 700; letter-spacing: -.005em; }
+
+::selection { background: var(--accent); color: #fff; }
+::-moz-selection { background: var(--accent); color: #fff; }
+
+/* ---------- navbar: animated accent underline on hover ---------- */
+@media (min-width: 1200px) {
+  .probootstrap-navbar .navbar-nav > li > a::after {
+    content: ""; position: absolute; left: 16px; right: 16px; bottom: 32px;
+    height: 2px; background: var(--accent);
+    transform: scaleX(0); transform-origin: center;
+    transition: transform .22s ease; pointer-events: none;
+  }
+  .probootstrap-navbar .navbar-nav > li:hover > a::after,
+  .probootstrap-navbar .navbar-nav > li.active > a::after { transform: scaleX(1); }
+}
+.probootstrap-navbar .navbar-nav > li > a { font-weight: 600; letter-spacing: .04em; }
+.probootstrap-navbar .navbar-nav > li > a:hover,
+.probootstrap-navbar .navbar-nav > li > a:focus { color: #fff; }
+.probootstrap-navbar.scrolled .navbar-nav > li > a:hover { color: var(--accent) !important; }
+.probootstrap-navbar.scrolled .navbar-nav > li.active > a { color: var(--accent) !important; }
+
+/* ---------- hero: subtle scrim + text legibility ---------- */
+.flexslider { background: #1a1512; }
+.flexslider::after {
+  content: ""; position: absolute; inset: 0; z-index: 3; pointer-events: none;
+  background: linear-gradient(to bottom,
+    rgba(20,15,12,.50) 0%, rgba(20,15,12,.16) 26%,
+    rgba(20,15,12,.18) 64%, rgba(20,15,12,.52) 100%);
+}
+.text-intro-wrap { z-index: 19; }
+.text-intro-wrap .text-intro h1 {
+  text-shadow: 0 2px 26px rgba(0,0,0,.45); letter-spacing: .01em;
+}
+.text-intro-wrap .text-intro h2 {
+  text-shadow: 0 1px 16px rgba(0,0,0,.45); letter-spacing: .02em;
+  color: rgba(255,255,255,.94);
+}
+
+/* ---------- colored bands: dated olive → warm rose-gold gradient ---------- */
+.probootstrap-section.probootstrap-section-colored { background: var(--band); }
+.probootstrap-section.probootstrap-section-colored-darker { background: var(--band-darker); }
+.probootstrap-section.probootstrap-section-colored p,
+.probootstrap-section.probootstrap-section-colored-darker p { color: rgba(255,255,255,.85); }
+.probootstrap-wedding-countdown h4 { color: rgba(255,255,255,.82); letter-spacing: .22em; }
+.date-countdown > div .simply-word { color: rgba(255,255,255,.55); }
+
+/* ---------- groom & bride ---------- */
+.probootstrap-groom-bride .probootstrap-groom figure,
+.probootstrap-groom-bride .probootstrap-bride figure { overflow: visible; margin-bottom: 0; }
+.probootstrap-groom-bride .probootstrap-groom img,
+.probootstrap-groom-bride .probootstrap-bride img {
+  box-shadow: 0 16px 40px rgba(60,40,25,.18);
+  transition: transform .5s ease;
+}
+.probootstrap-groom-bride .probootstrap-groom figure:hover img,
+.probootstrap-groom-bride .probootstrap-bride figure:hover img { transform: scale(1.03); }
+.probootstrap-groom-bride .probootstrap-caption { color: var(--accent); }
+.probootstrap-groom-bride .probootstrap-divider span { color: var(--accent); }
+
+/* ---------- when & where images ---------- */
+.img-rounded { border-radius: var(--radius); }
+.probootstrap-section-colored .img-rounded,
+.probootstrap-section-colored img.img-fluid {
+  border-radius: var(--radius);
+  box-shadow: 0 14px 34px rgba(40,25,12,.22);
+}
+
+/* ---------- gallery cards: rounder corners + soft shadow + hover lift ---------- */
+.probootstrap-image {
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  transition: transform .4s ease, box-shadow .3s ease;
+}
+.probootstrap-image::after {
+  content: ""; position: absolute; inset: 0; border-radius: inherit;
+  background: linear-gradient(to top, rgba(40,25,12,.22), rgba(40,25,12,0) 55%);
+  opacity: 0; transition: opacity .3s ease; pointer-events: none;
+}
+.probootstrap-image:hover { transform: translateY(-5px); box-shadow: var(--shadow-hover); }
+.probootstrap-image:hover::after { opacity: 1; }
+
+/* ---------- section-title flourish (white sections only) ---------- */
+.probootstrap-section:not(.probootstrap-section-colored):not(.probootstrap-section-colored-darker) .text-center > h2::after {
+  content: ""; display: block; width: 64px; height: 2px;
+  margin: 20px auto 0; background: var(--accent); border-radius: 2px;
+}
+
+/* ---------- buttons: pill + accent ---------- */
+.btn.btn-primary {
+  background: var(--accent); border-color: var(--accent);
+  box-shadow: 0 8px 22px rgba(196,138,90,.28);
+  letter-spacing: .06em; font-weight: 600;
+}
+.btn.btn-primary:hover, .btn.btn-primary:active, .btn.btn-primary:focus {
+  background: var(--accent-deep); border-color: var(--accent-deep);
+}
+.btn.btn-ghost { border-color: var(--accent); color: var(--accent); }
+.btn.btn-ghost:hover { background: var(--accent); color: #fff; }
+
+/* ---------- RSVP card + form ---------- */
+.probootstrap-card {
+  border: 1px solid rgba(196,138,90,.28);
+  border-radius: 18px;
+  box-shadow: var(--shadow);
+  padding: 44px;
+}
+.probootstrap-form .form-control {
+  border: 2px solid var(--line);
+  border-radius: var(--radius-sm);
+  transition: border-color .2s ease, box-shadow .2s ease;
+}
+.probootstrap-form .form-control:focus,
+.probootstrap-form .form-control:active {
+  border: 2px solid var(--accent);
+  box-shadow: 0 0 0 3px rgba(196,138,90,.14);
+}
+
+/* ---------- register logos (white artwork) — frosted chips on the darker band ---------- */
+.btn-register {
+  display: inline-block;
+  background: rgba(255,255,255,.10);
+  border: 1px solid rgba(255,255,255,.20);
+  border-radius: var(--radius);
+  padding: 26px 30px;
+  transition: transform .3s ease, background .3s ease, border-color .3s ease;
+}
+.btn-register:hover, .btn-register:focus {
+  transform: translateY(-6px);
+  background: rgba(255,255,255,.16);
+  border-color: rgba(255,255,255,.34);
+}
+.btn-register img { top: 0; transform: scale(.9); }
+.btn-register:hover img, .btn-register:focus img { top: 0; opacity: 1; transform: scale(.98); }
+
+/* ---------- footer: polished, warm dark ---------- */
+.probootstrap-footer {
+  background: var(--footer);
+  color: rgba(255,255,255,.6);
+}
+.probootstrap-footer a { color: #e2bd97; text-decoration: none; }
+.probootstrap-footer a:hover { color: #fff; text-decoration: none; }
+
+/* ---------- responsive ---------- */
+@media (max-width: 767.98px) {
+  .probootstrap-card { padding: 26px; }
+  .btn-register { padding: 16px 18px; }
+}
+
+/* ============================================================
+   Jana & Claudio prototype — additions (vintage + modern, RTL)
+   ============================================================ */
+:root {
+  /* shared UI (../shared/wedding.css) */
+  --w-accent: var(--accent);
+  --w-accent-ink: #fff;
+  --w-ink: var(--heading);
+  --w-muted: #7a726b;
+  --w-line: var(--line);
+  --w-card: #fff;
+  --w-paper: #fbf7f2;
+  --w-ok: #5d7556;
+  --w-no: #9a4040;
+  --w-radius: var(--radius-sm);
+  --w-display: "Zilla Slab", Georgia, serif;
+  --w-script: "Pinyon Script", "Alice", cursive;
+  --w-body: "Alice", Georgia, serif;
+}
+html[lang="ar"] {
+  --w-display: "Reem Kufi", "Noto Naskh Arabic", serif;
+  --w-script: "Noto Naskh Arabic", serif;
+  --w-body: "Noto Naskh Arabic", serif;
+}
+html[lang="ar"] body, html[lang="ar"] h1, html[lang="ar"] h2, html[lang="ar"] h3, html[lang="ar"] h4,
+html[lang="ar"] .probootstrap-navbar .navbar-brand, html[lang="ar"] .probootstrap-navbar .navbar-brand em,
+html[lang="ar"] .text-intro-wrap .text-intro h1 em, html[lang="ar"] .text-intro-wrap .text-intro h2,
+html[lang="ar"] .probootstrap-groom-bride .probootstrap-caption,
+html[lang="ar"] .date-countdown > div .simply-word {
+  font-family: "Noto Naskh Arabic", "Reem Kufi", serif;
+}
+html[lang="ar"] h1, html[lang="ar"] h2, html[lang="ar"] h3 { font-family: "Reem Kufi", "Noto Naskh Arabic", serif; }
+html[lang="ar"] .probootstrap-navbar .navbar-nav > li > a,
+html[lang="ar"] .probootstrap-navbar .navbar-brand,
+html[lang="ar"] .text-intro-wrap .text-intro h1,
+html[lang="ar"] .probootstrap-wedding-countdown h4,
+html[lang="ar"] .date-countdown > div .simply-word,
+html[lang="ar"] .probootstrap-groom-bride .probootstrap-caption,
+html[lang="ar"] .btn { text-transform: none; }
+html[lang="ar"] .text-intro-wrap .text-intro h1 { line-height: 1.3; }
+
+/* no sideways scrolling, ever */
+html, body { overflow-x: clip; }
+
+/* ---------- headings sizes for small screens (long German words) ---------- */
+h2 { overflow-wrap: break-word; hyphens: auto; }
+@media (max-width: 575.98px) {
+  h2 { font-size: 2rem; }
+  .text-intro-wrap .text-intro h1 { font-size: 54px; line-height: 1.05; }
+  .text-intro-wrap .text-intro h2 { font-size: 1.15rem; }
+}
+
+/* ---------- navbar: compact desktop, solid collapsed menu below 1200px ---------- */
+@media (min-width: 1200px) {
+  .probootstrap-navbar .navbar-brand { font-size: 22px; }
+  .probootstrap-navbar .navbar-nav > li > a { font-size: 12.5px; margin-left: 9px; margin-right: 9px; }
+  .probootstrap-navbar .navbar-nav > li > a::after { left: 0; right: 0; }
+}
+.probootstrap-navbar .nav-lang { display: flex; align-items: center; margin-inline-start: 10px; }
+.probootstrap-navbar .wl-lang { color: #fff; --w-lang-bg: #fff; --w-lang-on: var(--heading); }
+.probootstrap-navbar.scrolled .wl-lang { color: var(--accent); --w-lang-bg: var(--accent); --w-lang-on: #fff; }
+.probootstrap-navbar .navbar-brand em { font-family: "Pinyon Script", "Alice", serif; text-transform: none; }
+@media (max-width: 1199.98px) {
+  .probootstrap-navbar { background: #fff; box-shadow: 0 2px 10px rgba(0,0,0,.1); }
+  .probootstrap-navbar .navbar-brand { color: var(--heading); padding-top: 22px; padding-bottom: 22px; font-size: 22px; line-height: 1.2; }
+  .probootstrap-navbar .navbar-nav { align-items: stretch; padding-bottom: 12px; }
+  .probootstrap-navbar .navbar-nav > li > a { color: rgba(0,0,0,.72); padding: 10px 0; margin: 0; }
+  .probootstrap-navbar .navbar-nav > li > a:hover,
+  .probootstrap-navbar .navbar-nav > li > a:focus { color: var(--accent); }
+  .probootstrap-navbar .navbar-nav > li.active > a { color: var(--accent); }
+  .probootstrap-navbar .wl-lang { color: var(--accent); --w-lang-bg: var(--accent); --w-lang-on: #fff; }
+  .probootstrap-navbar .nav-lang { margin: 10px 0 0; }
+  .probootstrap-navbar .navbar-toggle .icon-bar { background: var(--heading); }
+}
+@media (max-width: 420px) {
+  .probootstrap-navbar .navbar-brand { font-size: 18px; margin-left: 0; margin-right: 0; }
+}
+
+/* ---------- hero ---------- */
+.wm-greet {
+  font-family: "Pinyon Script", "Alice", cursive; font-size: clamp(1.6rem, 4vw, 2.4rem);
+  color: #f3dcc4; margin: 0 0 .4rem; text-shadow: 0 1px 14px rgba(0,0,0,.45);
+}
+.wm-greet:empty { display: none; }
+html[lang="ar"] .wm-greet { font-family: "Noto Naskh Arabic", serif; font-size: 1.5rem; }
+.text-intro-wrap .text-intro h1 em { font-family: "Pinyon Script", "Alice", serif; text-transform: none; font-weight: 400; }
+.wm-sep { margin: 0 .35em; }
+.flexslider .slides > li { filter: sepia(.12) saturate(.92); }
+
+/* ---------- countdown: flex instead of floats (works in RTL) ---------- */
+.date-countdown { display: flex; flex-wrap: wrap; justify-content: center; }
+.date-countdown > div { float: none; flex: 0 0 25%; color: #fff; padding: 8px 0; }
+.date-countdown > div .simply-amount { display: block; }
+@media (max-width: 768px) { .date-countdown > div { flex-basis: 50%; } }
+@media (max-width: 480px) { .date-countdown > div { flex-basis: 50%; width: auto; } .date-countdown > div .simply-amount { font-size: 52px; } }
+
+/* ---------- couple portraits: vintage double ring ---------- */
+.probootstrap-groom-bride .probootstrap-groom img,
+.probootstrap-groom-bride .probootstrap-bride img {
+  box-shadow: 0 0 0 1px var(--accent), 0 16px 40px rgba(60,40,25,.18);
+  filter: sepia(.08);
+}
+.probootstrap-groom-bride .probootstrap-groom figure,
+.probootstrap-groom-bride .probootstrap-bride figure { max-width: 360px; margin-left: auto; margin-right: auto; }
+.probootstrap-groom-bride .probootstrap-divider span { font-family: "Pinyon Script", "Alice", serif; }
+html[lang="ar"] .probootstrap-groom-bride .probootstrap-divider span { font-family: "Reem Kufi", serif; font-size: 72px; }
+
+/* ---------- event sections (Apéro / Hochzeit / Ferien) ---------- */
+.wm-eyebrow {
+  display: block; font-family: "Pinyon Script", "Alice", cursive; font-size: clamp(1.8rem, 4vw, 2.6rem);
+  color: var(--accent); line-height: 1; margin-bottom: .2rem;
+}
+html[lang="ar"] .wm-eyebrow { font-family: "Reem Kufi", serif; font-size: 1.4rem; }
+.probootstrap-section-colored .wm-eyebrow, .probootstrap-section-colored-darker .wm-eyebrow { color: #fbe6cf; }
+.wm-lead { max-width: 720px; margin: 0 auto; }
+.wm-photo { width: 100%; aspect-ratio: 3 / 2; object-fit: cover; }
+.wm-card {
+  position: relative; background: #fff; color: var(--text);
+  border-radius: var(--radius); padding: clamp(22px, 4vw, 40px);
+  box-shadow: var(--shadow); text-align: start;
+}
+.wm-card::before { content: ""; position: absolute; inset: 9px; border: 1px solid var(--line); border-radius: 8px; pointer-events: none; }
+.wm-card h3 { margin: 0 0 .2rem; color: var(--heading); font-size: 1.8rem; }
+.wm-date { color: var(--accent); text-transform: uppercase; letter-spacing: .12em; font-size: .78rem; margin-bottom: .4rem; }
+html[lang="ar"] .wm-date { text-transform: none; font-size: .95rem; }
+.wm-address { color: var(--muted); font-style: italic; margin-bottom: 1rem; }
+.wm-program { list-style: none; padding: 0; margin: 0 0 1rem; }
+.wm-program li { display: flex; gap: 1rem; padding: .45rem 0; border-bottom: 1px dashed var(--line); font-size: .95rem; }
+.wm-program li:last-child { border-bottom: 0; }
+.wm-program .prog-time { flex: none; min-width: 3.4rem; color: var(--accent); font-family: "Zilla Slab", serif; }
+.wm-note { font-size: .9rem; color: var(--muted); }
+.wm-actions { position: relative; display: flex; flex-wrap: wrap; gap: .6rem; margin: 0; }
+.wm-actions .btn { font-size: 13px; padding: 10px 22px; }
+.wm-facts { margin: .8rem 0 1rem; }
+.wm-facts dt { color: var(--accent); text-transform: uppercase; letter-spacing: .1em; font-size: .75rem; font-weight: 400; margin-top: .6rem; }
+.wm-facts dd { margin: 0; font-size: .95rem; }
+html[lang="ar"] .wm-facts dt { text-transform: none; font-size: .95rem; }
+.probootstrap-section-colored .wm-card p, .probootstrap-section-colored .wm-card li { color: var(--text); }
+.wm-event .wl-placeholder { margin-top: .8rem; }
+
+/* ---------- RSVP + wish list ---------- */
+.wm-rsvp .wr-event { box-shadow: var(--shadow); }
+.wm-wishlist .ww-item p { color: var(--muted); }
+.wm-wishlist .ww-item .ww-price { color: var(--accent); }
+.wm-wishlist .ww-item .ww-badge { color: var(--w-ok); }
+.wm-wishlist .ww-note, .wm-wishlist .wl-hint { color: rgba(255,255,255,.88); border-color: rgba(255,255,255,.5); background: rgba(255,255,255,.08); }
+
+/* ---------- RSVP card on a colored band: keep dark text on the white card ---------- */
+.probootstrap-section.probootstrap-section-colored .wr-event p,
+.probootstrap-section.probootstrap-section-colored .wr-event legend,
+.probootstrap-section.probootstrap-section-colored .wr-event .wr-field > span { color: var(--muted); }
+.probootstrap-section.probootstrap-section-colored .wr-event .wr-event__title { color: var(--heading); }
+.probootstrap-section.probootstrap-section-colored .wr-event .wr-status--yes { color: var(--w-ok); }
+.probootstrap-section.probootstrap-section-colored .wr-event .wr-status--no,
+.probootstrap-section.probootstrap-section-colored .wr-event .wr-error { color: var(--w-no); }
+.probootstrap-section.probootstrap-section-colored .wl-rsvp > .wl-hint {
+  color: #fff; border-color: rgba(255,255,255,.6); background: rgba(255,255,255,.1);
+}
+
+/* ---------- event galleries ---------- */
+.wm-event .wl-gallery__title { font-family: "Zilla Slab", Georgia, serif; }
+.probootstrap-section-colored .wl-gallery__title { color: #fff; }
+.probootstrap-section-colored .wl-gallery__item { box-shadow: 0 8px 22px rgba(0,0,0,.25); }
+
+/* ---------- footer ---------- */
+.wm-footer-names { color: #fff; font-family: "Zilla Slab", serif; letter-spacing: .06em; margin-bottom: .4rem; }
+.wm-footer-links { margin-bottom: .8rem; }
+
+/* ---------- RTL ---------- */
+[dir="rtl"] .probootstrap-navbar .navbar-nav > li > a::after { left: 0; right: 0; }
+[dir="rtl"] .uic-lightbox .lb-close { right: auto; left: 14px; }
+[dir="rtl"] .text-intro-wrap .text-intro h1 { direction: rtl; }
+.probootstrap-section.probootstrap-section-colored .wm-card h3 { color: var(--heading); }

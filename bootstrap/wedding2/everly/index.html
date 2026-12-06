@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="de" dir="ltr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Jana &amp; Claudio · 7. August 2027</title>
+  <meta name="description" content="Hochzeitswebsite von Jana &amp; Claudio">
+  <meta name="robots" content="noindex, nofollow">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Jost:wght@300;400;500&family=Pinyon+Script&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="css/vendor/bootstrap.min.css" data-bs-css>
+  <link rel="stylesheet" href="../../shared/wedding.css">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body data-wedding="everly">
+  <a class="skip-link" href="#main" data-i18n="skip"></a>
+
+  <!-- ============================ HEADER ============================ -->
+  <header class="site-header" id="siteHeader">
+    <div class="container nav-wrap">
+      <a class="brand" href="#home" data-i18n-attr="aria-label:common.home"><span data-i18n="couple.bride"></span> <em data-i18n="couple.amp"></em> <span data-i18n="couple.groom"></span></a>
+
+      <nav data-i18n-attr="aria-label:nav.primary">
+        <ul class="nav-menu" id="navMenu">
+          <li><a href="#story" data-i18n="nav.story"></a></li>
+          <li data-access="apero"><a href="#apero" data-i18n="nav.apero"></a></li>
+          <li data-access="hochzeit"><a href="#details" data-i18n="nav.hochzeit"></a></li>
+          <li><a href="#party" data-i18n="nav.party"></a></li>
+          <li data-access="apero hochzeit"><a href="#travel" data-i18n="nav.travel"></a></li>
+          <li data-access="ferien"><a href="#ferien" data-i18n="nav.ferien"></a></li>
+          <li data-access="wunschliste"><a href="#registry" data-i18n="nav.wunschliste"></a></li>
+          <li class="nav-logout"><a href="#" data-logout data-i18n="nav.logout"></a></li>
+        </ul>
+      </nav>
+
+      <div class="nav-actions">
+        <span class="count-chip" aria-hidden="true"><b id="chipDays">--</b> <span data-i18n="cd.chip"></span></span>
+        <div class="wl-lang" data-lang-switch></div>
+        <button class="nav-toggle" id="navToggle" data-i18n-attr="aria-label:nav.menuOpen" aria-expanded="false" aria-controls="navMenu"><span></span></button>
+      </div>
+    </div>
+  </header>
+  <div class="nav-backdrop" id="navBackdrop" hidden></div>
+
+  <main id="main">
+
+    <!-- ============================ HERO ============================ -->
+    <section class="hero" id="home" aria-labelledby="hero-names">
+      <div class="hero__bg" role="img" data-i18n-attr="aria-label:hero.alt"></div>
+      <div class="hero__inner">
+        <p class="hero__greet" data-greeting></p>
+        <p class="hero__pre" data-i18n="hero.pre"></p>
+        <h1 class="hero__names" id="hero-names"><span data-i18n="couple.bride"></span><span class="amp" data-i18n="couple.amp"></span><span data-i18n="couple.groom"></span></h1>
+        <p class="hero__meta" data-fdate="date" data-fdate-style="full"></p>
+        <p class="hero__venue" data-i18n="hero.place"></p>
+
+        <div class="countdown" id="countdown" data-i18n-attr="aria-label:cd.label">
+          <div class="count-cell"><b id="cd-days">--</b><span data-i18n="cd.days"></span></div>
+          <div class="count-cell"><b id="cd-hours">--</b><span data-i18n="cd.hours"></span></div>
+          <div class="count-cell"><b id="cd-mins">--</b><span data-i18n="cd.mins"></span></div>
+          <div class="count-cell"><b id="cd-secs">--</b><span data-i18n="cd.secs"></span></div>
+        </div>
+
+        <div class="hero__cta">
+          <a href="#" class="btn-ec btn-ec--light" data-access="apero hochzeit ferien" data-rsvp-link data-i18n="common.rsvp"></a>
+          <a href="#story" class="btn-ec btn-ec--ghost btn-ec--onimg" data-i18n="story.title"></a>
+        </div>
+      </div>
+      <a class="scroll-cue" href="#story" data-i18n-attr="aria-label:story.title">
+        <svg viewBox="0 0 24 36" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="1" width="10" height="20" rx="5"/><path d="M12 6v4"/><path d="M8 27l4 4 4-4"/></svg>
+      </a>
+    </section>
+
+    <!-- ============================ OUR STORY ============================ -->
+    <section class="section" id="story" aria-labelledby="story-title">
+      <div class="container">
+        <div class="section-head reveal">
+          <span class="eyebrow" data-i18n="story.eyebrow"></span>
+          <h2 id="story-title" data-i18n="story.title"></h2>
+          <p data-i18n="story.lead"></p>
+          <div class="sprig" aria-hidden="true"><svg viewBox="0 0 46 22" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M23 2c-4 6-4 12 0 18 4-6 4-12 0-18Z"/><path d="M23 8c-3-2-7-2-10 0M23 12c3-2 7-2 10 0"/></svg></div>
+        </div>
+
+        <div class="couple-duo">
+          <article class="couple-person reveal">
+            <div class="wl-portrait wl-portrait--round"><img src="../../shared/img/jana.jpg" data-i18n-attr="alt:couple.bride" alt="" loading="lazy"></div>
+            <p class="party-role" data-i18n="story.jana.role"></p>
+            <h3 data-i18n="couple.bride"></h3>
+            <p data-i18n="story.jana.text"></p>
+          </article>
+          <div class="couple-amp" aria-hidden="true" data-i18n="couple.amp"></div>
+          <article class="couple-person reveal">
+            <div class="wl-portrait wl-portrait--round"><img src="../../shared/img/claudio.jpg" data-i18n-attr="alt:couple.groom" alt="" loading="lazy"></div>
+            <p class="party-role" data-i18n="story.claudio.role"></p>
+            <h3 data-i18n="couple.groom"></h3>
+            <p data-i18n="story.claudio.text"></p>
+          </article>
+        </div>
+
+        <div class="timeline">
+          <article class="tl-item reveal">
+            <span class="tl-dot"></span>
+            <div class="tl-card">
+              <div class="tl-frame"><img src="../../shared/img/story-1.jpg" data-i18n-attr="alt:story.1.alt" alt="" loading="lazy"></div>
+              <div class="tl-body">
+                <p class="overline tl-date" data-i18n="story.1.date"></p>
+                <h3 data-i18n="story.1.title"></h3>
+                <p data-i18n="story.1.text"></p>
+              </div>
+            </div>
+          </article>
+          <article class="tl-item reveal">
+            <span class="tl-dot"></span>
+            <div class="tl-card">
+              <div class="tl-frame"><img src="../../shared/img/story-2.jpg" data-i18n-attr="alt:story.2.alt" alt="" loading="lazy"></div>
+              <div class="tl-body">
+                <p class="overline tl-date" data-i18n="story.2.date"></p>
+                <h3 data-i18n="story.2.title"></h3>
+                <p data-i18n="story.2.text"></p>
+              </div>
+            </div>
+          </article>
+          <article class="tl-item reveal">
+            <span class="tl-dot"></span>
+            <div class="tl-card">
+              <div class="tl-frame"><img src="../../shared/img/story-3.jpg" data-i18n-attr="alt:story.3.alt" alt="" loading="lazy"></div>
+              <div class="tl-body">
+                <p class="overline tl-date" data-i18n="story.3.date"></p>
+                <h3 data-i18n="story.3.title"></h3>
+                <p data-i18n="story.3.text"></p>
+              </div>
+            </div>
+          </article>
+          <article class="tl-item reveal">
+            <span class="tl-dot"></span>
+            <div class="tl-card">
+              <div class="tl-frame"><img src="../../shared/img/story-4.jpg" data-i18n-attr="alt:story.4.alt" alt="" loading="lazy"></div>
+              <div class="tl-body">
+                <p class="overline tl-date" data-i18n="story.4.date"></p>
+                <h3 data-i18n="story.4.title"></h3>
+                <p data-i18n="story.4.text"></p>
+              </div>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================ APÉRO ============================ -->
+    <section class="section section--blush" id="apero" data-access="apero" aria-labelledby="apero-title">
+      <div class="container">
+        <div class="section-head reveal">
+          <span class="eyebrow" data-i18n="apero.eyebrow"></span>
+          <h2 id="apero-title" data-i18n="apero.title"></h2>
+          <p data-c="events.apero.text"></p>
+          <div class="sprig" aria-hidden="true"><svg viewBox="0 0 46 22" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M23 2c-4 6-4 12 0 18 4-6 4-12 0-18Z"/><path d="M23 8c-3-2-7-2-10 0M23 12c3-2 7-2 10 0"/></svg></div>
+        </div>
+
+        <article class="event-card reveal">
+          <div class="event-card__img">
+            <img src="../../shared/img/venue-apero.jpg" data-i18n-attr="alt:apero.alt" alt="" loading="lazy">
+            <span class="tag" data-i18n="apero.tag"></span>
+          </div>
+          <div class="event-card__body">
+            <p class="overline" data-fdate="events.apero.date" data-fdate-style="full"></p>
+            <h3 data-c="events.apero.place"></h3>
+            <p class="place wl-ltr" data-c="events.apero.address"></p>
+            <p class="overline event-card__label" data-i18n="common.program"></p>
+            <ul class="event-program" data-c-list="events.apero.program"></ul>
+            <p class="event-note" data-c="events.apero.note"></p>
+            <div class="event-actions">
+              <a class="btn-ec btn-ec--ghost" data-c-href="events.apero.mapUrl" href="#" target="_blank" rel="noopener" data-i18n="common.map"></a>
+              <a class="btn-ec" href="#rsvp-apero" data-i18n="common.rsvp"></a>
+            </div>
+          </div>
+        </article>
+
+        <div class="wl-rsvp rsvp-wrap" id="rsvp-apero" data-rsvp="apero"></div>
+        <div data-gallery="events.apero.gallery"></div>
+      </div>
+    </section>
+
+    <!-- ============================ HOCHZEIT (details) ============================ -->
+    <section class="section" id="details" data-access="hochzeit" aria-labelledby="details-title">
+      <div class="container">
+        <div class="section-head reveal">
+          <span class="eyebrow" data-i18n="hochzeit.eyebrow"></span>
+          <h2 id="details-title" data-i18n="hochzeit.title"></h2>
+          <p data-c="events.hochzeit.text"></p>
+          <div class="sprig" aria-hidden="true"><svg viewBox="0 0 46 22" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M23 2c-4 6-4 12 0 18 4-6 4-12 0-18Z"/><path d="M23 8c-3-2-7-2-10 0M23 12c3-2 7-2 10 0"/></svg></div>
+        </div>
+
+        <article class="event-card event-card--flip reveal">
+          <div class="event-card__img">
+            <img src="../../shared/img/venue-hochzeit.jpg" data-i18n-attr="alt:hochzeit.alt" alt="" loading="lazy">
+            <span class="tag" data-i18n="hochzeit.tag"></span>
+          </div>
+          <div class="event-card__body">
+            <p class="overline" data-fdate="events.hochzeit.date" data-fdate-style="full"></p>
+            <h3 data-c="events.hochzeit.place"></h3>
+            <p class="place wl-ltr" data-c="events.hochzeit.address"></p>
+            <p class="overline event-card__label" data-i18n="common.program"></p>
+            <ul class="event-program" data-c-list="events.hochzeit.program"></ul>
+            <p class="event-note" data-c="events.hochzeit.note"></p>
+            <div class="event-actions">
+              <a class="btn-ec btn-ec--ghost" data-c-href="events.hochzeit.mapUrl" href="#" target="_blank" rel="noopener" data-i18n="common.map"></a>
+              <a class="btn-ec" href="#rsvp-hochzeit" data-i18n="common.rsvp"></a>
+            </div>
+          </div>
+        </article>
+
+        <div class="wl-rsvp rsvp-wrap" id="rsvp-hochzeit" data-rsvp="hochzeit"></div>
+        <div data-gallery="events.hochzeit.gallery"></div>
+      </div>
+    </section>
+
+    <!-- ============================ TRAUZEUGEN & FAMILIE ============================ -->
+    <section class="section" id="party" aria-labelledby="party-title">
+      <div class="container">
+        <div class="section-head reveal">
+          <span class="eyebrow" data-i18n="party.eyebrow"></span>
+          <h2 id="party-title" data-i18n="party.title"></h2>
+          <p data-i18n="party.lead"></p>
+          <div class="sprig" aria-hidden="true"><svg viewBox="0 0 46 22" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M23 2c-4 6-4 12 0 18 4-6 4-12 0-18Z"/><path d="M23 8c-3-2-7-2-10 0M23 12c3-2 7-2 10 0"/></svg></div>
+        </div>
+
+        <div class="party-grid">
+          <article class="party-card reveal">
+            <div class="party-portrait party-portrait--mono" aria-hidden="true"><span data-i18n="party.1.initials"></span></div>
+            <p class="party-role" data-i18n="party.1.role"></p>
+            <h3 data-i18n="party.1.name"></h3>
+            <p data-i18n="party.1.text"></p>
+          </article>
+          <article class="party-card reveal">
+            <div class="party-portrait party-portrait--mono" aria-hidden="true"><span data-i18n="party.2.initials"></span></div>
+            <p class="party-role" data-i18n="party.2.role"></p>
+            <h3 data-i18n="party.2.name"></h3>
+            <p data-i18n="party.2.text"></p>
+          </article>
+          <article class="party-card reveal">
+            <div class="party-portrait party-portrait--mono" aria-hidden="true"><span data-i18n="party.3.initials"></span></div>
+            <p class="party-role" data-i18n="party.3.role"></p>
+            <h3 data-i18n="party.3.name"></h3>
+            <p data-i18n="party.3.text"></p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+
+    <!-- ============================ WUNSCHLISTE ============================ -->
+    <section class="section" id="registry" data-access="wunschliste" aria-labelledby="registry-title">
+      <div class="container">
+        <div class="section-head reveal">
+          <span class="eyebrow" data-i18n="wish.eyebrow"></span>
+          <h2 id="registry-title" data-i18n="wish.title"></h2>
+          <p data-i18n="wish.lead"></p>
+          <div class="sprig" aria-hidden="true"><svg viewBox="0 0 46 22" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M23 2c-4 6-4 12 0 18 4-6 4-12 0-18Z"/><path d="M23 8c-3-2-7-2-10 0M23 12c3-2 7-2 10 0"/></svg></div>
+        </div>
+        <div data-wishlist></div>
+      </div>
+    </section>
+
+    <!-- ============================ ANREISE ============================ -->
+    <section class="section section--blush" id="travel" data-access="apero hochzeit" aria-labelledby="travel-title">
+      <div class="container">
+        <div class="section-head reveal">
+          <span class="eyebrow" data-i18n="travel.eyebrow"></span>
+          <h2 id="travel-title" data-i18n="travel.title"></h2>
+          <p data-i18n="travel.lead"></p>
+          <div class="sprig" aria-hidden="true"><svg viewBox="0 0 46 22" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M23 2c-4 6-4 12 0 18 4-6 4-12 0-18Z"/><path d="M23 8c-3-2-7-2-10 0M23 12c3-2 7-2 10 0"/></svg></div>
+        </div>
+
+        <div class="info-grid">
+          <article class="hotel-card info-card reveal" data-access="apero">
+            <div class="hotel-info">
+              <p class="rate" data-i18n="nav.apero"></p>
+              <h4 data-i18n="travel.apero.title"></h4>
+              <p data-i18n="travel.apero.text"></p>
+              <a data-c-href="events.apero.mapUrl" href="#" target="_blank" rel="noopener" data-i18n="common.map"></a>
+            </div>
+          </article>
+          <article class="hotel-card info-card reveal" data-access="hochzeit">
+            <div class="hotel-info">
+              <p class="rate" data-i18n="nav.hochzeit"></p>
+              <h4 data-i18n="travel.hochzeit.title"></h4>
+              <p data-i18n="travel.hochzeit.text"></p>
+              <a data-c-href="events.hochzeit.mapUrl" href="#" target="_blank" rel="noopener" data-i18n="common.map"></a>
+            </div>
+          </article>
+          <article class="hotel-card info-card reveal" data-access="hochzeit">
+            <div class="hotel-info">
+              <p class="rate" data-i18n="nav.travel"></p>
+              <h4 data-i18n="travel.hotel.title"></h4>
+              <p data-i18n="travel.hotel.text"></p>
+            </div>
+          </article>
+        </div>
+
+        <p class="travel-note reveal" data-i18n-html="travel.note"></p>
+      </div>
+    </section>
+
+    <!-- ============================ FERIEN ============================ -->
+    <section class="section" id="ferien" data-access="ferien" aria-labelledby="ferien-title">
+      <div class="container">
+        <div class="section-head reveal">
+          <span class="eyebrow" data-i18n="ferien.eyebrow"></span>
+          <h2 id="ferien-title" data-i18n="ferien.title"></h2>
+          <p data-c="ferien.text"></p>
+          <div class="sprig" aria-hidden="true"><svg viewBox="0 0 46 22" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M23 2c-4 6-4 12 0 18 4-6 4-12 0-18Z"/><path d="M23 8c-3-2-7-2-10 0M23 12c3-2 7-2 10 0"/></svg></div>
+        </div>
+
+        <div class="travel-grid">
+          <div class="venue-feature reveal">
+            <img src="../../shared/img/ferien.jpg" data-i18n-attr="alt:ferien.alt" alt="" loading="lazy">
+            <div>
+              <p><span class="wl-placeholder" data-i18n="ferien.badge"></span></p>
+              <p class="overline" style="color:var(--gold-soft)" data-c="ferien.region"></p>
+              <h3 class="wl-ltr" data-c="ferien.resort"></h3>
+              <p><span data-fdate="ferien.from" data-fdate-style="dm"></span> – <span data-fdate="ferien.to" data-fdate-style="long"></span></p>
+              <a href="#rsvp-ferien" class="btn-ec btn-ec--light" data-i18n="ferien.signup"></a>
+            </div>
+          </div>
+
+          <div class="hotel-list">
+            <article class="hotel-card info-card reveal">
+              <div class="hotel-info">
+                <p class="rate" data-i18n="ferien.when"></p>
+                <h4><span data-fdate="ferien.from" data-fdate-style="dm"></span> – <span data-fdate="ferien.to" data-fdate-style="long"></span></h4>
+                <p data-c="ferien.region"></p>
+              </div>
+            </article>
+            <article class="hotel-card info-card reveal">
+              <div class="hotel-info">
+                <p class="rate" data-i18n="ferien.stay"></p>
+                <p data-c="ferien.stay"></p>
+              </div>
+            </article>
+            <article class="hotel-card info-card reveal">
+              <div class="hotel-info">
+                <p class="rate" data-i18n="ferien.travel"></p>
+                <p data-c="ferien.travel"></p>
+              </div>
+            </article>
+          </div>
+        </div>
+
+        <div class="wl-rsvp rsvp-wrap" id="rsvp-ferien" data-rsvp="ferien"></div>
+        <div data-gallery="ferien.gallery"></div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ============================ FOOTER ============================ -->
+  <footer class="site-footer">
+    <div class="container">
+      <p class="footer-monogram"><span data-i18n="couple.bride"></span> <span data-i18n="couple.amp"></span> <span data-i18n="couple.groom"></span></p>
+      <p class="footer-date" data-fdate="date" data-fdate-style="long"></p>
+      <p class="footer-hash" data-i18n="footer.hash"></p>
+
+      <ul class="footer-nav">
+        <li><a href="#story" data-i18n="nav.story"></a></li>
+        <li data-access="apero"><a href="#apero" data-i18n="nav.apero"></a></li>
+        <li data-access="hochzeit"><a href="#details" data-i18n="nav.hochzeit"></a></li>
+        <li><a href="#party" data-i18n="nav.party"></a></li>
+        <li data-access="wunschliste"><a href="#registry" data-i18n="nav.wunschliste"></a></li>
+        <li data-access="apero hochzeit"><a href="#travel" data-i18n="nav.travel"></a></li>
+        <li data-access="ferien"><a href="#ferien" data-i18n="nav.ferien"></a></li>
+        <li><a href="#" data-logout data-i18n="nav.logout"></a></li>
+      </ul>
+
+      <div class="footer-rule"></div>
+      <p class="footer-fine">
+        <span data-i18n="footer.made"></span> <span data-i18n="footer.photos"></span><br>
+        <span data-i18n-html="footer.creditEverly">Free template by <a href="https://uicookies.com/">uiCookies</a></span>
+      </p>
+    </div>
+  </footer>
+
+  <script src="js/vendor/bootstrap.bundle.min.js"></script>
+  <script src="../../shared/content.js"></script>
+  <script src="../../shared/i18n.js"></script>
+  <script src="../../shared/responses.js"></script>
+  <script src="../../shared/access.js"></script>
+  <script src="../../shared/gallery.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>

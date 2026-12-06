@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="de" dir="ltr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Jana &amp; Claudio · 7. August 2027</title>
+  <meta name="description" content="Hochzeitswebsite von Jana &amp; Claudio">
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="icon" href="data:,">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,400;1,500&family=Jost:wght@300;400;500&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="../shared/wedding.css">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body data-wedding="wedding3">
+  <a class="skip-link" href="#main" data-i18n="skip"></a>
+
+  <!-- ============================ HEADER ============================ -->
+  <header class="w3-head" id="w3Head">
+    <a class="w3-mono" href="#top" data-i18n="w3.mono" data-i18n-attr="aria-label:common.home"></a>
+
+    <p class="w3-counter" aria-hidden="true">
+      <b data-ch-current>001</b><span class="w3-counter__sep">/</span><span data-ch-total>001</span>
+    </p>
+
+    <div class="w3-head__actions">
+      <div class="wl-lang" data-lang-switch></div>
+      <button type="button" class="w3-burger" id="w3MenuBtn" aria-expanded="false" aria-controls="w3Menu" data-i18n-attr="aria-label:nav.menuOpen">
+        <span class="w3-burger__label" data-i18n="w3.menu"></span>
+        <span class="w3-burger__icon" aria-hidden="true"><i></i><i></i></span>
+      </button>
+    </div>
+
+    <div class="w3-progress" aria-hidden="true">
+      <span class="w3-progress__bar"></span>
+    </div>
+  </header>
+
+  <!-- ============================ MENU (overlay) ============================ -->
+  <nav class="w3-menu" id="w3Menu" data-i18n-attr="aria-label:nav.primary">
+    <p class="w3-menu__title" data-i18n="w3.chapters"></p>
+    <ol class="w3-menu__list" id="w3MenuList"></ol>
+    <p class="w3-menu__foot"><a href="#" data-logout data-i18n="nav.logout"></a></p>
+  </nav>
+
+  <main id="main">
+
+    <!-- ============================ 001 HERO ============================ -->
+    <section class="ch hero" id="top" data-chapter data-chapter-title="nav.home" aria-labelledby="hero-names">
+      <div class="hero__bg" aria-hidden="true">
+        <img src="../shared/img/hero-1.jpg" alt="" data-i18n-attr="alt:hero.alt">
+      </div>
+      <div class="hero__inner">
+        <p class="ch-label" data-hero-in><span class="ch-num" data-ch-num>001</span><span class="ch-rule" aria-hidden="true"></span><span data-greeting></span></p>
+        <p class="hero__pre" data-hero-in data-i18n="hero.pre"></p>
+        <h1 class="hero__names" id="hero-names" data-hero-in>
+          <span data-i18n="couple.bride"></span>
+          <span class="hero__amp" data-i18n="couple.amp"></span>
+          <span data-i18n="couple.groom"></span>
+        </h1>
+        <p class="hero__date" data-hero-in data-fdate="date" data-fdate-style="full"></p>
+        <p class="hero__place" data-hero-in data-i18n="hero.place"></p>
+
+        <div class="countdown" id="countdown" data-hero-in role="group" data-i18n-attr="aria-label:cd.label">
+          <div class="countdown__cell"><b id="cd-days">--</b><span data-i18n="cd.days"></span></div>
+          <div class="countdown__cell"><b id="cd-hours">--</b><span data-i18n="cd.hours"></span></div>
+          <div class="countdown__cell"><b id="cd-mins">--</b><span data-i18n="cd.mins"></span></div>
+          <div class="countdown__cell"><b id="cd-secs">--</b><span data-i18n="cd.secs"></span></div>
+        </div>
+
+        <p class="hero__cta" data-hero-in>
+          <a href="#" class="w3-btn" data-access="apero hochzeit ferien" data-rsvp-link data-i18n="common.rsvp"></a>
+        </p>
+      </div>
+      <a class="scroll-hint" href="#story">
+        <span data-i18n="w3.scroll"></span>
+        <i class="scroll-hint__line" aria-hidden="true"></i>
+      </a>
+    </section>
+
+    <!-- ============================ UNSERE GESCHICHTE ============================ -->
+    <section class="ch ch--story" id="story" data-chapter data-chapter-title="nav.story" aria-labelledby="story-title">
+      <div class="ch-wrap">
+        <header class="ch-head">
+          <span class="ch-bignum" data-ch-num aria-hidden="true"></span>
+          <p class="ch-label rv"><span class="ch-num" data-ch-num></span><span class="ch-rule" aria-hidden="true"></span><span data-i18n="story.eyebrow"></span></p>
+          <h2 class="ch-title rv" id="story-title" data-i18n="story.title"></h2>
+          <p class="ch-lead rv" data-i18n="story.lead"></p>
+        </header>
+
+        <div class="couple">
+          <article class="couple__person rv">
+            <div class="wl-portrait wl-portrait--round"><img src="../shared/img/jana.jpg" alt="" data-i18n-attr="alt:couple.bride" loading="lazy"></div>
+            <div>
+              <p class="couple__role" data-i18n="story.jana.role"></p>
+              <h3 data-i18n="couple.bride"></h3>
+              <p data-i18n="story.jana.text"></p>
+            </div>
+          </article>
+          <article class="couple__person rv">
+            <div class="wl-portrait wl-portrait--round"><img src="../shared/img/claudio.jpg" alt="" data-i18n-attr="alt:couple.groom" loading="lazy"></div>
+            <div>
+              <p class="couple__role" data-i18n="story.claudio.role"></p>
+              <h3 data-i18n="couple.groom"></h3>
+              <p data-i18n="story.claudio.text"></p>
+            </div>
+          </article>
+        </div>
+      </div>
+
+      <!-- pinned stage: 4 image/text steps (stacked when motion is off) -->
+      <div class="story-stage" data-story>
+        <div class="story-steps">
+          <article class="story-step">
+            <figure class="story-step__media"><img src="../shared/img/story-1.jpg" alt="" data-i18n-attr="alt:story.1.alt"></figure>
+            <div class="story-step__text">
+              <p class="story-step__date" data-i18n="story.1.date"></p>
+              <h3 data-i18n="story.1.title"></h3>
+              <p data-i18n="story.1.text"></p>
+            </div>
+          </article>
+          <article class="story-step">
+            <figure class="story-step__media"><img src="../shared/img/story-2.jpg" alt="" data-i18n-attr="alt:story.2.alt"></figure>
+            <div class="story-step__text">
+              <p class="story-step__date" data-i18n="story.2.date"></p>
+              <h3 data-i18n="story.2.title"></h3>
+              <p data-i18n="story.2.text"></p>
+            </div>
+          </article>
+          <article class="story-step">
+            <figure class="story-step__media"><img src="../shared/img/story-3.jpg" alt="" data-i18n-attr="alt:story.3.alt"></figure>
+            <div class="story-step__text">
+              <p class="story-step__date" data-i18n="story.3.date"></p>
+              <h3 data-i18n="story.3.title"></h3>
+              <p data-i18n="story.3.text"></p>
+            </div>
+          </article>
+          <article class="story-step">
+            <figure class="story-step__media"><img src="../shared/img/story-4.jpg" alt="" data-i18n-attr="alt:story.4.alt"></figure>
+            <div class="story-step__text">
+              <p class="story-step__date" data-i18n="story.4.date"></p>
+              <h3 data-i18n="story.4.title"></h3>
+              <p data-i18n="story.4.text"></p>
+            </div>
+          </article>
+        </div>
+        <div class="story-meter" aria-hidden="true"><span></span></div>
+      </div>
+    </section>
+
+    <!-- ============================ APÉRO ============================ -->
+    <section class="ch ch--event" id="apero" data-chapter data-chapter-title="nav.apero" data-access="apero" aria-labelledby="apero-title">
+      <div class="ch-wrap">
+        <header class="ch-head">
+          <span class="ch-bignum" data-ch-num aria-hidden="true"></span>
+          <p class="ch-label rv"><span class="ch-num" data-ch-num></span><span class="ch-rule" aria-hidden="true"></span><span data-i18n="apero.eyebrow"></span></p>
+          <h2 class="ch-title rv" id="apero-title" data-i18n="apero.title"></h2>
+        </header>
+
+        <div class="ch-grid">
+          <div class="ch-media">
+            <figure class="reveal-img" data-reveal>
+              <img src="../shared/img/venue-apero.jpg" alt="" data-i18n-attr="alt:apero.alt" loading="lazy">
+              <figcaption class="reveal-img__tag" data-i18n="apero.tag"></figcaption>
+            </figure>
+          </div>
+
+          <div class="ch-text">
+            <p class="ch-lead rv" data-c="events.apero.text"></p>
+
+            <div class="stats rv">
+              <div class="stat"><b data-count-from="days" data-count-pad="3">0</b><span data-i18n="cd.chip"></span></div>
+              <div class="stat"><b data-count-from="program:apero" data-count-pad="2">0</b><span data-i18n="w3.count.program"></span></div>
+            </div>
+
+            <div class="facts rv">
+              <p class="facts__date" data-fdate="events.apero.date" data-fdate-style="full"></p>
+              <h3 data-c="events.apero.place"></h3>
+              <p class="facts__addr wl-ltr" data-c="events.apero.address"></p>
+            </div>
+
+            <h3 class="ch-sub rv" data-i18n="common.program"></h3>
+            <ul class="program rv" data-c-list="events.apero.program"></ul>
+            <p class="note rv" data-c="events.apero.note"></p>
+
+            <div class="info rv">
+              <p class="info__label" data-i18n="travel.title"></p>
+              <h3 data-i18n="travel.apero.title"></h3>
+              <p data-i18n="travel.apero.text"></p>
+              <p class="info__small" data-i18n-html="travel.note"></p>
+              <p><a class="w3-btn w3-btn--line" data-c-href="events.apero.mapUrl" href="#" target="_blank" rel="noopener" data-i18n="common.map"></a></p>
+            </div>
+
+            <div class="wl-rsvp" id="rsvp-apero" data-rsvp="apero"></div>
+          </div>
+        </div>
+
+        <div data-gallery="events.apero.gallery"></div>
+      </div>
+    </section>
+
+    <!-- ============================ HOCHZEIT ============================ -->
+    <section class="ch ch--event" id="hochzeit" data-chapter data-chapter-title="nav.hochzeit" data-access="hochzeit" aria-labelledby="hochzeit-title">
+      <div class="ch-wrap">
+        <header class="ch-head">
+          <span class="ch-bignum" data-ch-num aria-hidden="true"></span>
+          <p class="ch-label rv"><span class="ch-num" data-ch-num></span><span class="ch-rule" aria-hidden="true"></span><span data-i18n="hochzeit.eyebrow"></span></p>
+          <h2 class="ch-title rv" id="hochzeit-title" data-i18n="hochzeit.title"></h2>
+        </header>
+
+        <div class="ch-grid ch-grid--flip">
+          <div class="ch-media">
+            <figure class="reveal-img" data-reveal>
+              <img src="../shared/img/venue-hochzeit.jpg" alt="" data-i18n-attr="alt:hochzeit.alt" loading="lazy">
+              <figcaption class="reveal-img__tag" data-i18n="hochzeit.tag"></figcaption>
+            </figure>
+          </div>
+
+          <div class="ch-text">
+            <p class="ch-lead rv" data-c="events.hochzeit.text"></p>
+
+            <div class="stats rv">
+              <div class="stat"><b data-count-from="days" data-count-pad="3">0</b><span data-i18n="cd.chip"></span></div>
+              <div class="stat"><b data-count-from="program:hochzeit" data-count-pad="2">0</b><span data-i18n="w3.count.program"></span></div>
+            </div>
+
+            <div class="facts rv">
+              <p class="facts__date" data-fdate="events.hochzeit.date" data-fdate-style="full"></p>
+              <h3 data-c="events.hochzeit.place"></h3>
+              <p class="facts__addr wl-ltr" data-c="events.hochzeit.address"></p>
+            </div>
+
+            <h3 class="ch-sub rv" data-i18n="common.program"></h3>
+            <ul class="program rv" data-c-list="events.hochzeit.program"></ul>
+            <p class="note rv" data-c="events.hochzeit.note"></p>
+
+            <div class="info rv">
+              <p class="info__label" data-i18n="travel.title"></p>
+              <h3 data-i18n="travel.hochzeit.title"></h3>
+              <p data-i18n="travel.hochzeit.text"></p>
+              <h3 data-i18n="travel.hotel.title"></h3>
+              <p data-i18n="travel.hotel.text"></p>
+              <p><a class="w3-btn w3-btn--line" data-c-href="events.hochzeit.mapUrl" href="#" target="_blank" rel="noopener" data-i18n="common.map"></a></p>
+            </div>
+
+            <div class="wl-rsvp" id="rsvp-hochzeit" data-rsvp="hochzeit"></div>
+          </div>
+        </div>
+
+        <div data-gallery="events.hochzeit.gallery"></div>
+      </div>
+    </section>
+
+    <!-- ============================ FERIEN ============================ -->
+    <section class="ch ch--event" id="ferien" data-chapter data-chapter-title="nav.ferien" data-access="ferien" aria-labelledby="ferien-title">
+      <div class="ch-wrap">
+        <header class="ch-head">
+          <span class="ch-bignum" data-ch-num aria-hidden="true"></span>
+          <p class="ch-label rv"><span class="ch-num" data-ch-num></span><span class="ch-rule" aria-hidden="true"></span><span data-i18n="ferien.eyebrow"></span></p>
+          <h2 class="ch-title rv" id="ferien-title" data-i18n="ferien.title"></h2>
+        </header>
+
+        <div class="ch-grid">
+          <div class="ch-media">
+            <figure class="reveal-img" data-reveal>
+              <img src="../shared/img/ferien.jpg" alt="" data-i18n-attr="alt:ferien.alt" loading="lazy">
+              <figcaption class="reveal-img__tag" data-c="ferien.region"></figcaption>
+            </figure>
+          </div>
+
+          <div class="ch-text">
+            <p class="rv"><span class="wl-placeholder" data-i18n="ferien.badge"></span></p>
+            <p class="ch-lead rv" data-c="ferien.text"></p>
+
+            <div class="stats rv">
+              <div class="stat"><b data-count-from="nights" data-count-pad="2">0</b><span data-i18n="w3.count.nights"></span></div>
+            </div>
+
+            <div class="facts rv">
+              <p class="facts__date"><span data-fdate="ferien.from" data-fdate-style="dm"></span> – <span data-fdate="ferien.to" data-fdate-style="long"></span></p>
+              <h3 class="wl-ltr" data-c="ferien.resort"></h3>
+              <p class="facts__addr" data-c="ferien.region"></p>
+            </div>
+
+            <div class="info rv">
+              <p class="info__label" data-i18n="ferien.stay"></p>
+              <p data-c="ferien.stay"></p>
+            </div>
+            <div class="info rv">
+              <p class="info__label" data-i18n="ferien.travel"></p>
+              <p data-c="ferien.travel"></p>
+            </div>
+
+            <div class="wl-rsvp" id="rsvp-ferien" data-rsvp="ferien"></div>
+          </div>
+        </div>
+
+        <div data-gallery="ferien.gallery"></div>
+      </div>
+    </section>
+
+    <!-- ============================ TRAUZEUGEN & FAMILIE ============================ -->
+    <section class="ch ch--party" id="party" data-chapter data-chapter-title="nav.party" aria-labelledby="party-title">
+      <div class="ch-wrap">
+        <header class="ch-head">
+          <span class="ch-bignum" data-ch-num aria-hidden="true"></span>
+          <p class="ch-label rv"><span class="ch-num" data-ch-num></span><span class="ch-rule" aria-hidden="true"></span><span data-i18n="party.eyebrow"></span></p>
+          <h2 class="ch-title rv" id="party-title" data-i18n="party.title"></h2>
+          <p class="ch-lead rv" data-i18n="party.lead"></p>
+        </header>
+
+        <div class="party">
+          <article class="party__card rv">
+            <div class="party__mono" aria-hidden="true"><span data-i18n="party.1.initials"></span></div>
+            <p class="party__role" data-i18n="party.1.role"></p>
+            <h3 data-i18n="party.1.name"></h3>
+            <p data-i18n="party.1.text"></p>
+          </article>
+          <article class="party__card rv">
+            <div class="party__mono" aria-hidden="true"><span data-i18n="party.2.initials"></span></div>
+            <p class="party__role" data-i18n="party.2.role"></p>
+            <h3 data-i18n="party.2.name"></h3>
+            <p data-i18n="party.2.text"></p>
+          </article>
+          <article class="party__card rv">
+            <div class="party__mono" aria-hidden="true"><span data-i18n="party.3.initials"></span></div>
+            <p class="party__role" data-i18n="party.3.role"></p>
+            <h3 data-i18n="party.3.name"></h3>
+            <p data-i18n="party.3.text"></p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================ WUNSCHLISTE ============================ -->
+    <section class="ch ch--wish" id="wunschliste" data-chapter data-chapter-title="nav.wunschliste" data-access="wunschliste" aria-labelledby="wish-title">
+      <div class="ch-wrap">
+        <header class="ch-head">
+          <span class="ch-bignum" data-ch-num aria-hidden="true"></span>
+          <p class="ch-label rv"><span class="ch-num" data-ch-num></span><span class="ch-rule" aria-hidden="true"></span><span data-i18n="wish.eyebrow"></span></p>
+          <h2 class="ch-title rv" id="wish-title" data-i18n="wish.title"></h2>
+          <p class="ch-lead rv" data-i18n="wish.lead"></p>
+        </header>
+        <div class="wish" data-wishlist></div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ============================ FOOTER ============================ -->
+  <footer class="w3-foot">
+    <p class="w3-foot__names"><span data-i18n="couple.bride"></span> <span class="w3-foot__amp" data-i18n="couple.amp"></span> <span data-i18n="couple.groom"></span></p>
+    <p class="w3-foot__date" data-fdate="date" data-fdate-style="long"></p>
+    <p class="w3-foot__hash" data-i18n="footer.hash"></p>
+    <p class="w3-foot__links">
+      <a href="#top" data-i18n="w3.top"></a>
+      <a href="#" data-logout data-i18n="nav.logout"></a>
+    </p>
+    <p class="w3-foot__fine"><span data-i18n="footer.made"></span> <span data-i18n="footer.photos"></span></p>
+  </footer>
+
+  <script src="../shared/content.js"></script>
+  <script src="../shared/i18n.js"></script>
+  <script src="../shared/responses.js"></script>
+  <script src="../shared/access.js"></script>
+  <script src="../shared/gallery.js"></script>
+  <script src="js/vendor/gsap.min.js"></script>
+  <script src="js/vendor/ScrollTrigger.min.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>

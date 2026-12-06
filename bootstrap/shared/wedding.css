@@ -1,0 +1,321 @@
+/* =====================================================================
+   Wedding shared UI — login, language switch, RSVP, wish list,
+   mail preview, portrait frames, RTL helpers. Used by both templates.
+   Each template sets the --w-* variables to match its look.
+   ===================================================================== */
+:root {
+  --w-accent: #8a5a44;
+  --w-accent-ink: #fff;
+  --w-ink: #2c2620;
+  --w-muted: #6f6660;
+  --w-line: #e7dcd3;
+  --w-card: #fffdfa;
+  --w-paper: #fbf6f1;
+  --w-ok: #4f6b4a;
+  --w-no: #8a3b3b;
+  --w-radius: 6px;
+  --w-display: "Cormorant Garamond", Georgia, serif;
+  --w-script: "Pinyon Script", "Cormorant Garamond", cursive;
+  --w-body: system-ui, -apple-system, "Segoe UI", sans-serif;
+  --w-arabic: "Noto Naskh Arabic", "Reem Kufi", "Geeza Pro", "Segoe UI", Tahoma, serif;
+}
+
+/* ---- No content before a valid code (prevents flashing) ----------- */
+html:not(.authed) main,
+html:not(.authed) nav,
+html:not(.authed) body > :not(.wl-login):not(script):not(.wl-dialog) {
+  display: none !important;
+}
+
+/* ---- Arabic: webfont, no letter-spacing (breaks joining) ----------- */
+html[lang="ar"] body,
+html[lang="ar"] h1, html[lang="ar"] h2, html[lang="ar"] h3, html[lang="ar"] h4,
+html[lang="ar"] button, html[lang="ar"] input, html[lang="ar"] select, html[lang="ar"] textarea {
+  font-family: var(--w-arabic);
+}
+html[lang="ar"] *, html[lang="ar"] *::before, html[lang="ar"] *::after {
+  letter-spacing: 0 !important;
+}
+html[lang="ar"] body { line-height: 1.9; }
+/* Latin-only snippets (codes, addresses, times) keep LTR order */
+.wl-ltr, .prog-time { direction: ltr; unicode-bidi: isolate; }
+
+/* ---- Buttons --------------------------------------------------------- */
+.wl-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: .5rem;
+  font: 500 .8rem/1.2 var(--w-body);
+  letter-spacing: .14em; text-transform: uppercase;
+  padding: .85rem 1.6rem;
+  border: 1px solid var(--w-accent); border-radius: 999px;
+  background: var(--w-accent); color: var(--w-accent-ink);
+  cursor: pointer; text-decoration: none;
+  transition: background .2s ease, color .2s ease, transform .2s ease;
+}
+.wl-btn:hover, .wl-btn:focus-visible { background: transparent; color: var(--w-accent); }
+.wl-btn--ghost { background: transparent; color: var(--w-accent); }
+.wl-btn--ghost:hover, .wl-btn--ghost:focus-visible { background: var(--w-accent); color: var(--w-accent-ink); }
+html[lang="ar"] .wl-btn { text-transform: none; font-size: .95rem; }
+
+/* ---- Language switch ------------------------------------------------ */
+.wl-lang { display: inline-flex; gap: 2px; padding: 2px; border: 1px solid currentColor; border-radius: 999px; opacity: .95; }
+.wl-lang__btn {
+  min-width: 2.2rem; min-height: 2rem; padding: 0 .55rem;
+  border: 0; border-radius: 999px; background: transparent; color: inherit;
+  font: 500 .72rem/1 var(--w-body); letter-spacing: .08em; cursor: pointer;
+}
+.wl-lang__btn[lang="ar"] { font-family: var(--w-arabic); font-size: 1rem; }
+/* pressed: filled with the switch colour; text uses --w-lang-on (set per context) */
+.wl-lang__btn[aria-pressed="true"] { background: var(--w-lang-bg, var(--w-accent)); color: var(--w-lang-on, #fff); }
+.wl-lang__btn:focus-visible { outline: 2px solid currentColor; outline-offset: 1px; }
+
+/* ---- Login screen --------------------------------------------------- */
+.wl-login {
+  position: fixed; inset: 0; z-index: 3000;
+  display: flex; align-items: center; justify-content: center;
+  padding: 1rem; overflow-y: auto;
+  background: #2b1d1a; color: #fff;
+}
+.wl-login__bg {
+  position: absolute; inset: 0;
+  background-size: cover; background-position: center;
+  filter: saturate(.85) sepia(.12);
+}
+.wl-login__bg::after {
+  content: ""; position: absolute; inset: 0;
+  background: radial-gradient(ellipse at center, rgba(30,18,16,.35) 0%, rgba(30,18,16,.78) 100%);
+}
+.wl-login__card {
+  position: relative; z-index: 1;
+  width: min(460px, 100%);
+  margin: auto;
+  padding: clamp(1.6rem, 6vw, 2.8rem) clamp(1.2rem, 5vw, 2.4rem);
+  text-align: center;
+  color: var(--w-ink);
+  background: rgba(251, 246, 241, .94);
+  border-radius: 2px;
+  box-shadow: 0 30px 80px rgba(0,0,0,.35);
+  outline: 1px solid rgba(255,255,255,.5); outline-offset: 6px;
+}
+.wl-login__card::before {
+  content: ""; position: absolute; inset: 10px;
+  border: 1px solid var(--w-line); pointer-events: none;
+}
+.wl-lang--login { color: var(--w-accent); --w-lang-bg: var(--w-accent); --w-lang-on: #fff; margin-bottom: 1.2rem; position: relative; }
+.wl-login__pre {
+  font: 400 .72rem/1.4 var(--w-body); letter-spacing: .28em; text-transform: uppercase;
+  color: var(--w-muted); margin: 0 0 .6rem;
+}
+.wl-login__names {
+  font-family: var(--w-script); font-weight: 400;
+  font-size: clamp(2.6rem, 11vw, 3.8rem); line-height: 1.05;
+  color: var(--w-ink); margin: 0;
+  display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline; gap: .1em .3em;
+}
+.wl-login__amp { color: var(--w-accent); font-size: .7em; }
+.wl-login__date {
+  font-family: var(--w-display); font-size: 1.15rem; color: var(--w-muted);
+  margin: .6rem 0 1.4rem;
+}
+.wl-login__form { position: relative; text-align: start; }
+.wl-login__label {
+  display: block; font: 500 .7rem/1.3 var(--w-body); letter-spacing: .16em; text-transform: uppercase;
+  color: var(--w-muted); margin-bottom: .45rem;
+}
+.wl-login__row { display: flex; gap: .5rem; flex-wrap: wrap; }
+.wl-login__row input {
+  flex: 1 1 160px; min-width: 0;
+  font: 400 1.05rem/1.2 var(--w-body); letter-spacing: .12em; text-transform: uppercase;
+  padding: .8rem 1rem; border: 1px solid var(--w-line); border-radius: var(--w-radius);
+  background: #fff; color: var(--w-ink);
+}
+.wl-login__row input:focus { outline: 2px solid var(--w-accent); outline-offset: 1px; }
+.wl-login__row input[aria-invalid="true"] { border-color: var(--w-no); }
+.wl-login__row .wl-btn { flex: 0 0 auto; }
+.wl-login__error { min-height: 1.4em; margin: .55rem 0 0; color: var(--w-no); font-size: .9rem; }
+.wl-login__error:empty { min-height: 0; }
+.wl-login__help { margin: .5rem 0 0; color: var(--w-muted); font-size: .85rem; }
+html[lang="ar"] .wl-login__label, html[lang="ar"] .wl-login__pre { text-transform: none; font-size: .9rem; }
+
+/* ---- Portrait frames ("face cut-outs") ------------------------------ */
+.wl-portrait {
+  position: relative; display: block; overflow: hidden;
+  width: var(--size, 220px); aspect-ratio: 1 / 1; margin: 0 auto;
+  background: var(--w-line);
+}
+.wl-portrait img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.wl-portrait--round { border-radius: 50%; box-shadow: 0 0 0 6px var(--w-paper), 0 0 0 7px var(--w-accent); }
+.wl-portrait--arch {
+  aspect-ratio: 4 / 5;
+  border-radius: 999px 999px 4px 4px;
+  box-shadow: 0 0 0 6px var(--w-paper), 0 0 0 7px var(--w-accent), 0 18px 40px rgba(60,40,25,.18);
+}
+.wl-portrait--arch img { filter: sepia(.08) saturate(.95); }
+
+/* ---- Info hint ------------------------------------------------------ */
+.wl-hint {
+  margin: 0 0 1.2rem; padding: .8rem 1rem;
+  border: 1px dashed var(--w-no); border-radius: var(--w-radius);
+  background: rgba(138,59,59,.06); color: var(--w-no); font-size: .9rem; text-align: center;
+}
+
+/* ---- RSVP ----------------------------------------------------------- */
+.wr-event {
+  background: var(--w-card); color: var(--w-ink);
+  border: 1px solid var(--w-line); border-radius: var(--w-radius);
+  padding: clamp(1.1rem, 4vw, 1.8rem);
+  margin-bottom: 1.4rem; text-align: start;
+  box-shadow: 0 8px 26px rgba(60,40,25,.07);
+  border-inline-start: 4px solid var(--w-line);
+}
+.wr-event.is-yes { border-inline-start-color: var(--w-ok); }
+.wr-event.is-no { border-inline-start-color: var(--w-no); }
+.wr-event__head { margin-bottom: 1rem; }
+.wr-event__title { font-family: var(--w-display); font-size: 1.6rem; margin: 0 0 .2rem; color: var(--w-ink); }
+.wr-event__meta { color: var(--w-muted); font-size: .9rem; margin: 0 0 .5rem; }
+.wr-status {
+  display: inline-block; margin: 0; padding: .2rem .75rem; border-radius: 999px;
+  font-size: .78rem; letter-spacing: .06em; background: var(--w-paper); color: var(--w-muted);
+  border: 1px solid var(--w-line);
+}
+.wr-status--yes { color: var(--w-ok); border-color: currentColor; }
+.wr-status--no { color: var(--w-no); border-color: currentColor; }
+.wr-form { margin: 0; }
+.wr-choice { border: 0; padding: 0; margin: 0 0 1rem; min-width: 0; }
+.wr-choice legend {
+  float: none; width: auto; padding: 0; margin-bottom: .45rem;
+  font: 500 .72rem/1.3 var(--w-body); letter-spacing: .14em; text-transform: uppercase; color: var(--w-muted);
+}
+.wr-opt { display: inline-flex; margin: 0 .4rem .4rem 0; cursor: pointer; }
+[dir="rtl"] .wr-opt { margin: 0 0 .4rem .4rem; }
+.wr-opt input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.wr-opt span {
+  display: inline-block; padding: .6rem 1.1rem; border: 1px solid var(--w-line); border-radius: 999px;
+  font-size: .9rem; color: var(--w-muted); background: #fff; transition: all .15s ease;
+}
+.wr-opt input:checked + span { border-color: var(--w-accent); background: var(--w-accent); color: var(--w-accent-ink); }
+.wr-opt input:focus-visible + span { outline: 2px solid var(--w-accent); outline-offset: 2px; }
+.wr-row { display: grid; grid-template-columns: minmax(0, 160px) minmax(0, 1fr); gap: .8rem 1rem; }
+.wr-row .wr-persons[hidden] { display: none; }
+.wr-row .wr-persons[hidden] + .wr-note { grid-column: 1 / -1; }
+.wr-field { display: block; margin: 0; }
+.wr-field > span {
+  display: block; margin-bottom: .35rem;
+  font: 500 .72rem/1.3 var(--w-body); letter-spacing: .14em; text-transform: uppercase; color: var(--w-muted);
+}
+.wr-field select, .wr-field textarea {
+  width: 100%; padding: .65rem .8rem; border: 1px solid var(--w-line); border-radius: var(--w-radius);
+  background: #fff; color: var(--w-ink); font: 400 .95rem/1.4 var(--w-body);
+}
+.wr-field select:focus, .wr-field textarea:focus { outline: 2px solid var(--w-accent); outline-offset: 1px; }
+.wr-error { color: var(--w-no); font-size: .9rem; margin: .6rem 0 0; min-height: 0; }
+.wr-error:empty { display: none; }
+.wr-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .8rem 1rem; margin-top: 1rem; }
+.wr-saved { color: var(--w-ok); font-size: .9rem; }
+html[lang="ar"] .wr-choice legend, html[lang="ar"] .wr-field > span { text-transform: none; font-size: .9rem; }
+@media (max-width: 575.98px) {
+  .wr-row { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* ---- Wish list ------------------------------------------------------ */
+.ww-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); gap: 1.2rem; }
+.ww-item {
+  display: flex; flex-direction: column; align-items: center; text-align: center;
+  background: var(--w-card); color: var(--w-ink);
+  border: 1px solid var(--w-line); border-radius: var(--w-radius);
+  padding: 1.5rem 1.2rem; box-shadow: 0 8px 26px rgba(60,40,25,.07);
+}
+.ww-item.is-mine { border-color: var(--w-ok); box-shadow: 0 0 0 1px var(--w-ok), 0 8px 26px rgba(60,40,25,.07); }
+.ww-ico {
+  width: 54px; height: 54px; border-radius: 50%; display: grid; place-items: center;
+  background: var(--w-paper); color: var(--w-accent); margin-bottom: .8rem;
+}
+.ww-ico svg { width: 26px; height: 26px; }
+.ww-title { font-family: var(--w-display); font-size: 1.35rem; margin: 0 0 .3rem; color: var(--w-ink); }
+.ww-text { color: var(--w-muted); font-size: .9rem; margin: 0 0 .6rem; flex: 1; }
+.ww-price { color: var(--w-accent); font-size: .85rem; letter-spacing: .06em; margin: 0 0 .7rem; }
+.ww-badge { color: var(--w-ok); font-size: .85rem; font-weight: 500; margin: 0 0 .7rem; }
+.ww-badge::before { content: "✓ "; }
+.ww-note { margin: 1.2rem 0 0; font-size: .82rem; text-align: center; opacity: .8; }
+
+/* ---- Mail preview dialog ------------------------------------------- */
+.wl-dialog {
+  position: fixed; inset: 0; z-index: 4000;
+  display: none; align-items: center; justify-content: center;
+  padding: 1rem; background: rgba(25,16,14,.6);
+}
+.wl-dialog.open { display: flex; }
+.wl-dialog__box {
+  width: min(560px, 100%); max-height: calc(100vh - 2rem); overflow-y: auto;
+  background: var(--w-paper); color: var(--w-ink);
+  border-radius: var(--w-radius); padding: clamp(1.2rem, 4vw, 2rem);
+  box-shadow: 0 30px 80px rgba(0,0,0,.35); text-align: start;
+}
+.wl-dialog__box h2 { font-family: var(--w-display); font-size: 1.6rem; margin: 0 0 .4rem; color: var(--w-ink); }
+.wl-dialog__intro { color: var(--w-muted); margin: 0 0 .8rem; font-size: .92rem; }
+.wl-dialog__meta { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: .2rem .8rem; margin: 0 0 .8rem; font-size: .9rem; }
+.wl-dialog__meta dt { font-weight: 600; color: var(--w-muted); }
+.wl-dialog__meta dd { margin: 0; overflow-wrap: anywhere; text-align: start; }
+.wl-dialog__body {
+  white-space: pre-wrap; overflow-wrap: anywhere; margin: 0 0 .8rem;
+  padding: .9rem 1rem; background: #fff; border: 1px solid var(--w-line); border-radius: var(--w-radius);
+  font: 400 .88rem/1.5 ui-monospace, Consolas, monospace; color: var(--w-ink); text-align: left;
+}
+.wl-dialog__mock { font-size: .8rem; color: var(--w-muted); margin: 0 0 1rem; }
+.wl-dialog__actions { display: flex; flex-wrap: wrap; gap: .6rem; }
+
+/* ---- Placeholder badge ---------------------------------------------- */
+.wl-placeholder {
+  display: inline-block; padding: .3rem .8rem; border-radius: 999px;
+  background: #f3d9a4; color: #5a3d0a; font-size: .75rem; font-weight: 600; letter-spacing: .06em;
+  border: 1px dashed #a77a1f;
+}
+
+/* ---- RSVP inside an event section ------------------------------------ */
+.wl-rsvp { max-width: 760px; margin: clamp(2rem, 5vw, 3rem) auto 0; scroll-margin-top: 96px; }
+.wl-rsvp:empty { display: none; }
+.wl-rsvp .wr-event { margin-bottom: 0; }
+
+/* ---- Event galleries ------------------------------------------------ */
+.wl-gallery { margin-top: clamp(2rem, 5vw, 3.2rem); }
+.wl-gallery__title {
+  text-align: center; margin: 0 0 1rem;
+  font-family: var(--w-display); font-size: 1.6rem; color: var(--w-ink);
+}
+.wl-gallery__grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .75rem; }
+@media (max-width: 767.98px) { .wl-gallery__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.wl-gallery__item {
+  position: relative; display: block; aspect-ratio: 1 / 1; overflow: hidden;
+  border-radius: var(--w-radius); background: var(--w-line);
+  box-shadow: 0 8px 22px rgba(60,40,25,.12);
+}
+.wl-gallery__item img {
+  width: 100%; height: 100%; object-fit: cover; display: block;
+  filter: sepia(.06); transition: transform .45s ease;
+}
+.wl-gallery__item:hover img, .wl-gallery__item:focus-visible img { transform: scale(1.05); }
+.wl-gallery__item:focus-visible { outline: 2px solid var(--w-accent); outline-offset: 2px; }
+
+/* ---- Lightbox ------------------------------------------------------- */
+.wl-lightbox {
+  position: fixed; inset: 0; z-index: 4500;
+  display: none; align-items: center; justify-content: center;
+  padding: 3.4rem 3.6rem; background: rgba(20, 12, 10, .93);
+}
+.wl-lightbox.open { display: flex; }
+.wl-lightbox img { max-width: 100%; max-height: 100%; object-fit: contain; border-radius: 2px; box-shadow: 0 20px 60px rgba(0,0,0,.5); }
+.wl-lightbox button {
+  position: absolute; width: 3rem; height: 3rem; padding: 0;
+  border: 0; background: transparent; color: #fff; cursor: pointer;
+  font: 300 2.6rem/1 Georgia, serif; opacity: .85;
+}
+.wl-lightbox button:hover, .wl-lightbox button:focus-visible { opacity: 1; outline: none; }
+.wl-lightbox button:focus-visible { box-shadow: 0 0 0 2px rgba(255,255,255,.7); border-radius: 50%; }
+.wl-lightbox .lb-close { top: .6rem; inset-inline-end: .7rem; }
+.wl-lightbox .lb-prev { top: 50%; inset-inline-start: .3rem; transform: translateY(-50%); }
+.wl-lightbox .lb-next { top: 50%; inset-inline-end: .3rem; transform: translateY(-50%); }
+[dir="rtl"] .wl-lightbox .lb-prev, [dir="rtl"] .wl-lightbox .lb-next { transform: translateY(-50%) scaleX(-1); }
+.wl-lightbox .lb-count { position: absolute; bottom: .9rem; left: 0; right: 0; margin: 0; text-align: center; color: #fff; font-size: .85rem; opacity: .75; }
+@media (max-width: 575.98px) { .wl-lightbox { padding: 3.4rem .4rem; } }
+
+/* ---- Logout link ---------------------------------------------------- */
+[data-logout] { cursor: pointer; }
