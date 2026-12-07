@@ -1,0 +1,5 @@
+# Profil "nas": Betrieb auf der Synology-NAS hinter dem DSM-Reverse-Proxy.
+# Alle Verbindungsdaten und Secrets kommen aus Env bzw. Docker-Secrets.
+server:
+  servlet:
+    context-path: ${APP_CONTEXT_PATH:/produktion}

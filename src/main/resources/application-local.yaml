@@ -1,0 +1,5 @@
+# Profil "local": Entwicklung auf dem eigenen PC gegen eine lokale MariaDB.
+# Nur Hosts/Ports als Vorgabe; Benutzer und Passwort kommen aus Env.
+spring:
+  datasource:
+    url: ${DB_URL:jdbc:mariadb://localhost:3306/hochzeit}

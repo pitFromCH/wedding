@@ -1,0 +1,28 @@
+# Basiskonfiguration. Verbindungsdaten und Secrets kommen ausschliesslich aus
+# Env-Variablen (siehe .env.example); hier stehen keine Werte fuer Secrets.
+spring:
+  application:
+    name: hochzeit
+  datasource:
+    url: ${DB_URL}
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+  flyway:
+    locations: classpath:db/migration
+    validate-migration-naming: true
+
+server:
+  servlet:
+    context-path: ${APP_CONTEXT_PATH:/}
+  forward-headers-strategy: framework
+
+# Logs nur nach stdout: bewusst kein logging.file.name/-path (keine Datei-Logs).
+# Profil kommt aus SPRING_PROFILES_ACTIVE (local | nas).

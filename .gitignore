@@ -1,3 +1,11 @@
 
 # BMad Party-Mode Gedächtnis (lokal)
 _bmad-output/party-mode/
+
+# Maven-Build
+target/
+
+# Lokale Secrets
+.env
+.env.*
+!.env.example

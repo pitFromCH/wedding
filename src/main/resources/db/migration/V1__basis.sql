@@ -1,0 +1,15 @@
+-- V1: Basis-Migration der Hochzeits-App.
+--
+-- Diese Migration legt bewusst noch keine Tabelle an (die erste Fachtabelle,
+-- das Konto, kommt mit Story 1.4 in einer eigenen Migration). Sie verankert
+-- die Schema-Historie und die Regeln fuer alle folgenden Migrationen.
+--
+-- Portabilitaetsregeln (MariaDB >= 10.11 und PostgreSQL >= 14, ein Satz):
+--   * Nur ANSI-nahes SQL; keine DB-spezifischen Typen, Funktionen oder Syntax
+--     (kein AUTO_INCREMENT/SERIAL, kein ENGINE=, keine Backticks, kein ::cast).
+--   * Typen: BIGINT, INTEGER, SMALLINT, BOOLEAN, VARCHAR(n), CHAR(n),
+--     DATE, TIMESTAMP (Werte immer in UTC), DECIMAL(p,s).
+--   * Enums als VARCHAR mit Grossbuchstaben-Namen (@Enumerated(STRING)).
+--   * Namen klein mit Unterstrich, ohne Umlaute, ohne reservierte Woerter.
+--   * Constraints und Indizes explizit benennen.
+--   * Flyway nur vorwaerts: bestehende Migrationen nie aendern.

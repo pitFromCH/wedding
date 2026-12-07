@@ -13,3 +13,9 @@
 - source_spec: `D:\Projects\wedding\_bmad-output\implementation-artifacts\spec-wedding-prototypes.md`
   summary: Automatischen Testlauf (z. B. headless Browser liest `test.html`-Ergebnis) mit Exit-Code einrichten.
   evidence: `test.html` zeigt Ergebnisse nur im Browser; ohne manuelles Öffnen fallen Regressionen nicht auf.
+- source_spec: `_bmad-output/implementation-artifacts/spec-1-1-projektgeruest-build-testkette.md`
+  summary: Docker-Secrets tatsächlich einlesen (`spring.config.import: optional:configtree:/run/secrets/` im Profil `nas`) und mit dem Compose-Setup abstimmen.
+  evidence: `.env.example` und `application-nas.yaml` nennen Docker-Secrets, aber nichts liest `/run/secrets`; Mounts entstehen erst mit Story 1.2.
+- source_spec: `_bmad-output/implementation-artifacts/spec-1-1-projektgeruest-build-testkette.md`
+  summary: Test, dass das Profil `nas` ohne `APP_CONTEXT_PATH` unter `/produktion` läuft (Profil-Defaults absichern).
+  evidence: Kein Test mit `@ActiveProfiles("nas")`; fällt der Default weg, bleibt `verify` grün und die App läuft auf der NAS unter `/`. Passt zu Story 1.5 (Kontextpfad).
