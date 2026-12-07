@@ -1,0 +1,12 @@
+# Whitelist: nur was der Image-Build braucht, kommt in den Build-Kontext.
+*
+!pom.xml
+!mvnw
+!.mvn/
+!src/main/
+
+# Sicher draussen, auch falls oben jemand etwas lockert
+**/.env
+**/.env.*
+**/target/
+**/release/

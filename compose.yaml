@@ -1,0 +1,84 @@
+# Lokaler Betrieb: App (gleiches Dockerfile wie das Release), MariaDB 10.11, Mailpit.
+# Vorher .env aus .env.example kopieren und DB_USERNAME/DB_PASSWORD setzen.
+# Jeder Compose-Befehl (auch "docker compose down") braucht diese .env.
+# DB_USERNAME/DB_PASSWORD spaeter aendern: MariaDB liest MARIADB_* nur beim ersten
+# Start (leeres Volume), darum "docker compose down -v" (loescht die lokale DB).
+# Start: docker compose up --build -d   App: http://127.0.0.1:8086/   Mail-UI: http://127.0.0.1:8025/
+name: wedding
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  app:
+    build: .
+    image: wedding:local
+    environment:
+      SPRING_PROFILES_ACTIVE: local
+      DB_URL: jdbc:mariadb://db:3306/hochzeit
+      DB_USERNAME: ${DB_USERNAME:?DB_USERNAME fehlt - .env aus .env.example anlegen und ausfuellen}
+      # Compose kann Secrets aus Env nicht in einen read_only-Container kopieren
+      # ("file is the sole supported option"); darum lokal als Env. Auf der NAS
+      # kommt es als Datei-Secret nach /run/secrets/DB_PASSWORD (configtree).
+      DB_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD fehlt - .env aus .env.example anlegen und ausfuellen}
+      SMTP_HOST: mailpit
+      SMTP_PORT: "1025"
+    ports:
+      - "127.0.0.1:8086:8080"
+    read_only: true
+    tmpfs:
+      - /tmp
+    volumes:
+      - app-data:/data
+    mem_limit: 768m
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    depends_on:
+      db:
+        condition: service_healthy
+      mailpit:
+        condition: service_started
+    logging: *logging
+    restart: unless-stopped
+
+  db:
+    image: mariadb:10.11
+    environment:
+      MARIADB_DATABASE: hochzeit
+      MARIADB_USER: ${DB_USERNAME:?DB_USERNAME fehlt - .env aus .env.example anlegen und ausfuellen}
+      MARIADB_PASSWORD_FILE: /run/secrets/DB_PASSWORD
+      MARIADB_RANDOM_ROOT_PASSWORD: "1"
+    secrets:
+      - source: db_password
+        target: DB_PASSWORD
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 10s
+      timeout: 5s
+      start_period: 30s
+      retries: 5
+    volumes:
+      - db-data:/var/lib/mysql
+    logging: *logging
+    restart: unless-stopped
+
+  mailpit:
+    image: axllent/mailpit:v1.34
+    ports:
+      - "127.0.0.1:8025:8025"
+    # SMTP 1025 nur im Compose-Netz, nicht publiziert
+    logging: *logging
+    restart: unless-stopped
+
+secrets:
+  db_password:
+    environment: DB_PASSWORD
+
+volumes:
+  app-data:
+  db-data:

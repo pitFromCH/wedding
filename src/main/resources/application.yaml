@@ -3,6 +3,10 @@
 spring:
   application:
     name: hochzeit
+  # Docker-Secrets als Datei: /run/secrets/DB_PASSWORD -> Property DB_PASSWORD.
+  # Env hat Vorrang; "optional" haelt Tests und Profile ohne /run/secrets lauffaehig.
+  config:
+    import: optional:configtree:/run/secrets/
   datasource:
     url: ${DB_URL}
     username: ${DB_USERNAME}
@@ -23,6 +27,21 @@ server:
   servlet:
     context-path: ${APP_CONTEXT_PATH:/}
   forward-headers-strategy: framework
+
+# Health nur auf dem internen Management-Port (nie publiziert), ohne Details.
+# Eigener Port = kein Kontextpfad, der Docker-Healthcheck bleibt unveraendert.
+management:
+  server:
+    port: 8081
+    address: 127.0.0.1
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: never
+      show-components: never
 
 # Logs nur nach stdout: bewusst kein logging.file.name/-path (keine Datei-Logs).
 # Profil kommt aus SPRING_PROFILES_ACTIVE (local | nas).
