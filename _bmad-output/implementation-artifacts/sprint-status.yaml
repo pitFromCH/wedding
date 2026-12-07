@@ -1,0 +1,103 @@
+# STATUS DEFINITIONS:
+# ==================
+# Epic Status:
+#   - backlog: Epic not yet started
+#   - in-progress: Epic actively being worked on
+#   - done: All stories in epic completed
+
+# Story Status:
+#   - backlog: Story only exists in epic file
+#   - ready-for-dev: Story file created, ready for development
+#   - in-progress: Developer actively working on implementation
+#   - review: Implementation complete, ready for review
+#   - done: Story completed
+
+# Retrospective Status:
+#   - optional: Can be completed but not required
+#   - done: Retrospective has been completed
+
+# Action Item Status:
+#   - open: Committed during a retrospective, not yet addressed
+#   - in-progress: Actively being worked on
+#   - done: Completed
+
+# WORKFLOW NOTES:
+# ===============
+# - Epic transitions to 'in-progress' automatically when its first story starts (via build's sprint sync)
+# - Stories can be worked in parallel if team capacity allows
+# - Developer typically creates the next story after the previous one is 'done' to incorporate learnings
+# - Dev moves story to 'review', then runs code-review (fresh context, different LLM recommended)
+# - Retrospective appends its action items to action_items; the status view surfaces open ones
+generated: 12-07-2026 17:32
+last_updated: 12-07-2026 17:32
+project: wedding
+project_key: NOKEY
+tracking_system: file-system
+story_location: _bmad-output/implementation-artifacts
+development_status:
+  epic-1: backlog
+  1-1-projektgerüst-mit-build-und-testkette: backlog
+  1-2-image-compose-und-release-skript: backlog
+  1-3-layouts-sprachen-und-fehlerseiten: backlog
+  1-4-admin-konto-aus-der-konfiguration-und-login-logout: backlog
+  1-5-vorschau-gate-kontextpfad-und-security-header-für-den-betrie: backlog
+  epic-1-retrospective: optional
+
+  epic-2: backlog
+  2-1-gäste-liste-und-gast-erfassen-bearbeiten: backlog
+  2-2-gast-löschen-sowie-konto-sperren-und-reaktivieren: backlog
+  2-3-gästeliste-aus-excel-oder-csv-importieren: backlog
+  epic-2-retrospective: optional
+
+  epic-3: backlog
+  3-1-versand-outbox-und-persönlicher-link-für-einen-einzelnen-gas: backlog
+  3-2-passwort-über-den-magic-link-setzen: backlog
+  3-3-gäste-seite-mit-bereichen-nach-rolle: backlog
+  3-4-login-sperre-nach-fehlversuchen: backlog
+  3-5-passwort-vergessen: backlog
+  3-6-einladungen-in-etappen-versenden: backlog
+  3-7-fehlgeschlagene-mails-abbrechen-und-erneutes-senden: backlog
+  3-8-nicht-eingelöste-links-verfolgen-und-neue-links-gesammelt-se: backlog
+  epic-3-retrospective: optional
+
+  epic-4: backlog
+  4-1-öffentliche-homepage-mit-countdown: backlog
+  4-2-begrüssung-und-kurzvorstellung-des-brautpaars: backlog
+  4-3-info-karten-zu-apéro-hochzeit-und-ferien: backlog
+  epic-4-retrospective: optional
+
+  epic-5: backlog
+  5-1-anmeldeschluss-setzen-und-anzeigen: backlog
+  5-2-rückmeldung-abgeben-und-ändern: backlog
+  5-3-rückmeldung-nach-dem-anmeldeschluss-sperren: backlog
+  5-4-bestätigungsmails-bei-jeder-rückmeldung: backlog
+  5-5-rückmeldungen-liste-für-den-admin: backlog
+  5-6-reminder-an-gäste-ohne-rückmeldung: backlog
+  epic-5-retrospective: optional
+
+  epic-6: backlog
+  6-1-geschenke-erfassen-bearbeiten-und-löschen-mit-übersetzung: backlog
+  6-2-textbausteine-und-automatisches-icon: backlog
+  6-3-wunschliste-ansehen-und-geschenke-verbindlich-reservieren: backlog
+  6-4-eigene-reservationen-und-bestätigungsmail: backlog
+  6-5-reservationen-im-admin-sehen-und-aufheben: backlog
+  epic-6-retrospective: optional
+
+  epic-7: backlog
+  7-1-fotos-pro-anlass-hochladen: backlog
+  7-2-fotos-löschen: backlog
+  7-3-galerie-pro-anlass-mit-geschützter-auslieferung: backlog
+  7-4-vollbild-und-wischen-mit-photoswipe: backlog
+  epic-7-retrospective: optional
+
+  epic-8: backlog
+  8-1-admin-übersicht-mit-kennzahlen: backlog
+  8-2-was-ist-zu-tun-mit-direktaktionen: backlog
+  8-3-testdaten-zurücksetzen: backlog
+  8-4-go-live-per-umkonfiguration: backlog
+  epic-8-retrospective: optional
+
+  epic-9: backlog
+  9-1-rundmail-verfassen-übersetzen-und-prüfen: backlog
+  9-2-rundmail-in-etappen-versenden: backlog
+  epic-9-retrospective: optional
