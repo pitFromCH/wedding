@@ -1,0 +1,28 @@
+# Textdateien im Repo und im Arbeitsverzeichnis immer mit LF
+# (Docker-Images, Shell-Skripte und die NAS erwarten LF).
+* text=auto eol=lf
+
+# Windows-Skripte brauchen CRLF
+*.bat  text eol=crlf
+*.cmd  text eol=crlf
+*.ps1  text eol=crlf
+
+# Binärdateien nie anfassen
+*.jpg   binary
+*.JPG   binary
+*.jpeg  binary
+*.JPEG  binary
+*.png   binary
+*.gif   binary
+*.heic  binary
+*.webp  binary
+*.ico   binary
+*.pdf   binary
+*.zip   binary
+*.tar   binary
+*.jar   binary
+*.woff  binary
+*.woff2 binary
+*.ttf   binary
+*.eot   binary
+*.xlsx  binary
