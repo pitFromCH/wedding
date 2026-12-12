@@ -27,21 +27,23 @@
                 <span th:text="#{admin.marke}"></span>
             </div>
             <div class="collapse navbar-collapse" id="admin-menue">
-                <!--/* Eintraege ohne Ziel bleiben deaktiviert, bis ihre Story sie baut (Login/Abmelden: 1.4). */-->
+                <!--/* Noch nicht gebaute Seiten zeigen einen Empty State (AdminSeitenController). */-->
                 <ul class="navbar-nav">
-                    <li th:replace="~{common/fragmente :: admin-eintrag('uebersicht', #{admin.nav.uebersicht}, ${aktiv})}"></li>
-                    <li th:replace="~{common/fragmente :: admin-eintrag('gaeste', #{admin.nav.gaeste}, ${aktiv})}"></li>
-                    <li th:replace="~{common/fragmente :: admin-eintrag('rueckmeldungen', #{admin.nav.rueckmeldungen}, ${aktiv})}"></li>
-                    <li th:replace="~{common/fragmente :: admin-eintrag('wunschliste', #{admin.nav.wunschliste}, ${aktiv})}"></li>
-                    <li th:replace="~{common/fragmente :: admin-eintrag('fotos', #{admin.nav.fotos}, ${aktiv})}"></li>
-                    <li th:replace="~{common/fragmente :: admin-eintrag('rundmail', #{admin.nav.rundmail}, ${aktiv})}"></li>
-                    <li th:replace="~{common/fragmente :: admin-eintrag('einstellungen', #{admin.nav.einstellungen}, ${aktiv})}"></li>
+                    <li th:replace="~{common/fragmente :: admin-eintrag('uebersicht', #{admin.nav.uebersicht}, ${aktiv}, '/admin')}"></li>
+                    <li th:replace="~{common/fragmente :: admin-eintrag('gaeste', #{admin.nav.gaeste}, ${aktiv}, '/admin/gaeste')}"></li>
+                    <li th:replace="~{common/fragmente :: admin-eintrag('rueckmeldungen', #{admin.nav.rueckmeldungen}, ${aktiv}, '/admin/rueckmeldungen')}"></li>
+                    <li th:replace="~{common/fragmente :: admin-eintrag('wunschliste', #{admin.nav.wunschliste}, ${aktiv}, '/admin/wunschliste')}"></li>
+                    <li th:replace="~{common/fragmente :: admin-eintrag('fotos', #{admin.nav.fotos}, ${aktiv}, '/admin/fotos')}"></li>
+                    <li th:replace="~{common/fragmente :: admin-eintrag('rundmail', #{admin.nav.rundmail}, ${aktiv}, '/admin/rundmail')}"></li>
+                    <li th:replace="~{common/fragmente :: admin-eintrag('einstellungen', #{admin.nav.einstellungen}, ${aktiv}, '/admin/einstellungen')}"></li>
                     <li class="nav-item">
                         <a class="nav-link" th:href="@{/}">
                             <span class="nav-link-title" th:text="#{admin.nav.gaesteansicht}"></span>
                         </a>
                     </li>
-                    <li th:replace="~{common/fragmente :: admin-eintrag('abmelden', #{admin.nav.abmelden}, ${aktiv})}"></li>
+                    <li class="nav-item">
+                        <form th:replace="~{common/fragmente :: abmelden-admin}"></form>
+                    </li>
                 </ul>
             </div>
         </div>

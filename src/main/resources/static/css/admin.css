@@ -68,10 +68,6 @@ body.admin {
   border-radius: var(--admin-radius-md);
 }
 
-.admin .admin-sidebar .nav-link.disabled {
-  color: var(--admin-muted);
-}
-
 .admin .admin-sidebar .nav-item.active > .nav-link {
   font-weight: 600;
   color: var(--admin-primary);
@@ -80,6 +76,19 @@ body.admin {
 
 .admin .admin-sidebar .navbar-nav {
   padding: 0 8px;
+}
+
+/* Abmelden ist ein Formular-Knopf (POST /logout) im Look der Sidebar-Links. */
+.admin-abmelden {
+  margin: 0;
+}
+
+.admin .admin-sidebar .admin-abmelden__knopf {
+  width: 100%;
+  text-align: start;
+  background: none;
+  border: 0;
+  cursor: pointer;
 }
 
 /* ---------- Inhalt ---------- */

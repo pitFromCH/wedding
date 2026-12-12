@@ -31,6 +31,9 @@
             <ul class="gast-fuss__links">
                 <li><a th:href="@{/datenschutz}" th:text="#{footer.datenschutz}"></a></li>
                 <li><a th:href="@{/impressum}" th:text="#{footer.impressum}"></a></li>
+                <li sec:authorize="isAuthenticated()">
+                    <form th:replace="~{common/fragmente :: abmelden-gast}"></form>
+                </li>
             </ul>
         </nav>
     </div>

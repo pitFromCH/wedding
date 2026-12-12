@@ -48,12 +48,21 @@
     </div>
 </div>
 
-<!--/* Deaktivierter Sidebar-Eintrag; aktiv markiert, wenn name dem Layout-Parameter entspricht. */-->
-<li th:fragment="admin-eintrag(name, text, aktiv)" class="nav-item" th:classappend="${aktiv == name} ? 'active'">
-    <a class="nav-link disabled" aria-disabled="true" th:attr="aria-current=${aktiv == name} ? 'page'">
+<!--/* Sidebar-Eintrag mit Ziel; aktiv markiert, wenn name dem Layout-Parameter entspricht. */-->
+<li th:fragment="admin-eintrag(name, text, aktiv, ziel)" class="nav-item" th:classappend="${aktiv == name} ? 'active'">
+    <a class="nav-link" th:href="@{${ziel}}" th:attr="aria-current=${aktiv == name} ? 'page'">
         <span class="nav-link-title" th:text="${text}"></span>
     </a>
 </li>
+
+<!--/* Abmelden: POST /logout mit CSRF-Token (fuegt th:action ein), im Gaeste-Footer und in der Admin-Sidebar. */-->
+<form th:fragment="abmelden-gast" class="gast-fuss__abmelden" method="post" th:action="@{/logout}">
+    <button type="submit" class="gast-fuss__knopf" th:text="#{footer.abmelden}"></button>
+</form>
+
+<form th:fragment="abmelden-admin" class="admin-abmelden" method="post" th:action="@{/logout}">
+    <button type="submit" class="nav-link admin-abmelden__knopf" th:text="#{admin.nav.abmelden}"></button>
+</form>
 
 </body>
 </html>

@@ -19,6 +19,9 @@ spring:
       hibernate:
         jdbc:
           time_zone: UTC
+        # Instant als TIMESTAMP (Werte in UTC), passend zu den portablen Migrationen.
+        type:
+          preferred_instant_jdbc_type: TIMESTAMP
   flyway:
     locations: classpath:db/migration
     validate-migration-naming: true
@@ -46,9 +49,23 @@ spring:
 hochzeit:
   ziel: 2027-08-07T00:00
 
+# Erstes Admin-Konto, nur aus Env oder Docker-Secret (/run/secrets/ADMIN_EMAIL, .../ADMIN_PASSWORT).
+# Beide leer: Start ohne Admin-Konto (Warnung); nur einer gesetzt: Start bricht ab.
+# Ein bestehendes Konto aendert der Start nie.
+zugang:
+  admin:
+    email: ${ADMIN_EMAIL:}
+    passwort: ${ADMIN_PASSWORT:}
+
 server:
   servlet:
     context-path: ${APP_CONTEXT_PATH:/}
+    # Sessions im Speicher (eine Instanz), nur per Cookie (nie ;jsessionid in URLs).
+    session:
+      tracking-modes: cookie
+      cookie:
+        http-only: true
+        same-site: lax
   forward-headers-strategy: framework
   # Fehlerseiten ohne technische Details, explizit statt nur ueber Boot-Defaults.
   error:

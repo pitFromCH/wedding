@@ -4,7 +4,7 @@
 
 ## Goal
 
-Epic 1 legt das technische Fundament der Hochzeits-App (greenfield, kein Starter-Template). Peter baut mit `build-release` ein getestetes Docker-Image als tar, startet es lokal per Compose oder auf der Synology-NAS und loggt sich hinter einem gemeinsamen Vorschau-Login unter `/produktion` mit dem Admin-Konto aus der Konfiguration ein, während `/` weiterhin die bestehende Platzhalterseite zeigt. Admin- und Gäste-Layout (vorläufiges Design), vier Sprachen, Fehlerseiten, Datenschutz/Impressum und Security-Header stehen. Hier werden die meisten Querschnittsregeln (Architekturtests, DB-Portabilität, Coverage, Security, Theming, i18n) verankert, auf denen alle späteren Epics aufbauen.
+Epic 1 legt das technische Fundament der Hochzeits-App (greenfield, kein Starter-Template). Peter baut mit `build-release` ein getestetes Docker-Image als tar, startet es lokal per Compose oder auf der Synology-NAS und loggt sich hinter einem gemeinsamen Vorschau-Login unter `/produktion` mit dem Admin-Konto aus der Konfiguration ein, während `/` weiterhin die bestehende Platzhalterseite zeigt. Admin-Layout (Tabler) und Gäste-Layout (Look des Live-Platzhalters, vorläufig), vier Sprachen, Fehlerseiten, Datenschutz/Impressum und Security-Header stehen. Hier werden die meisten Querschnittsregeln (Architekturtests, DB-Portabilität, Coverage, Security, Theming, i18n) verankert, auf denen alle späteren Epics aufbauen.
 
 ## Stories
 
@@ -25,7 +25,7 @@ Epic 1 legt das technische Fundament der Hochzeits-App (greenfield, kein Starter
 - **Keine Drittanbieter zur Laufzeit:** Schriften, Skripte, Styles selbst ausgeliefert.
 - **Betrieb:** MariaDB ≥ 10.11 und PostgreSQL ≥ 14 ohne Code-Änderung; Docker-Image pro Release; Logs ohne Passwörter, Tokens oder E-Mail-Adressen.
 - **Qualität:** Testabdeckung > 80 %, durch Gate erzwungen.
-- **Design-Flexibilität:** Funktion und Verhalten sind verbindlich, das Aussehen ist vorläufig (Gäste gemäss Prototyp V1, Admin gemäss Tabler-Standard). Offene UX-Punkte werden mit vernünftiger Annahme umgesetzt, als `(offen)` notiert und blockieren nie.
+- **Design-Flexibilität:** Funktion und Verhalten sind verbindlich, das Aussehen ist vorläufig (Gäste im Look des Live-Platzhalters, der Prototyp V1 seit 2026-12-12 ablöst; Admin gemäss Tabler-Standard). Offene UX-Punkte werden mit vernünftiger Annahme umgesetzt, als `(offen)` notiert und blockieren nie.
 
 ## Technical Decisions
 
@@ -44,17 +44,19 @@ Epic 1 legt das technische Fundament der Hochzeits-App (greenfield, kein Starter
 - **Betrieb/Header:** Logs nur nach stdout, Docker-Log-Rotation; `/actuator/health` auf separatem, nicht publiziertem Management-Port als Healthcheck; `restart: unless-stopped`. CSP strikt `'self'` (kein Inline-Script, keine Inline-Handler, Daten an Skripte über `data-*`). Dynamische Seiten `Cache-Control: no-store`, statische Assets mit Hash im Dateinamen und langem Cache.
 - **NAS-Routing:** DSM-Reverse-Proxy (TLS, Let's Encrypt, HSTS) → Platzhalter-nginx `127.0.0.1:8085`; dieser liefert `/` unverändert und leitet `/produktion/` per `proxy_pass` an `127.0.0.1:8086` mit `X-Forwarded-Proto/For` und `client_max_body_size 20m`. Ports nur auf `127.0.0.1`. Betriebsanleitung `docs/betrieb.md` (Proxy, Ports, `docker load`, Secrets, DB-Dump vor jedem Release; Rollback = vorheriges Image + Restore, Flyway nur vorwärts).
 - **i18n:** Alle Texte nur über `messages_de/fr/it/en.properties`, kein Text in Template oder Code; Test prüft gleiche Schlüssel in allen vier Bundles. Admin-Texte laufen ebenfalls über Message-Keys, gepflegt wird vorerst nur DE. Schweizer Schreibweise (ss), Gäste werden mit „ihr“ angesprochen, Brautpaar spricht als „wir“.
-- **Theming:** Zwei Thymeleaf-Layouts in `common` (Admin = Tabler, Gast = Bootstrap). Gästedesign nur über CSS Custom Properties in einer Theme-Datei (`guest-*`-Tokens aus DESIGN.md als Vorgabewerte), Admin mit `admin-*`-Tokens. Test schlägt fehl, wenn ein Template Hex-Farbwerte oder `style`-Attribute enthält.
+- **Theming:** Zwei Thymeleaf-Layouts in `common` (Admin = Tabler, Gast = Bootstrap). Gästedesign nur über CSS Custom Properties in einer Theme-Datei (`theme-guest.css`, `guest-*`-Tokens aus DESIGN.md als Vorgabewerte, aktuell Platzhalter-Werte), Admin mit `admin-*`-Tokens. Der Platzhalter selbst bleibt unverändert. Test schlägt fehl, wenn ein Template Hex-Farbwerte oder `style`-Attribute enthält.
 
 ## UX & Interaction Patterns
 
-- **Login-Karte** (`guest-login-card`): Papierkarte auf abgedunkeltem Foto, Sprachumschalter oben, Felder, Primär-Button; dient für Login und Vorschau-Login (Vorschau: ein Passwortfeld, nur DE). Fehler am Feld mit Fokus.
-- **Fehlerseiten** (`guest-error-page`) für 403, 404, 500: ein Satz, eine Aktion („Zur Homepage“), Sprachumschalter, keine technischen Details; echte HTTP-404.
-- **Sprachumschalter** (`guest-lang-switch`): Pillen DE · FR · IT · EN mit `aria-pressed`, auf allen Seiten inkl. Login und Fehlerseiten. `lang`-Attribut `de-CH`, `fr-CH`, `it-CH`, `en`.
-- **Admin-Layout:** vertikale Sidebar 232 px (Übersicht · Gäste · Rückmeldungen · Wunschliste · Fotos · Rundmail · Einstellungen · Gästeansicht · Abmelden); unter `lg` Top-Navigation mit Hamburger; Inhalt max. 1200 px. Admin landet nach Login auf `/admin` (Übersicht); noch nicht gebaute Seiten zeigen einen Empty State (ein Satz + eine Aktion).
-- **Footer** (`guest-footer`) mit Abmelden, Datenschutz, Impressum.
-- **Interaktion:** Links und Formular-Posts mit Post/Redirect/Get + Flash-Meldung; JavaScript nur wo nötig, kein Inline-Script.
-- **Barrierefreiheit** (Messlatte WCAG 2.2 AA, offen): sichtbarer Fokusring, Kontrast, Labels, Tippziele ≥ 44 px, Gästetext mindestens 16 px; Schriften (Alice, Zilla Slab, Pinyon Script) selbst gehostet als woff2.
+- **Gästelook (seit 2026-12-12):** Der ganze Gästebereich (Start, Login, Fehler, Rechtliches, Kopf, Footer) übernimmt den Look des Live-Platzhalters statt Prototyp V1: Elfenbein-Grund, Papierkarten, Tinte, Gold (Ornament, „&“, Eyebrow, Linien nur dekorativ), Primär dunkles Gold für Links, Knöpfe und aktive Sprachpille. Schriften Cormorant Garamond (Text, Datum, Titel), Great Vibes (nur die Namen, nie für lesepflichtige Infos), Jost (Eyebrows, Labels, Pillen, Knöpfe, Footer), selbst gehostet als woff2. Strandfoto unverändert ohne Filter. Nicht migrierte Komponenten späterer Epics behalten vorerst ihre V1-Tokens. Kein Dark Mode. Admin-Tokens sind eingefroren und von Designrunden der Braut nicht betroffen.
+- **Login-Karte** (`guest-login-card`): Papierkarte mit Goldrahmen auf abgedunkeltem Foto, Sprachumschalter oben, Felder, Primär-Button; dient für Login, Passwort setzen/vergessen und Vorschau-Login (Vorschau: ein Passwortfeld, nur DE). Enter sendet, Fehler unter dem Feld mit Fokus. Feinlook noch nicht auf den Platzhalter-Look migriert (offen).
+- **Fehlerseiten** (`guest-error-page`) für 403, 404, 500: Papierkarte auf Elfenbein ohne Foto, Namen, Ornament, Titel, ein Satz kursiv, Pillen-Knopf „Zur Homepage“, Sprachumschalter; keine technischen Details; echte HTTP-Statuscodes. 500-Text: „Da ist etwas schiefgelaufen. Versucht es bitte in ein paar Minuten nochmals.“; Admin zusätzlich Zeitstempel für die Logs.
+- **Sprachumschalter** (`guest-lang-switch`): Pillen DE · FR · IT · EN in Jost-Versalien, aktive gefüllt, `aria-pressed`, Tippziel 44 px, auf allen Seiten inkl. Login und Fehlerseiten. `lang`-Attribut `de-CH`, `fr-CH`, `it-CH`, `en`.
+- **Footer** (`guest-footer`): dezent auf Elfenbein mit feiner Goldlinie, Namen · Datum, Links Datenschutz · Impressum (eingeloggt zusätzlich Abmelden).
+- **Admin-Layout:** Tabler, Systemschrift, flache Karten; vertikale Sidebar 232 px (Übersicht · Gäste · Rückmeldungen · Wunschliste · Fotos · Rundmail · Einstellungen · Gästeansicht · Abmelden), aktiver Eintrag mit Akzent-Soft-Fläche; unter `lg` Top-Navigation mit Hamburger; Inhalt max. 1200 px. Admin landet nach Login auf `/admin`; noch nicht gebaute Seiten zeigen einen Empty State (ein Satz + eine Aktion). Rose-Gold-Akzent nur dekorativ, Primärflächen in abgedunkeltem Braun (AA).
+- **Login-Zustände:** falsche Daten → „E-Mail oder Passwort stimmt nicht.“; abgelaufene Sitzung → Login mit Hinweis, danach zurück zur ursprünglichen Seite (offen).
+- **Interaktion:** Links und Formular-Posts mit Post/Redirect/Get + Flash-Meldung; JavaScript nur wo nötig, kein Inline-Script; Einblend-Animationen aus bei `prefers-reduced-motion`.
+- **Barrierefreiheit** (Messlatte WCAG 2.2 AA, offen): Text ≥ 4.5:1, sichtbarer Fokusring, Labels mit `aria-describedby` für Fehler, Tippziele ≥ 44 px, Gästetext mindestens 16 px, Formularfelder ≥ 16 px, Status nie nur über Farbe.
 
 ## Cross-Story Dependencies
 

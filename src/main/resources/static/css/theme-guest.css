@@ -118,6 +118,8 @@
   --guest-switch-bg: rgba(251, 248, 243, 0.85);
   --guest-fade-transparent: rgba(246, 241, 234, 0);
   --guest-fade-mid: rgba(246, 241, 234, 0.7);
+  --guest-input-border: #73685d;             /* Feldrahmen, >= 3:1 auf Papier/Elfenbein */
+  --guest-error: #9b2c2c;                    /* Fehlertext (AA auf Papier), nie allein als Signal */
 
   /* ---------- Schriften ---------- */
   --guest-font-serif: "Cormorant Garamond", Georgia, "Times New Roman", serif;
@@ -142,6 +144,7 @@
   --guest-nav-size: 0.75rem;
   --guest-nav-spacing: 0.16em;
   --guest-small-size: 0.8rem;
+  --guest-input-size: 1rem;                  /* Formularfelder mindestens 16 px */
 
   /* ---------- Formen und Abstaende ---------- */
   --guest-radius: 4px;

@@ -3,3 +3,8 @@
 server:
   servlet:
     context-path: ${APP_CONTEXT_PATH:/produktion}
+    # Hinter dem DSM-Proxy (TLS) baut Tomcat das Session-Cookie aus seiner eigenen HTTP-Anfrage:
+    # Secure darum fest setzen. Nur hier, lokal (HTTP) muss das Login weiter funktionieren.
+    session:
+      cookie:
+        secure: true

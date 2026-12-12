@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<!--/* Admin-Seite ohne Inhalt (Uebersicht und Sidebar-Seiten bis zu ihrer Story): Titel und Empty State.
+     Modell: aktiv (Sidebar-Eintrag), titelSchluessel (Message-Schluessel des Titels). */-->
+<html th:replace="~{common/layout-admin :: seite(~{::title}, ~{::main}, ${aktiv})}">
+<head>
+    <title th:text="|#{${titelSchluessel}} · #{admin.marke}|"></title>
+</head>
+<body>
+<main id="inhalt">
+    <h1 class="admin-seitentitel" th:text="#{${titelSchluessel}}"></h1>
+    <div th:replace="~{common/fragmente :: leerzustand(#{admin.leer.bald}, #{admin.leer.zur-gaesteansicht}, '/')}"></div>
+</main>
+</body>
+</html>

@@ -378,6 +378,63 @@ body.gast {
   background: transparent;
 }
 
+/* ---------- guest-login-card: Formular auf der Papierkarte ---------- */
+.gast-login__hinweis {
+  margin: 0 0 var(--guest-space-5);
+  font-style: italic;
+  color: var(--guest-muted);
+}
+
+.gast-formular {
+  display: flex;
+  flex-direction: column;
+  gap: var(--guest-space-4);
+  text-align: left;
+}
+
+.gast-formular__feld {
+  display: flex;
+  flex-direction: column;
+  gap: var(--guest-space-1);
+}
+
+.gast-formular__label {
+  font-family: var(--guest-font-sans);
+  font-size: var(--guest-small-size);
+  font-weight: 400;
+  letter-spacing: var(--guest-label-spacing);
+  text-transform: uppercase;
+  color: var(--guest-muted);
+}
+
+.gast .gast-formular__eingabe {
+  width: 100%;
+  min-height: var(--guest-tap-min);
+  padding: var(--guest-space-2) var(--guest-space-3);
+  font-family: var(--guest-font-serif);
+  font-size: var(--guest-input-size);
+  color: var(--guest-text);
+  background: var(--guest-bg);
+  border: 1px solid var(--guest-input-border);
+  border-radius: var(--guest-radius);
+}
+
+.gast .gast-formular__eingabe[aria-invalid="true"] {
+  border-color: var(--guest-error);
+}
+
+.gast-formular__fehler {
+  margin: var(--guest-space-1) 0 0;
+  font-size: var(--guest-input-size);
+  color: var(--guest-error);
+}
+
+.gast .gast-formular__knopf {
+  align-self: center;
+  margin-top: var(--guest-space-2);
+  cursor: pointer;
+}
+
 /* ---------- Textseiten (Datenschutz, Impressum) ---------- */
 .gast-sektion {
   padding: var(--guest-space-7) 0 var(--guest-space-8);
@@ -444,6 +501,29 @@ body.gast {
 }
 
 .gast .gast-fuss__links a:hover {
+  color: var(--guest-primary);
+  text-decoration: underline;
+}
+
+/* Abmelden ist ein Formular-Knopf (POST /logout), sieht aus wie die Links daneben. */
+.gast-fuss__abmelden {
+  margin: 0;
+}
+
+.gast .gast-fuss__knopf {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--guest-tap-min);
+  padding: 0;
+  font: inherit;
+  letter-spacing: inherit;
+  color: var(--guest-muted);
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.gast .gast-fuss__knopf:hover {
   color: var(--guest-primary);
   text-decoration: underline;
 }

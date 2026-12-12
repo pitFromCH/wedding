@@ -100,6 +100,11 @@ class SeitenIT {
             throw new IllegalStateException("GeheimeInterna kaputt");
         }
 
+        @GetMapping("/test/konflikt")
+        String konflikt() {
+            throw new ResponseStatusException(HttpStatus.CONFLICT);
+        }
+
         @GetMapping("/test/admin")
         String admin() {
             return "test/admin-layout";
@@ -269,14 +274,24 @@ class SeitenIT {
 
     @Test
     void andererFehlerstatusNutztFallback() throws Exception {
+        // Seit Story 1.4 blockiert CSRF schreibende Methoden ohne Token (403), darum ein 409 aus dem Test.
+        HttpResponse<String> antwort = get("/test/konflikt");
+
+        assertThat(antwort.statusCode()).isEqualTo(409);
+        assertThat(antwort.body()).contains("Da ist etwas schiefgelaufen.");
+        ohneTechnischeDetails(antwort.body());
+    }
+
+    @Test
+    void schreibendeMethodeOhneCsrfGibt403() throws Exception {
         HttpRequest anfrage = HttpRequest.newBuilder(uri("/datenschutz"))
                 .method("DELETE", HttpRequest.BodyPublishers.noBody())
                 .header("Accept", "text/html")
                 .build();
         HttpResponse<String> antwort = client.send(anfrage, HttpResponse.BodyHandlers.ofString());
 
-        assertThat(antwort.statusCode()).isEqualTo(405);
-        assertThat(antwort.body()).contains("Da ist etwas schiefgelaufen.");
+        assertThat(antwort.statusCode()).isEqualTo(403);
+        assertThat(antwort.body()).contains("Diese Seite ist für euch nicht freigeschaltet.");
         ohneTechnischeDetails(antwort.body());
     }
 

@@ -4,6 +4,7 @@
 # DB_USERNAME/DB_PASSWORD spaeter aendern: MariaDB liest MARIADB_* nur beim ersten
 # Start (leeres Volume), darum "docker compose down -v" (loescht die lokale DB).
 # Start: docker compose up --build -d   App: http://127.0.0.1:8086/   Mail-UI: http://127.0.0.1:8025/
+# Admin-Login: http://127.0.0.1:8086/login (ADMIN_EMAIL/ADMIN_PASSWORT in .env)
 name: wedding
 
 x-logging: &logging
@@ -24,6 +25,9 @@ services:
       # ("file is the sole supported option"); darum lokal als Env. Auf der NAS
       # kommt es als Datei-Secret nach /run/secrets/DB_PASSWORD (configtree).
       DB_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD fehlt - .env aus .env.example anlegen und ausfuellen}
+      # Erstes Admin-Konto (optional, beide oder keiner): ADMIN_EMAIL und ADMIN_PASSWORT in .env.
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-}
+      ADMIN_PASSWORT: ${ADMIN_PASSWORT:-}
       SMTP_HOST: mailpit
       SMTP_PORT: "1025"
     ports:

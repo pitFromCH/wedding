@@ -29,6 +29,14 @@ class KonfigurationTest {
         assertThat(String.valueOf(basis.getProperty("management.server.address"))).isEqualTo("127.0.0.1");
     }
 
+    @Test
+    void sessionCookieNurAufDerNasSecure() {
+        assertThat(lade("application-nas.yaml").getProperty("server.servlet.session.cookie.secure")).isEqualTo(true);
+        assertThat(basis.getProperty("server.servlet.session.cookie.secure")).isNull();
+        assertThat(String.valueOf(basis.getProperty("server.servlet.session.cookie.http-only"))).isEqualTo("true");
+        assertThat(String.valueOf(basis.getProperty("server.servlet.session.cookie.same-site"))).isEqualTo("lax");
+    }
+
     private static PropertySource<?> lade(String datei) {
         try {
             List<PropertySource<?>> quellen =
