@@ -29,7 +29,7 @@ class TemplateRegelnTest {
             Pattern.compile("(?<![&\\w])#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3,4})(?![\\w-])");
     private static final Pattern STYLE_ATTRIBUT = Pattern.compile("(?i)[\\s:]style\\s*=");
     private static final Pattern STYLE_ELEMENT = Pattern.compile("(?i)<style[\\s>]");
-    private static final Pattern SCHRIFT = Pattern.compile("(?i)font-family|\\b(Alice|Zilla Slab|Pinyon Script)\\b");
+    private static final Pattern SCHRIFT = Pattern.compile("(?i)font-family|\\b(Cormorant Garamond|Great Vibes|Jost)\\b");
     private static final Pattern SCRIPT_OHNE_SRC = Pattern.compile("(?i)<script(?![^>]*[\\s:]src\\s*=)[^>]*>");
     private static final Pattern INLINE_HANDLER = Pattern.compile("(?i)[\\s:]on[a-z]+\\s*=");
 
@@ -78,7 +78,7 @@ class TemplateRegelnTest {
 
     @Test
     void themeDateienTragenDieFarben() {
-        assertThat(lies(CSS_ORDNER.resolve("theme-guest.css"))).contains("--guest-primary: #8c5730;");
+        assertThat(lies(CSS_ORDNER.resolve("theme-guest.css"))).contains("--guest-primary: #6f5634;");
         assertThat(lies(CSS_ORDNER.resolve("theme-admin.css"))).contains("--admin-primary: #8c5730;");
     }
 
@@ -102,7 +102,9 @@ class TemplateRegelnTest {
 
         @Test
         void schriftname() {
-            assertThat(pruefeTemplate("<p class=\"x\">Pinyon Script</p>")).hasSize(1);
+            assertThat(pruefeTemplate("<p class=\"x\">Great Vibes</p>")).hasSize(1);
+            assertThat(pruefeTemplate("<p class=\"x\">Cormorant Garamond</p>")).hasSize(1);
+            assertThat(pruefeTemplate("<p class=\"x\">Jost</p>")).hasSize(1);
         }
 
         @Test

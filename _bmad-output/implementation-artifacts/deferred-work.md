@@ -19,3 +19,6 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-1-1-projektgeruest-build-testkette.md`
   summary: Test, dass das Profil `nas` ohne `APP_CONTEXT_PATH` unter `/produktion` läuft (Profil-Defaults absichern).
   evidence: Kein Test mit `@ActiveProfiles("nas")`; fällt der Default weg, bleibt `verify` grün und die App läuft auf der NAS unter `/`. Passt zu Story 1.5 (Kontextpfad).
+- source_spec: `_bmad-output/implementation-artifacts/spec-1-3-layouts-sprachen-fehlerseiten.md`
+  summary: Countdown-Skript `static/js/countdown.js` mit einem JS- oder Browser-Test absichern (Ticken, Nullauffüllung, Wechsel Heute/Danach, reduced motion).
+  evidence: Review 2026-12-12 — kein JS-Testsetup im Projekt; vertauschte Texte oder falsche Stundenberechnung blieben grün. Spätestens mit Story 4.1 lösen.

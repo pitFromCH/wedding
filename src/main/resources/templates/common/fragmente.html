@@ -14,9 +14,17 @@
        th:text="#{sprache.kurz.__${s.code()}__}"></a>
 </nav>
 
-<!--/* guest-error-page: Karte mit Titel, einem Satz und "Zur Homepage". */-->
+<!--/* Gold-Ornament des Platzhalters: Linie, Herz, Linie (dekorativ). */-->
+<div th:fragment="ornament" class="gast-ornament" aria-hidden="true">
+    <svg viewBox="0 0 32 32" focusable="false">
+        <path fill="currentColor" d="M16 28s-11-6.6-11-14.2A6 6 0 0 1 16 10a6 6 0 0 1 11 3.8C27 21.4 16 28 16 28z"/>
+    </svg>
+</div>
+
+<!--/* guest-error-page: Papierkarte mit Namen, Ornament, Titel, einem Satz und "Zur Homepage". */-->
 <div th:fragment="fehlerkarte(titel, text)" class="gast-karte">
-    <p class="gast-karte__script gast-script" th:text="#{marke.namen}"></p>
+    <p class="gast-karte__namen" th:text="#{marke.namen}"></p>
+    <div th:replace="~{common/fragmente :: ornament}"></div>
     <h1 class="gast-karte__titel" th:text="${titel}"></h1>
     <p class="gast-karte__text" th:text="${text}"></p>
     <a class="gast-knopf" th:href="@{/}" th:text="#{fehler.zur-homepage}"></a>

@@ -35,7 +35,7 @@ Visuelle Referenzen (Spine gewinnt bei Konflikt):
 | Fläche | Erreicht über | Zweck |
 |---|---|---|
 | Vorschau-Login | jeder Aufruf der App vor Go-live | gemeinsames Passwort hält Zufallsbesucher fern; Cookie 30 Tage (FR-46). `[ASSUMPTION: Gestaltung wie guest-login-card, nur DE, ein Passwortfeld.]` |
-| Homepage | `/` nach Go-live | Namen, Datum, Countdown, Button „Anmelden“; **ohne Ort** (FR-1). `[ASSUMPTION: Countdown wie Platzhalter (Ziel 07.08.2027 00:00, am Tag „Heute ist unser grosser Tag!“, danach „Wir haben Ja gesagt.“); og:image = Paarfoto ohne Ortsbezug.]` |
+| Homepage | `/` nach Go-live | Namen, Datum, Countdown, Button „Anmelden“; **ohne Ort** (FR-1). Countdown wie Platzhalter (Ziel 07.08.2027 00:00, konfigurierbar; am Tag „Heute ist unser grosser Tag!“, danach „Wir haben Ja gesagt.“) – entschieden, Peter 2026-12-12. `[ASSUMPTION: og:image = Paarfoto ohne Ortsbezug.]` |
 | Login | Homepage › „Anmelden“, Link aus Fehlerseiten | E-Mail + Passwort (FR-2); Sperrhinweise (FR-4, FR-5) |
 | Passwort vergessen | Login › „Passwort vergessen?“ | E-Mail eingeben → neutrale Bestätigung (FR-6) |
 | Passwort setzen | Magic Link aus E-Mail | Passwort (mind. 10 Zeichen) zweimal eingeben → eingeloggt auf der Gäste-Seite (FR-9, FR-10) |
@@ -147,7 +147,7 @@ Verhaltensregeln. Visuelle Spezifikation in `DESIGN.md › Components` (gleiche 
 | guest-wish-card | Wunschliste | Tippen auf Karte/Button „Auswählen“ toggelt die Auswahl (Häkchen); pro Geschenk ein Stück pro Bestätigung `[ASSUMPTION: FR-23 reduziert um eins]`; vergebene Geschenke erscheinen nicht. |
 | guest-selection-bar | Wunschliste | erscheint ab 1 Auswahl, haftet unten; „Verbindlich reservieren“ öffnet Bestätigungsdialog mit Liste und Satz „Danach könnt ihr die Reservation nicht mehr selbst zurücknehmen.“ |
 | guest-gallery-tile + guest-lightbox | jede Anlass-Sektion | Tippen öffnet PhotoSwipe mit Zoom aus der Kachel; Wischen blättert (nur innerhalb des Anlasses), Pinch-Zoom, nach unten ziehen schliesst, Esc/Pfeiltasten am Desktop; Zähler „3 / 12“. Kein Download-Button, kein Teilen `[ASSUMPTION]`. PhotoSwipe-Kern wird erst beim ersten Tippen nachgeladen. |
-| guest-countdown-band | Hero/Homepage | aktualisiert jede Sekunde; bei `prefers-reduced-motion` nur minütlich `[ASSUMPTION]`; Zustände vor/am/nach dem Fest wie Homepage. |
+| guest-countdown | Startseite/Homepage (später auch Gäste-Hero) | vier Kacheln Tage/Stunden/Minuten/Sekunden bis `hochzeit.ziel` (Europe/Zurich); aktualisiert jede Sekunde, bei `prefers-reduced-motion` nur minütlich und ohne Sekunden-Kachel; am Tag „Heute ist unser grosser Tag!“, ab Mitternacht danach „Wir haben Ja gesagt.“ (serverseitig gerendert, offene Seite wechselt per Skript); ohne JavaScript bleiben Datum und „–“-Kacheln lesbar. |
 | guest-login-card | Login, Passwort setzen/vergessen, Vorschau-Login | Enter sendet; Passwortfeld mit „Anzeigen“-Schalter `[ASSUMPTION]`; Fehler unter dem Feld, Fokus aufs fehlerhafte Feld. |
 | guest-alert | Hinweise | nie automatisch ausgeblendet; Erfolgsmeldungen nach Speichern direkt über dem Formular. |
 | guest-error-page | Link ungültig, 403, 404 | ein Satz, eine Aktion, Sprachumschalter vorhanden. |
@@ -250,8 +250,8 @@ Ziel: **WCAG 2.2 AA** für Gästebereich und Admin `[ASSUMPTION: Addendum forder
 
 | Breite | Admin | Gäste |
 |---|---|---|
-| < 576 px (Handy) | Top-Navigation mit Hamburger; Tabellen horizontal scrollbar, Namensspalte fixiert; Seitenpanel als Vollbild-Offcanvas; Mehrspalter gestapelt; Filter-Tabs horizontal scrollbar | Basis-Layout: eine Spalte, Hero 54 px, Galerie 2 Spalten, Countdown 2×2, Auswahlleiste unten fixiert |
-| 576–991 px | wie Handy, mehr Luft | Galerie 3 Spalten ab 768 px; Hero 85 px |
+| < 576 px (Handy) | Top-Navigation mit Hamburger; Tabellen horizontal scrollbar, Namensspalte fixiert; Seitenpanel als Vollbild-Offcanvas; Mehrspalter gestapelt; Filter-Tabs horizontal scrollbar | Basis-Layout: eine Spalte; Startseite Foto oben (58 svh) mit weichem Übergang, Countdown vier Kacheln in einer Reihe; *(V1, noch nicht migriert:* Hero 54 px*)*; Galerie 2 Spalten, Auswahlleiste unten fixiert |
+| 576–991 px | wie Handy, mehr Luft | Galerie 3 Spalten ab 768 px; *(V1, noch nicht migriert:* Hero 85 px*)*; Startseite ab 900 px Foto links / Text rechts |
 | 992–1279 px | Sidebar sichtbar `[ASSUMPTION: ab lg]`; Seitenpanel weiterhin als Offcanvas; Versand-Karten gestapelt | Anlass-Sektionen zweispaltig im Zickzack; Galerie 4 Spalten |
 | ≥ 1280 px | **Zielbreite**: Sidebar + Inhalt bis `{spacing.admin-content-max}`, Seitenpanel neben der Liste, Versand zweispaltig | Navbar transparent über Hero ab 1200 px |
 
@@ -398,7 +398,7 @@ Von Peter zu bestätigen bzw. zu entscheiden:
 4. **Fotos, Rundmail, Einstellungen:** die spine-beschriebenen Annahmen bestätigen (u. a. Betreff der Rundmail ebenfalls übersetzt; Testdaten-Reset per Eintippen; keine Foto-Sortierung).
 5. **Admin-Sprache:** FR-3 nennt „die gesamte Oberfläche“ in vier Sprachen – genügt für den Admin Deutsch?
 6. **Sieht der ADMINISTRATOR den Rückmeldedialog** (Addendum)? Annahme: nur, wenn sein Konto auch Anlass-Rollen hat.
-7. **Homepage:** Countdown ja? Ziel 00:00 (Platzhalter) oder 14:00 (V1)? og:image welches Foto? Text nach dem Fest?
+7. **Homepage:** ~~Countdown ja? Ziel 00:00 oder 14:00? Text nach dem Fest?~~ **Entschieden (Peter, 2026-12-12):** Countdown ja, Ziel 00:00 (`hochzeit.ziel`, konfigurierbar), Texte „Heute ist unser grosser Tag!“ / „Wir haben Ja gesagt.“. Noch offen: og:image welches Foto?
 8. **Anrede:** durchgehend „ihr“ auch für Einzelpersonen (statt „du“ wie in V1-Login/RSVP)?
 9. **Wunschliste:** Titel + Beschreibung (Mock) statt nur „Text“ (FR-36)? Kein Richtpreis? Teil-Antworten bei Rückmeldungen erlaubt? Alles-oder-nichts bei gleichzeitig vergebenen Geschenken?
 10. **Textbausteine/Kategorien** für Geschenke (FR-37, offen im PRD) – Kategorien im Mock (Küche, Kaffee & Tee, Reisen, Erlebnis, Garten, Frei) sind nur Beispiele.

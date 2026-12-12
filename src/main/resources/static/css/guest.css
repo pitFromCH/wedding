@@ -1,5 +1,5 @@
 /*
- * Gaeste-Komponenten (DESIGN.md guest-*). Nur var(--guest-*), keine Farbwerte.
+ * Gaeste-Komponenten im Look des Live-Platzhalters. Nur var(--guest-*), keine Farbwerte.
  * Werte aendern in theme-guest.css.
  */
 
@@ -13,7 +13,7 @@ body.gast {
   flex-direction: column;
   min-height: 100vh;
   margin: 0;
-  font-family: var(--guest-font-body);
+  font-family: var(--guest-font-serif);
   font-size: var(--guest-body-size);
   line-height: var(--guest-body-line);
   color: var(--guest-text);
@@ -28,10 +28,9 @@ body.gast {
 .gast h1,
 .gast h2,
 .gast h3 {
-  font-family: var(--guest-font-heading);
-  font-weight: 700;
+  font-family: var(--guest-font-serif);
+  font-weight: 500;
   color: var(--guest-heading);
-  letter-spacing: -0.005em;
 }
 
 .gast a {
@@ -48,8 +47,8 @@ body.gast {
 }
 
 .gast ::selection {
-  background: var(--guest-accent);
-  color: var(--guest-on-primary);
+  background: var(--guest-accent-soft);
+  color: var(--guest-text);
 }
 
 .gast-skip:focus {
@@ -58,14 +57,14 @@ body.gast {
   left: var(--guest-space-2);
   z-index: 10;
   padding: var(--guest-space-2) var(--guest-space-4);
-  background: var(--guest-bg);
-  border-radius: var(--guest-radius-sm);
+  background: var(--guest-paper);
+  border-radius: var(--guest-radius);
 }
 
 /* ---------- Kopf: Marke + Sprachumschalter ---------- */
 .gast-kopf {
-  background: var(--guest-bg);
-  border-bottom: 1px solid var(--guest-line);
+  position: relative;
+  z-index: 2;
 }
 
 .gast-kopf__innen {
@@ -74,16 +73,14 @@ body.gast {
   align-items: center;
   justify-content: space-between;
   gap: var(--guest-space-2) var(--guest-space-4);
-  min-height: var(--guest-space-8);
   padding-top: var(--guest-space-2);
   padding-bottom: var(--guest-space-2);
 }
 
 .gast .gast-marke {
-  font-family: var(--guest-font-heading);
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: var(--guest-nav-spacing);
+  font-family: var(--guest-font-script);
+  font-size: 1.9rem;
+  line-height: 1.2;
   color: var(--guest-heading);
   text-decoration: none;
 }
@@ -92,10 +89,27 @@ body.gast {
   color: var(--guest-primary);
 }
 
+/* Startseite: Kopf liegt ohne Marke ueber Foto/Text wie beim Platzhalter. */
+.gast:has(.gast-start) .gast-kopf {
+  position: absolute;
+  inset: 0 0 auto;
+}
+
+.gast:has(.gast-start) .gast-kopf__innen {
+  justify-content: flex-end;
+}
+
+.gast:has(.gast-start) .gast-marke {
+  display: none;
+}
+
 /* ---------- guest-lang-switch ---------- */
 .gast-sprachen {
   display: flex;
   gap: var(--guest-space-1);
+  padding: 0 var(--guest-space-1);
+  border-radius: var(--guest-radius-full);
+  background: var(--guest-switch-bg);
 }
 
 .gast .gast-sprachen__pille {
@@ -104,169 +118,278 @@ body.gast {
   justify-content: center;
   min-width: var(--guest-tap-min);
   min-height: var(--guest-tap-min);
-  padding: 0 var(--guest-space-3);
+  padding: 0 var(--guest-space-2);
   border-radius: var(--guest-radius-full);
+  font-family: var(--guest-font-sans);
   font-size: var(--guest-nav-size);
-  font-weight: 600;
+  font-weight: 400;
   letter-spacing: var(--guest-nav-spacing);
-  color: var(--guest-text);
+  color: var(--guest-muted);
   text-decoration: none;
 }
 
 .gast .gast-sprachen__pille:hover {
-  background: var(--guest-paper);
   color: var(--guest-heading);
 }
 
 .gast .gast-sprachen__pille[aria-pressed="true"] {
-  background: var(--guest-primary);
   color: var(--guest-on-primary);
+  background: var(--guest-primary);
 }
 
-/* ---------- Buehne: abgedunkeltes Foto hinter einer Karte (Start, Fehler) ---------- */
-.gast-buehne {
-  position: relative;
-  isolation: isolate;
+/* ---------- Ornament (Linie, Herz, Linie) ---------- */
+.gast-ornament {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: min(260px, 70%);
+  margin: 1rem auto 0.9rem;
+  color: var(--guest-accent);
+}
+
+.gast-ornament::before,
+.gast-ornament::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(to right, transparent, var(--guest-accent));
+}
+
+.gast-ornament::after {
+  transform: scaleX(-1);
+}
+
+.gast-ornament svg {
+  flex: none;
+  width: 14px;
+  height: 14px;
+}
+
+/* ---------- Typografie-Bausteine ---------- */
+.gast-eyebrow {
+  margin: 0 0 0.2rem;
+  padding-left: var(--guest-eyebrow-spacing); /* optisch zentriert trotz letter-spacing */
+  font-family: var(--guest-font-sans);
+  font-size: var(--guest-eyebrow-size);
+  font-weight: 300;
+  letter-spacing: var(--guest-eyebrow-spacing);
+  text-transform: uppercase;
+  color: var(--guest-accent);
+}
+
+.gast .gast-namen {
+  margin: 0;
+  font-family: var(--guest-font-script);
+  font-size: var(--guest-names-size);
+  font-weight: 400;
+  line-height: 1.05;
+  color: var(--guest-heading);
+}
+
+.gast-namen__und {
+  margin: 0 0.12em;
+  font-family: var(--guest-font-serif);
+  font-size: 0.5em;
+  font-style: italic;
+  vertical-align: 0.18em;
+  color: var(--guest-accent);
+}
+
+.gast-datum {
+  margin: 0;
+  font-size: var(--guest-date-size);
+  font-weight: 500;
+  letter-spacing: 0.04em;
+}
+
+/* ---------- Startseite (Platzhalter-Layout) ---------- */
+.gast-start {
   display: grid;
-  place-items: center;
-  min-height: 70vh;
-  padding: var(--guest-section-y-mobile) var(--guest-gutter-mobile);
-  background-color: var(--guest-scrim);
+  grid-template-rows: 58svh auto;
+  min-height: 100vh;
+  min-height: 100svh;
 }
 
-.gast-buehne::before,
-.gast-buehne::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-}
-
-.gast-buehne::before {
-  z-index: -2;
-  background: var(--guest-stage-image) center / cover no-repeat;
-  filter: var(--guest-photo-filter);
-}
-
-.gast-buehne::after {
-  z-index: -1;
-  background: var(--guest-stage-scrim);
-}
-
-/* ---------- guest-login-card / guest-error-page ---------- */
-.gast-karte {
+.gast-start__foto {
   position: relative;
-  width: min(100%, 480px);
-  padding: var(--guest-space-7) var(--guest-space-6);
-  text-align: center;
-  background: var(--guest-paper);
-  border-radius: var(--guest-radius-md);
-  outline: 1px solid var(--guest-line);
-  outline-offset: 4px;
-  box-shadow: var(--guest-shadow-hover);
+  margin: 0;
+  overflow: hidden;
+  background: var(--guest-photo-bg);
 }
 
-.gast-karte::before {
+.gast-start__foto img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: var(--guest-photo-position);
+  animation: gast-settle var(--guest-settle-duration) var(--guest-ease) both;
+}
+
+.gast-start__foto::after { /* weicher Uebergang ins Papier */
   content: "";
   position: absolute;
-  inset: var(--guest-card-inset);
-  border: 1px solid var(--guest-accent);
-  border-radius: calc(var(--guest-radius-md) - var(--guest-space-1));
+  inset: auto 0 0 0;
+  height: 30%;
+  background: linear-gradient(to bottom, var(--guest-fade-transparent), var(--guest-fade-mid) 60%, var(--guest-bg));
   pointer-events: none;
 }
 
-.gast-karte > * {
+.gast-start__text {
   position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  margin-top: -5svh; /* Namen ragen leicht ins Foto */
+  padding: var(--guest-space-2) var(--guest-space-4) calc(var(--guest-space-7) + env(safe-area-inset-bottom));
+  text-align: center;
 }
 
-.gast-karte__eyebrow {
-  margin-bottom: var(--guest-space-2);
+.gast-start__text > * {
+  animation: gast-rise var(--guest-rise-duration) var(--guest-ease) both;
+}
+
+.gast-start__text > :nth-child(2) { animation-delay: 0.15s; }
+.gast-start__text > :nth-child(3) { animation-delay: 0.3s; }
+.gast-start__text > :nth-child(4) { animation-delay: 0.45s; }
+.gast-start__text > :nth-child(5) { animation-delay: 0.6s; }
+.gast-start__text > :nth-child(6) { animation-delay: 0.75s; }
+
+.gast-notiz {
+  max-width: 26ch;
+  margin: 2rem 0 0;
+  font-size: var(--guest-note-size);
+  font-style: italic;
+  line-height: 1.5;
+  text-wrap: balance;
+  color: var(--guest-muted);
+}
+
+/* ---------- Countdown ---------- */
+.gast-countdown {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr); /* gleich breite Kacheln, auch ohne Sekunden-Kachel */
+  gap: var(--guest-space-2);
+  width: min(440px, 100%);
+  margin: 1.8rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.gast-countdown li {
+  padding: 0.8rem 0.2rem 0.65rem;
+  background: var(--guest-paper);
+  border: 1px solid var(--guest-accent-soft);
+  border-radius: var(--guest-radius);
+  box-shadow: var(--guest-shadow);
+}
+
+.gast-countdown__zahl {
+  display: block;
+  font-size: var(--guest-countdown-size);
+  font-weight: 500;
+  line-height: 1;
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+.gast-countdown__label {
+  display: block;
+  margin-top: 0.45rem;
+  font-family: var(--guest-font-sans);
   font-size: var(--guest-label-size);
+  font-weight: 400;
   letter-spacing: var(--guest-label-spacing);
   text-transform: uppercase;
   color: var(--guest-muted);
 }
 
-.gast .gast-karte__namen {
-  margin-bottom: var(--guest-space-2);
-  font-size: clamp(2.2rem, 8vw, 3.2rem);
-  line-height: 1.05;
-  text-transform: uppercase;
-}
-
-.gast .gast-karte__titel {
-  margin-bottom: var(--guest-space-3);
-  font-size: var(--guest-h3-size);
-  line-height: 1.25;
-}
-
-.gast-karte__datum {
-  margin-bottom: var(--guest-space-4);
-  font-size: var(--guest-meta-size);
-  letter-spacing: var(--guest-meta-spacing);
-  text-transform: uppercase;
+.gast-countdown-fertig {
+  margin: 1.8rem 0 0;
+  font-size: var(--guest-done-size);
+  font-style: italic;
   color: var(--guest-primary);
 }
 
-.gast-karte__text {
-  margin-bottom: var(--guest-space-5);
+/* ---------- Fehlerseiten: Papierkarte auf Elfenbein ---------- */
+.gast-buehne {
+  display: grid;
+  place-items: center;
+  padding: var(--guest-space-7) var(--guest-space-4);
 }
 
-.gast-karte__text:last-child {
-  margin-bottom: 0;
+.gast-karte {
+  width: min(100%, 480px);
+  padding: var(--guest-space-7) var(--guest-space-6);
+  text-align: center;
+  background: var(--guest-paper);
+  border: 1px solid var(--guest-accent-soft);
+  border-radius: var(--guest-radius);
+  box-shadow: var(--guest-shadow-card);
+  animation: gast-rise var(--guest-rise-duration) var(--guest-ease) both;
 }
 
-.gast-script {
+.gast .gast-karte__namen {
+  margin: 0;
   font-family: var(--guest-font-script);
+  font-size: var(--guest-names-size-card);
   font-weight: 400;
-  text-transform: none;
-  color: var(--guest-accent);
+  line-height: 1.1;
 }
 
-.gast-karte__script {
-  margin-bottom: var(--guest-space-2);
-  font-size: var(--guest-script-size);
+.gast .gast-karte__titel {
+  margin: 0 0 var(--guest-space-3);
+  font-size: var(--guest-title-size);
   line-height: 1.2;
 }
 
-/* ---------- guest-button-primary ---------- */
+.gast-karte__text {
+  margin: 0 0 var(--guest-space-5);
+  font-style: italic;
+  color: var(--guest-muted);
+  text-wrap: balance;
+}
+
+/* ---------- Knopf ---------- */
 .gast .gast-knopf {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   min-height: var(--guest-tap-min);
   padding: 0 var(--guest-space-6);
-  border: 0;
+  border: 1px solid var(--guest-primary);
   border-radius: var(--guest-radius-full);
-  font-size: var(--guest-button-size);
-  font-weight: 500;
-  letter-spacing: var(--guest-button-spacing);
+  font-family: var(--guest-font-sans);
+  font-size: var(--guest-small-size);
+  font-weight: 400;
+  letter-spacing: var(--guest-label-spacing);
   text-transform: uppercase;
   text-decoration: none;
   color: var(--guest-on-primary);
   background: var(--guest-primary);
-  box-shadow: var(--guest-shadow-button);
-  transition: background-color 0.2s ease;
+  transition: background-color 0.2s ease, color 0.2s ease;
 }
 
 .gast .gast-knopf:hover,
 .gast .gast-knopf:focus-visible {
-  color: var(--guest-on-primary);
-  background: var(--guest-heading);
+  color: var(--guest-primary);
+  background: transparent;
 }
 
 /* ---------- Textseiten (Datenschutz, Impressum) ---------- */
 .gast-sektion {
-  padding: var(--guest-section-y-mobile) 0;
-  background: var(--guest-bg);
+  padding: var(--guest-space-7) 0 var(--guest-space-8);
 }
 
 .gast-text {
-  max-width: 720px;
+  max-width: var(--guest-text-max);
 }
 
 .gast .gast-titel {
-  margin-bottom: var(--guest-space-6);
-  font-size: var(--guest-h2-size-mobile);
+  margin-bottom: var(--guest-space-5);
+  font-size: var(--guest-title-size);
   line-height: 1.2;
   hyphens: auto;
 }
@@ -275,24 +398,28 @@ body.gast {
   content: "";
   display: block;
   width: var(--guest-space-8);
-  height: 2px;
-  margin-top: var(--guest-space-4);
-  background: var(--guest-accent);
+  height: 1px;
+  margin-top: var(--guest-space-3);
+  background: linear-gradient(to right, var(--guest-accent), transparent);
 }
 
-/* ---------- guest-footer ---------- */
+/* ---------- guest-footer: dezent auf Elfenbein ---------- */
 .gast-fuss {
-  padding: var(--guest-space-6) 0;
-  color: var(--guest-footer-text);
-  background: var(--guest-footer);
+  padding: var(--guest-space-4) 0 calc(var(--guest-space-4) + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--guest-accent-soft);
+  font-family: var(--guest-font-sans);
+  font-size: var(--guest-small-size);
+  font-weight: 300;
+  letter-spacing: 0.06em;
+  color: var(--guest-muted);
 }
 
 .gast-fuss__innen {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  gap: var(--guest-space-3) var(--guest-space-5);
+  justify-content: center;
+  gap: 0 var(--guest-space-5);
 }
 
 .gast-fuss__namen {
@@ -302,7 +429,7 @@ body.gast {
 .gast-fuss__links {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--guest-space-1) var(--guest-space-5);
+  gap: 0 var(--guest-space-4);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -312,34 +439,93 @@ body.gast {
   display: inline-flex;
   align-items: center;
   min-height: var(--guest-tap-min);
-  color: var(--guest-footer-link);
+  color: var(--guest-muted);
+  text-decoration: none;
 }
 
 .gast .gast-fuss__links a:hover {
-  color: var(--guest-on-band);
+  color: var(--guest-primary);
+  text-decoration: underline;
 }
 
-.gast .gast-fuss :focus-visible {
-  outline-color: var(--guest-footer-link);
-}
+/* ---------- Desktop / Querformat ---------- */
+@media (min-width: 900px) {
+  .gast-start {
+    grid-template-rows: none;
+    grid-template-columns: minmax(0, 1.25fr) minmax(420px, 1fr);
+    height: 100vh;
+    height: 100svh;
+    min-height: 640px;
+  }
 
-@media (min-width: 992px) {
+  .gast-start__foto::after {
+    inset: 0 0 0 auto;
+    width: 18%;
+    height: auto;
+    background: linear-gradient(to right, transparent, var(--guest-bg));
+  }
+
+  .gast-start__text {
+    margin: 0;
+    padding: var(--guest-space-7) 56px;
+  }
+
+  .gast-eyebrow {
+    font-size: var(--guest-eyebrow-size-desktop);
+  }
+
+  .gast .gast-namen {
+    font-size: var(--guest-names-size-desktop);
+  }
+
   .gast-buehne {
-    padding: var(--guest-section-y) var(--guest-space-5);
+    padding: var(--guest-space-8) var(--guest-space-5);
+  }
+}
+
+/* Handy quer: Foto links, Text rechts, kompakt */
+@media (max-width: 899px) and (orientation: landscape) and (max-height: 520px) {
+  .gast-start {
+    grid-template-rows: none;
+    grid-template-columns: 1fr 1fr;
+    height: 100svh;
   }
 
-  .gast-sektion {
-    padding: var(--guest-section-y) 0;
+  .gast-start__foto::after {
+    inset: 0 0 0 auto;
+    width: 22%;
+    height: auto;
+    background: linear-gradient(to right, transparent, var(--guest-bg));
   }
 
-  .gast .gast-titel {
-    font-size: var(--guest-h2-size);
-    line-height: 1.15;
+  .gast-start__text {
+    margin: 0;
+    padding: var(--guest-space-4);
   }
+
+  .gast .gast-namen { font-size: 3rem; }
+  .gast-ornament { margin: 0.5rem auto; }
+  .gast-countdown { margin-top: 1rem; }
+  .gast-countdown li { padding: 0.5rem 0.2rem; }
+  .gast-countdown__zahl { font-size: 1.5rem; }
+  .gast-notiz { display: none; }
+}
+
+@keyframes gast-rise {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes gast-settle {
+  from { opacity: 0; transform: scale(1.06); }
+  to { opacity: 1; transform: scale(1); }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .gast .gast-knopf {
-    transition: none;
+  .gast *,
+  .gast *::before,
+  .gast *::after {
+    animation: none !important;
+    transition: none !important;
   }
 }

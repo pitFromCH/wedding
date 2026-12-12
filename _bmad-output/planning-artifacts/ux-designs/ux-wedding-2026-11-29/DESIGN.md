@@ -1,9 +1,9 @@
 ---
 name: Hochzeit Jana & Claudio
-description: Zwei visuelle Welten – ein neutrales Tabler-Backoffice (Bootstrap 5) für den Administrator und ein warmer, „eher moderner“ Gästebereich auf Basis von Prototyp V1 (wedding1), dessen Tokens die Braut mehrfach austauschen wird.
+description: Zwei visuelle Welten – ein neutrales Tabler-Backoffice (Bootstrap 5) für den Administrator und ein Gästebereich im Look des Live-Platzhalters (Elfenbein/Gold, seit 2026-12-12; vorher Prototyp V1), dessen Tokens die Braut mehrfach austauschen wird.
 status: draft
 created: 2026-11-29
-updated: 2026-12-06
+updated: 2026-12-12
 sources:
   - ../../prds/prd-wedding-2026-11-29/prd.md
   - ../../prds/prd-wedding-2026-11-29/addendum.md
@@ -32,35 +32,30 @@ colors:
   admin-neutral-soft: '#eef0f4'
   admin-row-selected: '#fbf6f1'
   admin-row-error: '#fdf4f3'
-  # ---------- Gästebereich (Prototyp V1, austauschbar) ----------
-  guest-bg: '#ffffff'
-  guest-paper: '#fbf7f2'
+  # ---------- Gästebereich (Look des Live-Platzhalters, seit 2026-12-12, austauschbar) ----------
+  # V1-Werte (Weiss/Rose-Gold/Karamell, Bänder, dunkler Footer) sind abgelöst.
+  guest-bg: '#f6f1ea'
+  guest-paper: '#fbf8f3'
+  guest-text: '#2b2622'
+  guest-heading: '#2b2622'
+  guest-muted: '#73685d'
+  guest-accent: '#a8875a'
+  guest-accent-soft: 'rgba(168, 135, 90, .28)'
+  guest-primary: '#6f5634'
+  guest-on-primary: '#fbf8f3'
+  guest-photo-bg: '#1c1a18'
+  # V1-Werte für noch nicht gebaute Komponenten (RSVP, Galerie, Wunschliste …), noch nicht auf den Platzhalter-Look umgestellt:
   guest-card: '#ffffff'
-  guest-text: '#5f5952'
-  guest-heading: '#2c2620'
-  guest-muted: '#7a726b'
-  guest-line: '#ece7e1'
-  guest-accent: '#c48a5a'
-  guest-accent-deep: '#a86f42'
-  guest-primary: '#8c5730'
-  guest-on-primary: '#ffffff'
-  guest-band-start: '#cf9469'
-  guest-band-end: '#bd7748'
-  guest-band-dark-start: '#a97046'
-  guest-band-dark-end: '#8c5730'
-  guest-on-band: '#ffffff'
-  guest-eyebrow-on-band: '#fbe6cf'
-  guest-footer: '#241d18'
-  guest-footer-link: '#e2bd97'
-  guest-ok: '#5d7556'
-  guest-no: '#9a4040'
-  guest-pending: '#9a938c'
-  guest-scrim: '#1a1512'
   guest-lightbox-bg: '#140c0a'
-  # ---------- Platzhalter (nur Referenz, bleibt unverändert) ----------
+  guest-line: '#ece7e1'
+  guest-no: '#9a4040'
+  guest-ok: '#5d7556'
+  guest-pending: '#9a938c'
+  # ---------- Platzhalter (Quelle des Gäste-Looks, bleibt unverändert) ----------
   placeholder-ivory: '#f6f1ea'
   placeholder-ink: '#2b2622'
   placeholder-gold: '#a8875a'
+  placeholder-muted: '#7a6f64'
 typography:
   # Admin: Systemschrift, kein Webfont-Download
   admin-body:
@@ -94,78 +89,80 @@ typography:
     fontSize: 12px
     fontWeight: '400'
     lineHeight: '1.4'
-  # Gästebereich: Prototyp V1, selbst gehostet (woff2)
+  # Gästebereich: Look des Live-Platzhalters, selbst gehostet (woff2); V1-Schriften abgelöst
   guest-body:
-    fontFamily: 'Alice, Georgia, serif'
-    fontSize: 18px
+    fontFamily: '"Cormorant Garamond", Georgia, serif'
+    fontSize: 1.125rem
     fontWeight: '400'
-    lineHeight: '1.75'
-  guest-hero:
-    fontFamily: '"Zilla Slab", Georgia, serif'
-    fontSize: 110px
-    fontWeight: '700'
-    lineHeight: '1.0'
-    letterSpacing: 0.01em
-  guest-hero-mobile:
-    fontFamily: '"Zilla Slab", Georgia, serif'
-    fontSize: 54px
-    fontWeight: '700'
+    lineHeight: '1.6'
+  guest-names:
+    fontFamily: '"Great Vibes", cursive'
+    fontSize: clamp(3.4rem, 15vw, 6.6rem)
+    fontWeight: '400'
     lineHeight: '1.05'
-  guest-h2:
-    fontFamily: '"Zilla Slab", Georgia, serif'
-    fontSize: 2.827em
-    fontWeight: '700'
-    lineHeight: '1.15'
-    letterSpacing: -0.005em
-  guest-h2-mobile:
-    fontFamily: '"Zilla Slab", Georgia, serif'
-    fontSize: 2rem
-    fontWeight: '700'
+  guest-names-desktop:
+    fontFamily: '"Great Vibes", cursive'
+    fontSize: clamp(4.4rem, 6.6vw, 7.2rem)
+    fontWeight: '400'
+    lineHeight: '1.05'
+  guest-eyebrow:
+    fontFamily: 'Jost, system-ui, sans-serif'
+    fontSize: 0.82rem
+    fontWeight: '300'
+    lineHeight: '1.4'
+    letterSpacing: 0.42em
+  guest-date:
+    fontFamily: '"Cormorant Garamond", Georgia, serif'
+    fontSize: clamp(1.25rem, 4.6vw, 1.6rem)
+    fontWeight: '500'
+    lineHeight: '1.3'
+    letterSpacing: 0.04em
+  guest-title:
+    fontFamily: '"Cormorant Garamond", Georgia, serif'
+    fontSize: clamp(1.7rem, 5vw, 2.2rem)
+    fontWeight: '500'
     lineHeight: '1.2'
-  guest-h3:
-    fontFamily: '"Zilla Slab", Georgia, serif'
-    fontSize: 1.414em
-    fontWeight: '700'
-    lineHeight: '1.25'
+  guest-countdown:
+    fontFamily: '"Cormorant Garamond", Georgia, serif'
+    fontSize: clamp(1.7rem, 7.5vw, 2.4rem)
+    fontWeight: '500'
+    lineHeight: '1.0'
+  guest-label:
+    fontFamily: 'Jost, system-ui, sans-serif'
+    fontSize: 0.64rem
+    fontWeight: '400'
+    lineHeight: '1.4'
+    letterSpacing: 0.2em
+  guest-note:
+    fontFamily: '"Cormorant Garamond", Georgia, serif'
+    fontSize: 1.08rem
+    fontWeight: '400 italic'
+    lineHeight: '1.5'
+  guest-button:
+    fontFamily: 'Jost, system-ui, sans-serif'
+    fontSize: 0.8rem
+    fontWeight: '400'
+    lineHeight: '1.2'
+    letterSpacing: 0.2em
+  guest-nav:
+    fontFamily: 'Jost, system-ui, sans-serif'
+    fontSize: 0.75rem
+    fontWeight: '400'
+    lineHeight: '1.2'
+    letterSpacing: 0.16em
+  # V1, noch nicht migriert (Script-Eyebrows für spätere Sektionen; im Platzhalter-Look ist Great Vibes nur für die Namen):
   guest-script:
     fontFamily: '"Pinyon Script", cursive'
     fontSize: clamp(1.8rem, 4vw, 2.6rem)
     fontWeight: '400'
     lineHeight: '1.2'
-  guest-meta:
-    fontFamily: 'Alice, Georgia, serif'
-    fontSize: 0.78rem
-    fontWeight: '400'
-    lineHeight: '1.4'
-    letterSpacing: 0.12em
-  guest-label:
-    fontFamily: 'Alice, Georgia, serif'
-    fontSize: 0.78rem
-    fontWeight: '500'
-    lineHeight: '1.4'
-    letterSpacing: 0.14em
-  guest-button:
-    fontFamily: 'Alice, Georgia, serif'
-    fontSize: 0.875rem
-    fontWeight: '500'
-    lineHeight: '1.2'
-    letterSpacing: 0.1em
-  guest-nav:
-    fontFamily: 'Alice, Georgia, serif'
-    fontSize: 0.8rem
-    fontWeight: '600'
-    lineHeight: '1.2'
-    letterSpacing: 0.04em
-  guest-countdown:
-    fontFamily: '"Zilla Slab", Georgia, serif'
-    fontSize: 52px
-    fontWeight: '700'
-    lineHeight: '1.0'
 rounded:
   admin-sm: 4px
   admin-md: 6px
   admin-lg: 8px
   admin-xl: 10px
+  guest: 4px
+  # V1-Radien für noch nicht gebaute Komponenten (noch nicht umgestellt):
   guest-sm: 10px
   guest-md: 14px
   guest-lg: 18px
@@ -331,11 +328,14 @@ components:
     active: '{colors.guest-on-primary} on {colors.guest-primary}'
   guest-login-card:
     background: '{colors.guest-paper}'
-    radius: '{rounded.guest-md}'
-  guest-countdown-band:
-    background: 'linear-gradient(135deg, {colors.guest-band-start}, {colors.guest-band-end})'
-    foreground: '{colors.guest-on-band}'
+    border: '1px solid {colors.guest-accent-soft}'
+    radius: '{rounded.guest}'
+  guest-countdown:
+    tile: '{colors.guest-paper}'
+    border: '1px solid {colors.guest-accent-soft}'
+    radius: '{rounded.guest}'
     number: '{typography.guest-countdown}'
+    label: '{typography.guest-label}'
   guest-portrait:
     ring: '1px solid {colors.guest-accent}'
     max-width: 360px
@@ -344,8 +344,9 @@ components:
     border: '1px dashed {colors.guest-accent}'
     radius: '{rounded.guest-sm}'
   guest-footer:
-    background: '{colors.guest-footer}'
-    link: '{colors.guest-footer-link}'
+    background: '{colors.guest-bg}'
+    border-top: '1px solid {colors.guest-accent-soft}'
+    link: '{colors.guest-muted}'
 ---
 
 ## Brand & Style
@@ -354,9 +355,9 @@ Die App hat **zwei getrennte visuelle Welten**, die bewusst nichts voneinander e
 
 **Admin – ruhiges Backoffice.** Ein neutrales, „low-chrome“ Werkzeug auf Basis von **Tabler** (MIT, Bootstrap 5): viel Weissraum, flache Karten, dezente Linien, Systemschrift. Das Admin-Design soll Peter beim Arbeiten mit 60–80 Haushalten nicht ablenken; Status liest man an Chips und Zählern, nicht an Dekoration. Der einzige Hochzeitsbezug ist der Rose-Gold-Akzent `{colors.admin-accent}` (Markenquadrat, aktive Tabs, Fortschrittsbalken). **Designrunden der Braut betreffen den Admin nicht** – die `admin-*`-Tokens sind eingefroren.
 
-**Gäste – warm, persönlich, „eher modern“.** Ausgangspunkt ist **Prototyp V1 (wedding1)**: warmes Weiss und Papier-Creme, Rose-Gold/Karamell, Slab-Serif-Überschriften, ein Script-Akzent für poetische Eyebrows, grosse Fotos mit leichtem Sepia. Richtung „eher modern“ heisst: grosszügiger Weissraum, Typografie als Hauptdarsteller, sparsame Animation, kein verschnörkeltes Ornament. Die Braut wird Farben, Schriften, Bilder und Layout noch mehrfach ändern (NFR-8) – deshalb leben alle Gästewerte als `guest-*`-Tokens an genau einer Stelle. `[ASSUMPTION: Die guest-Tokens werden als CSS Custom Properties in einer einzigen Theme-Datei (z. B. theme-guest.css) gepflegt; Templates verwenden ausschliesslich diese Variablen, nie Hex-Werte.]`
+**Gäste – Look des Live-Platzhalters (seit 2026-12-12).** Der ganze Gästebereich (Start, Fehler, Rechtliches, Kopf, Footer) übernimmt die Designsprache von `platzhalter/index.html`: Elfenbein `{colors.guest-bg}`, Papier `{colors.guest-paper}`, Tinte `{colors.guest-text}`, Gold `{colors.guest-accent}`; Cormorant Garamond, Great Vibes für die Namen, Jost für Eyebrows und Labels; Gold-Herz-Ornament; Strandfoto `jana-claudio.jpg`. *Abgelöst (V1):* Ausgangspunkt war **Prototyp V1 (wedding1)**: warmes Weiss und Papier-Creme, Rose-Gold/Karamell, Slab-Serif-Überschriften, ein Script-Akzent für poetische Eyebrows, grosse Fotos mit leichtem Sepia. Richtung „eher modern“ heisst: grosszügiger Weissraum, Typografie als Hauptdarsteller, sparsame Animation, kein verschnörkeltes Ornament. Die Braut wird Farben, Schriften, Bilder und Layout noch mehrfach ändern (NFR-8) – deshalb leben alle Gästewerte als `guest-*`-Tokens an genau einer Stelle. `[ASSUMPTION: Die guest-Tokens werden als CSS Custom Properties in einer einzigen Theme-Datei (z. B. theme-guest.css) gepflegt; Templates verwenden ausschliesslich diese Variablen, nie Hex-Werte.]`
 
-**Platzhalter – unverändert.** Die Seite unter `platzhalter/` (Elfenbein/Gold, Cormorant Garamond, Great Vibes, Jost) wird bis zum Go-live direkt weiterverwendet, nicht redesignt. Die `placeholder-*`-Tokens stehen nur zur Referenz hier; sie sind keine Vorlage für den Gästebereich.
+**Platzhalter – unverändert.** Die Seite unter `platzhalter/` wird bis zum Go-live direkt weiterverwendet, nicht redesignt. Seit 2026-12-12 ist sie die Vorlage für den Gästebereich (Entscheid Peter); die `placeholder-*`-Tokens dokumentieren die Originalwerte.
 
 Visuelle Referenzen: `imports/extract-prototyp-v1.md` (Gästebereich und Platzhalter, beschreibend), `imports/research-inspiration.md` (Tabler, PhotoSwipe), `.working/admin-gaeste-varianten.html` (Admin-Übersicht und Variante B) und `.working/admin-ablaeufe.html` (Import, Einladungsversand, Wunschliste). **Bei Konflikten gilt dieses Dokument bzw. EXPERIENCE.md, nicht der Mock.**
 
@@ -375,15 +376,14 @@ Nicht verwendet: Verläufe, Bildhintergründe, die Gästefarben (ausser in der E
 
 ### Gästebereich
 
-- **Grund** – `{colors.guest-bg}` (weisse Sektionen) und `{colors.guest-paper}` (Papier-Creme für Login-Karte, Icon-Kreise, Hinweise).
-- **Text** – `{colors.guest-heading}` für Überschriften (warmes Anthrazit), `{colors.guest-text}` für Fliesstext (6.9:1), `{colors.guest-muted}` für Adressen, Notizen und Sekundärtext (4.7:1). `[ASSUMPTION: Das V1-Muted #9a938c (3.0:1) wird als Textfarbe durch das gemeinsame UI-Muted #7a726b ersetzt; #9a938c bleibt nur als {colors.guest-pending} für den grauen Statusbalken.]`
-- **Akzent** – `{colors.guest-accent}` (Rose-Gold) für Dekoration: Script-Eyebrows, 64×2-px-Strich unter h2, Navigations-Unterstrich, Porträtring, Textselektion. `{colors.guest-accent-deep}` ist sein Hover-/Tiefenton.
-- **Primär** – `{colors.guest-primary}` für Buttons, Links, kleine Versalien-Labels (Datum, Fakten) und ausgewählte Pillen. `[ASSUMPTION: Wie im Admin wird für Text und gefüllte Buttons der dunkle Bandton #8c5730 statt #c48a5a verwendet, um AA zu erfüllen; die Braut kann den Ton ändern, muss aber ≥ 4.5:1 halten.]`
-- **Bänder** – `{colors.guest-band-start}`→`{colors.guest-band-end}` (Countdown, Hochzeit-Sektion) und `{colors.guest-band-dark-start}`→`{colors.guest-band-dark-end}` (Wunschliste), Text darauf `{colors.guest-on-band}`; Eyebrows auf Bändern `{colors.guest-eyebrow-on-band}`. `[ASSUMPTION: Weisser Fliesstext auf dem hellen Band erreicht ca. 2.6:1; auf Bändern steht deshalb nur grosser Text (≥ 24 px) oder der Text sitzt in einer weissen Karte.]`
-- **Status** – Zusage `{colors.guest-ok}`, Absage/Fehler `{colors.guest-no}`, keine Antwort `{colors.guest-pending}` (gedeckt, nie grell).
-- **Dunkel** – `{colors.guest-footer}` mit Links `{colors.guest-footer-link}`; Hero-Scrim auf Basis `{colors.guest-scrim}`; Lightbox-Hintergrund `{colors.guest-lightbox-bg}` (93 % Deckkraft).
+- **Grund** – `{colors.guest-bg}` (Elfenbein) für alle Seiten, `{colors.guest-paper}` für Countdown-Kacheln, Fehler-/Login-Karte und den Hintergrund des Sprachumschalters über dem Foto.
+- **Text** – `{colors.guest-text}` (Tinte) für Text und Überschriften, `{colors.guest-muted}` für Notiz, Labels, Footer. `[ASSUMPTION: Platzhalter-Muted #7a6f64 (4.35:1 auf Elfenbein) für AA leicht auf #73685d abgedunkelt (4.8:1).]`
+- **Gold** – `{colors.guest-accent}` für Ornament, „&“, Eyebrow, Linien; `{colors.guest-accent-soft}` für Kachel- und Kartenrahmen, Footer-Linie. `(offen)` Die goldene Eyebrow („Wir heiraten“) erreicht wie im Platzhalter nur ca. 3:1; sie wiederholt nur, was Namen und Datum ohnehin sagen.
+- **Primär** – `{colors.guest-primary}` (dunkles Gold, 6:1) für Links, den Knopf „Zur Homepage“ und die aktive Sprachpille. `[ASSUMPTION: Der Platzhalter hat keine Knöpfe; das Gold selbst wäre als Fläche unter heller Schrift zu kontrastarm.]`
 
-**Bildbehandlung:** Fotos erhalten wie in V1 ein leichtes Sepia (`sepia(.06–.12) saturate(.92)`) – gilt für Hero, Porträts und Anlassbilder, **nicht** für die Galerie-Vollbildansicht. `[ASSUMPTION: In der PhotoSwipe-Vollbildansicht werden Fotos unverfälscht gezeigt.]`
+*Abgelöst (V1, bis 2026-12-11):* Weiss/Papier-Creme, Rose-Gold `#c48a5a`, Primär `#8c5730`, Akzentbänder und dunkler Footer.
+
+**Bildbehandlung:** Das Strandfoto wird unverändert gezeigt (wie im Platzhalter, ohne Sepia-Filter).
 
 Kein Dark Mode – weder Admin noch Gäste. `[ASSUMPTION]`
 
@@ -406,15 +406,13 @@ Zahlen in Tabellen und Zählern mit `font-variant-numeric: tabular-nums`.
 
 ### Gästebereich
 
-Drei Familien aus V1, **selbst gehostet als woff2** (NFR-17, kein Google-Fonts-CDN):
+Drei Familien aus dem Platzhalter, **selbst gehostet als woff2** (NFR-17, kein Google-Fonts-CDN):
 
-- **Alice** (Serif) – Fliesstext `{typography.guest-body}`, Labels, Buttons. Basis 18 px, Zeilenhöhe 1.75.
-- **Zilla Slab 700** – Überschriften. Hero `{typography.guest-hero}` (Tablet 85 px, Mobil `{typography.guest-hero-mobile}`), Versalien, weiss mit Textschatten; h2 `{typography.guest-h2}` (mobil `{typography.guest-h2-mobile}`, `hyphens: auto` für lange deutsche, französische und italienische Wörter); h3 `{typography.guest-h3}`; Countdown-Ziffern `{typography.guest-countdown}`.
-- **Pinyon Script** – nur als Akzent: Eyebrows `{typography.guest-script}` in Kleinschreibung („zum Anstossen“, „das Fest“) und das „&“ zwischen den Namen. Nie für Informationen, die man lesen *muss*.
+- **Cormorant Garamond** (400, 500, 400 kursiv) – Fliesstext `{typography.guest-body}`, Datum `{typography.guest-date}`, Titel `{typography.guest-title}`, Countdown-Ziffern `{typography.guest-countdown}`, kursive Notiz `{typography.guest-note}` und das „&“ zwischen den Namen (kursiv, Gold).
+- **Great Vibes** – nur die Namen `{typography.guest-names}` (Desktop `{typography.guest-names-desktop}`) und die Marke im Kopf. Nie für Informationen, die man lesen *muss*.
+- **Jost** (300, 400) – Eyebrow `{typography.guest-eyebrow}` in Versalien, Countdown-Labels `{typography.guest-label}`, Sprachpillen, Knopf, Footer.
 
-Versalien-Labels (Datum, Fakten, Formularlabels) mit `{typography.guest-meta}` bzw. `{typography.guest-label}`, Farbe `{colors.guest-primary}` oder `{colors.guest-muted}`. Navigation `{typography.guest-nav}`.
-
-`[ASSUMPTION: Die Mindestgrösse für lesbaren Gästetext ist 16 px (Labels in Versalien ausgenommen, mind. 12.5 px); das V1-Label .72rem wird auf .78rem angehoben.]` Die Schriften selbst sind Kandidat für die Designrunden der Braut – sie werden ausschliesslich über die Typografie-Tokens getauscht.
+Die Schriften sind Kandidat für die Designrunden der Braut – sie werden ausschliesslich über die Tokens in `theme-guest.css` getauscht. *Abgelöst (V1):* Alice, Zilla Slab, Pinyon Script.
 
 ## Layout & Spacing
 
@@ -484,26 +482,28 @@ Komponentennamen sind in beiden Spines identisch. Verhalten steht in EXPERIENCE.
 
 | Komponente | Visuelle Spezifikation |
 |---|---|
-| **guest-navbar** | Fix oben; Marke „Jana & Claudio“ (Zilla Slab 700, Versalien) links; Links in `{typography.guest-nav}` Versalien; über dem Hero transparent mit weisser Schrift, nach Scroll weiss mit `{colors.guest-heading}`; Hover-Unterstrich `{colors.guest-accent}` wächst aus der Mitte. Unter 1200 px weisser Balken mit Hamburger. Rechts Sprachumschalter und „Abmelden“. |
-| **guest-hero** | Vollbild-Foto(s) mit Scrim; zentriert Script-Gruss, h1 „Jana & Claudio“ (das „&“ in Pinyon Script), Datum. Auf der öffentlichen Homepage **ohne Ort** (FR-1). `[ASSUMPTION: Ein ruhendes Bild statt 3er-Slider – „eher modern“ und schneller auf dem Handy (NFR-12).]` |
-| **guest-countdown-band** | Band im Akzentverlauf, vier Felder (Tage/Stunden/Minuten/Sekunden), Ziffern `{typography.guest-countdown}` tabellarisch, Labels in Versalien; mobil 2×2. |
-| **guest-portrait** | Zwei Porträts (Braut · Script-„&“ · Bräutigam), 1-px-Akzentring, weicher Schatten, max. 360 px, Rolle in Versalien, Name h3, kurzer Text. |
-| **guest-section-title** | Script-Eyebrow `{typography.guest-script}` in `{colors.guest-accent}` + h2 + 64×2-px-Strich `{colors.guest-accent}` (nur auf weissen Sektionen). |
-| **guest-info-card** | Weiss, `{rounded.guest-md}`, weicher Schatten, Passepartout-Innenlinie. Inhalt: Datum (Versalien, Primär), Ort (h3), Adresse (kursiv, muted), Programm-Liste (Zeit in Zilla Slab + Primär, gestrichelte Trenner), Hinweis, Aktionen „Karte öffnen“ (ghost) + „Jetzt antworten“ (primary). |
+| **guest-navbar** | *(V1, noch nicht migriert)* Fix oben; Marke „Jana & Claudio“ (Zilla Slab 700, Versalien) links; Links in `{typography.guest-nav}` Versalien; über dem Hero transparent mit weisser Schrift, nach Scroll weiss mit `{colors.guest-heading}`; Hover-Unterstrich `{colors.guest-accent}` wächst aus der Mitte. Unter 1200 px weisser Balken mit Hamburger. Rechts Sprachumschalter und „Abmelden“. |
+| **guest-hero** | *(V1, noch nicht migriert)* Vollbild-Foto(s) mit Scrim; zentriert Script-Gruss, h1 „Jana & Claudio“ (das „&“ in Pinyon Script), Datum. Auf der öffentlichen Homepage **ohne Ort** (FR-1). `[ASSUMPTION: Ein ruhendes Bild statt 3er-Slider – „eher modern“ und schneller auf dem Handy (NFR-12).]` |
+| **guest-start** | Wie der Platzhalter: Desktop Foto links (1.25fr) / Text rechts, mobil Foto oben (58 svh) mit weichem Übergang ins Elfenbein; Eyebrow, Namen (Great Vibes, „&“ kursiv Gold), Ornament, Datum in der aktiven Sprache, Countdown, kursive Notiz; Einblend-Animation (aus bei `prefers-reduced-motion`). Sprachumschalter oben rechts über dem Bild, Footer unterhalb. |
+| **guest-ornament** | Goldlinie – Herz (14 px) – Goldlinie, max. 260 px, dekorativ (`aria-hidden`). |
+| **guest-countdown** | Vier Papierkacheln (Tage/Stunden/Minuten/Sekunden) in einer Reihe, Goldrahmen soft, 4 px Radius, weicher Schatten; Ziffern `{typography.guest-countdown}` tabellarisch, Labels `{typography.guest-label}`. Am Tag „Heute ist unser grosser Tag!“, danach „Wir haben Ja gesagt.“ (kursiv). *Abgelöst:* V1-Akzentband. |
+| **guest-portrait** | *(V1, noch nicht migriert)* Zwei Porträts (Braut · Script-„&“ · Bräutigam), 1-px-Akzentring, weicher Schatten, max. 360 px, Rolle in Versalien, Name h3, kurzer Text. |
+| **guest-section-title** | *(V1, noch nicht migriert)* Script-Eyebrow `{typography.guest-script}` in `{colors.guest-accent}` + h2 + 64×2-px-Strich `{colors.guest-accent}` (nur auf weissen Sektionen). |
+| **guest-info-card** | *(V1, noch nicht migriert)* Weiss, `{rounded.guest-md}`, weicher Schatten, Passepartout-Innenlinie. Inhalt: Datum (Versalien, Primär), Ort (h3), Adresse (kursiv, muted), Programm-Liste (Zeit in Zilla Slab + Primär, gestrichelte Trenner), Hinweis, Aktionen „Karte öffnen“ (ghost) + „Jetzt antworten“ (primary). |
 | **guest-button-primary / -ghost** | Pillen, Versalien `{typography.guest-button}`, min. `{spacing.guest-tap-min}` hoch; Primär gefüllt `{colors.guest-primary}`, Hover `{colors.guest-heading}`; Ghost mit Primär-Umriss, Hover gefüllt. |
 | **guest-rsvp-card** | Karte `{rounded.guest-lg}` mit 4-px-Statusbalken am Anfang der Zeile pro Anlass (grau/grün/rot); Kopf „Rückmeldung“ + Anmeldeschluss + Status-Pille pro Anlass („Noch keine Antwort“ / „Zugesagt“ / „Abgesagt“). Darin `guest-choice-pill`s, Personenzahl-Select, Bemerkung, Senden-Button. Gesperrter Zustand: Felder als Text, Hinweis `guest-alert`. |
 | **guest-choice-pill** | Radio als Pille („Ja, gerne“ / „Leider nicht“), min. 44 px; gewählt gefüllt `{colors.guest-primary}`, sonst Papier. |
 | **guest-form-field** | Label in Versalien `{typography.guest-label}` muted, Feld mit 2-px-Rahmen `{colors.guest-line}`, `{rounded.guest-sm}`, Fokus mit Primärrahmen; Fehlertext darunter in `{colors.guest-no}`. Schriftgrösse im Feld ≥ 16 px (kein iOS-Zoom). |
-| **guest-wish-card** | Zentriert: Icon-Kreis 54 px (Papier, Icon in Primär), Titel (Zilla Slab), Text, „noch n verfügbar“ (muted). Ausgewählt: Primärrahmen + Häkchen; eigene Reservation: grüner Rahmen + Badge „✓ Von euch reserviert“. Kein Preis `[ASSUMPTION]`. |
+| **guest-wish-card** | *(V1, noch nicht migriert)* Zentriert: Icon-Kreis 54 px (Papier, Icon in Primär), Titel (Zilla Slab), Text, „noch n verfügbar“ (muted). Ausgewählt: Primärrahmen + Häkchen; eigene Reservation: grüner Rahmen + Badge „✓ Von euch reserviert“. Kein Preis `[ASSUMPTION]`. |
 | **guest-selection-bar** | Am unteren Bildschirmrand haftende Leiste (dunkel `{colors.guest-heading}`): „2 Geschenke ausgewählt“ + Primär-Button „Verbindlich reservieren“. |
 | **guest-gallery-tile** | Quadratische Kacheln (1:1, `object-fit: cover`), `{rounded.guest-sm}`, weicher Schatten, `loading="lazy"`, Hover/Fokus Zoom 1.05. `[ASSUMPTION: Erste Kachel ab md doppelt gross (2×2) als Blickfang; unscharfer Farbplatzhalter bis zum Laden.]` |
 | **guest-lightbox** | **PhotoSwipe v5** (MIT): Hintergrund `{colors.guest-lightbox-bg}`, Standard-UI-Icons (Schliessen, Pfeile, Zähler „2 / 12“), Zoom-Animation aus der Kachel. Keine eigene Lightbox mehr. |
-| **guest-lang-switch** | Pillen-Gruppe DE · FR · IT · EN, aktive gefüllt Primär, `aria-pressed`. |
-| **guest-login-card** | Papier-Karte mit Doppelrahmen (Innenlinie + Outline) auf abgedunkeltem Hero-Foto; Sprachumschalter oben, „Willkommen“ (Versalien, gesperrt), Namen in Script, Datum, Felder, Primär-Button, Links „Passwort vergessen?“. Gleiche Karte für Passwort setzen, Passwort vergessen, Link ungültig und Vorschau-Login. |
+| **guest-lang-switch** | Pillen-Gruppe DE · FR · IT · EN in Jost-Versalien auf halbtransparentem Papier, aktive gefüllt Primär, `aria-pressed`, Tippziel 44 px. |
+| **guest-login-card** | *(V1, noch nicht migriert)* Papier-Karte mit Doppelrahmen (Innenlinie + Outline) auf abgedunkeltem Hero-Foto; Sprachumschalter oben, „Willkommen“ (Versalien, gesperrt), Namen in Script, Datum, Felder, Primär-Button, Links „Passwort vergessen?“. Gleiche Karte für Passwort setzen, Passwort vergessen, Link ungültig und Vorschau-Login. |
 | **guest-alert** | Papierfläche mit gestricheltem Akzentrahmen für Hinweise (Anmeldeschluss vorbei, Reservation nicht rücknehmbar, gesperrt). Erfolg mit grünem, Fehler mit rotem Anfangsbalken. |
 | **guest-facts-list** | `dl` mit Labels in Versalien/Primär und Werten in Fliesstext (Ferien: Zeitraum, Unterkunft, Anreise). |
-| **guest-footer** | Dunkel `{colors.guest-footer}`; Namen · Datum, Links Datenschutz · Impressum (FR-52) in `{colors.guest-footer-link}`, klein. Kein uiCookies-Credit (eigene Umsetzung). |
-| **guest-error-page** | Login-Karten-Layout mit Titel (z. B. „Link nicht mehr gültig“), einem Satz, Button „Zur Homepage“. Gilt auch für 403 und 404. |
+| **guest-footer** | Dezent auf Elfenbein mit feiner Goldlinie oben; Namen · Datum, Links Datenschutz · Impressum (FR-52) in Jost klein, muted. Kein uiCookies-Credit. *Abgelöst:* dunkler V1-Footer. |
+| **guest-error-page** | Papierkarte auf Elfenbein (kein Foto): Namen in Great Vibes, Ornament, Titel (Cormorant 500), ein Satz kursiv muted, Knopf „Zur Homepage“ (Pille, Primär). Gilt für 403, 404, 500. |
 
 ## Do's and Don'ts
 
@@ -511,12 +511,12 @@ Komponentennamen sind in beiden Spines identisch. Verhalten steht in EXPERIENCE.
 |---|---|
 | Gästewerte ausschliesslich über `guest-*`-Tokens / CSS-Variablen setzen | Hex-Werte oder Schriftnamen in Thymeleaf-Templates schreiben |
 | Admin-Tokens bei Designrunden der Braut unangetastet lassen | Gästeschriften, Bänder oder Schatten in den Admin übernehmen |
-| `{colors.admin-accent}` / `{colors.guest-accent}` nur dekorativ (Linien, Balken, Script ≥ 30 px) | Rose-Gold #c48a5a für Fliesstext, kleine Labels oder als Fläche unter weisser Schrift |
+| `{colors.admin-accent}` / `{colors.guest-accent}` nur dekorativ (Admin: Linien, Balken; Gäste: Ornament, Linien, „&“, Eyebrow) | Admin-Rose-Gold #c48a5a bzw. Gäste-Gold #a8875a für Fliesstext oder als Fläche unter heller Schrift (dafür `{colors.guest-primary}`) |
 | Status immer als Text + Farbe (Chip, Pille, Balken mit Legende) | Status nur über Farbe oder Icon vermitteln |
 | Schriften, Icons, PhotoSwipe selbst ausliefern (NFR-17) | Google Fonts, CDN-Skripte oder Tabler-Demo-Assets von Drittservern laden |
 | Admin-Tabellen auf dem Handy horizontal scrollen lassen | Tabellen auf dem Handy in Karten umbauen |
-| Script-Schrift nur für Eyebrows und das „&“ | Informationen (Datum, Ort, Fristen) in Script setzen |
-| Platzhalter unverändert lassen | Den Platzhalter an das Gästedesign angleichen oder umgekehrt |
+| Great Vibes nur für die Namen (Start, Karte, Marke im Kopf) | Informationen (Datum, Ort, Fristen) in Great Vibes setzen |
+| Platzhalter unverändert lassen; der Gästebereich übernimmt seinen Look (seit 2026-12-12) | Den Platzhalter an das Gästedesign anpassen |
 | Ortsangaben nur in rollengeschützten Bereichen | Ort im Hero, im og:image oder im Titel der öffentlichen Homepage |
 | Fotos für die Anzeige verkleinert ausliefern (Kachel + Vollbild) | Originale bis 20 MB in die Galerie laden |
 | Jede Designänderung der Braut gegen AA-Kontrast prüfen | Neue Farbkombinationen ohne Kontrastprüfung übernehmen |

@@ -42,6 +42,10 @@ spring:
           max-age: 365d
           cache-public: true
 
+# Countdown-Ziel der Startseite, Ortszeit Europe/Zurich.
+hochzeit:
+  ziel: 2027-08-07T00:00
+
 server:
   servlet:
     context-path: ${APP_CONTEXT_PATH:/}

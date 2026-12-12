@@ -1,5 +1,7 @@
 package ch.janaclaudio.hochzeit.common;
 
+import java.time.format.DateTimeFormatter;
+import java.time.format.FormatStyle;
 import java.util.Locale;
 import java.util.Optional;
 
@@ -37,6 +39,17 @@ public enum Sprache {
      */
     public Locale locale() {
         return Locale.of(code);
+    }
+
+    /**
+     * Langes Datum ("Samstag, 7. August 2027"): {@link FormatStyle#FULL} der Sprache, Englisch
+     * britisch ohne Komma ("Saturday 7 August 2027").
+     */
+    public DateTimeFormatter datumsformat() {
+        if (this == EN) {
+            return DateTimeFormatter.ofPattern("EEEE d MMMM uuuu", Locale.UK);
+        }
+        return DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL).withLocale(locale());
     }
 
     /**

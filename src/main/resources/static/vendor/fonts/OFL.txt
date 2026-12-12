@@ -1,8 +1,8 @@
-Alice: Copyright 2011 The Alice Project Authors (https://github.com/cyrealtype/Alice)
-Pinyon Script: Copyright 2022 The PinyonScript Project Authors (https://github.com/SorkinType/Pinyon)
-Zilla Slab: Copyright 2017, The Mozilla Foundation
+Cormorant Garamond: Copyright 2015 The Cormorant Project Authors (https://github.com/CatharsisFonts/Cormorant)
+Great Vibes: Copyright 2010 The Great Vibes Pro Project Authors (https://github.com/googlefonts/great-vibes)
+Jost: Copyright 2020 The Jost Project Authors (https://github.com/indestructible-type/Jost)
 
-Bezogen ueber @fontsource/alice, @fontsource/pinyon-script, @fontsource/zilla-slab 5.3.1 (npm).
+Bezogen ueber @fontsource/cormorant-garamond, @fontsource/great-vibes, @fontsource/jost 5.3.1 (npm).
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
 This license is copied below, and is also available with a FAQ at:

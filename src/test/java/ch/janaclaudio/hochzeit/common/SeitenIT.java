@@ -7,10 +7,15 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.SpringBootTest.WebEnvironment;
@@ -18,6 +23,7 @@ import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
+import org.springframework.context.annotation.Primary;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -44,6 +50,39 @@ class SeitenIT {
         @ServiceConnection
         MariaDBContainer datenbank() {
             return new MariaDBContainer("mariadb:10.11");
+        }
+
+        /** Ersetzt die Systemuhr, damit die Countdown-Phasen im selben Kontext pruefbar sind. */
+        @Bean
+        @Primary
+        StellbareUhr stellbareUhr() {
+            return new StellbareUhr();
+        }
+    }
+
+    /** Uhr fuer Tests: Systemzeit, bis ein Zeitpunkt gesetzt wird. */
+    static class StellbareUhr extends Clock {
+
+        private volatile Instant fest;
+
+        void stelle(String instant) {
+            fest = instant == null ? null : Instant.parse(instant);
+        }
+
+        @Override
+        public ZoneId getZone() {
+            return HochzeitsZiel.ZONE;
+        }
+
+        @Override
+        public Clock withZone(ZoneId zone) {
+            return this;
+        }
+
+        @Override
+        public Instant instant() {
+            Instant f = fest;
+            return f != null ? f : Instant.now();
         }
     }
 
@@ -72,6 +111,14 @@ class SeitenIT {
     @Value("${local.server.port}")
     private int port;
 
+    @Autowired
+    private StellbareUhr uhr;
+
+    @AfterEach
+    void uhrZuruecksetzen() {
+        uhr.stelle(null);
+    }
+
     // ------------------------------------------------------------- Sprachwahl
 
     @Test
@@ -81,7 +128,7 @@ class SeitenIT {
         assertThat(antwort.statusCode()).isEqualTo(200);
         assertThat(antwort.body())
                 .contains("<html lang=\"fr-CH\"")
-                .contains("Notre site de mariage est en préparation.");
+                .contains("Notre site de mariage est en cours de création");
         assertThat(aktivePille(antwort.body())).isEqualTo("FR");
     }
 
@@ -91,7 +138,7 @@ class SeitenIT {
 
         assertThat(antwort.body())
                 .contains("<html lang=\"de-CH\"")
-                .contains("Hier entsteht unsere Hochzeitsseite.");
+                .contains("Unsere Hochzeitswebsite entsteht gerade – schaut bald wieder vorbei.");
         assertThat(aktivePille(antwort.body())).isEqualTo("DE");
     }
 
@@ -105,7 +152,7 @@ class SeitenIT {
         HttpResponse<String> wahl = get("/?lang=it", "Accept-Language", "fr");
 
         assertThat(wahl.statusCode()).isEqualTo(200);
-        assertThat(wahl.body()).contains("<html lang=\"it-CH\"").contains("Qui sta nascendo");
+        assertThat(wahl.body()).contains("<html lang=\"it-CH\"").contains("Il nostro sito di nozze è in preparazione");
         String cookie = wahl.headers().firstValue("Set-Cookie").orElseThrow();
         assertThat(cookie)
                 .startsWith("sprache=it;")
@@ -146,7 +193,7 @@ class SeitenIT {
     void cookieVorBrowsersprache() throws Exception {
         HttpResponse<String> antwort = get("/", "Accept-Language", "fr", "Cookie", "sprache=en");
 
-        assertThat(antwort.body()).contains("<html lang=\"en\"").contains("Our wedding website is on its way.");
+        assertThat(antwort.body()).contains("<html lang=\"en\"").contains("Our wedding website is on its way");
     }
 
     @Test
@@ -293,6 +340,81 @@ class SeitenIT {
         nurEigeneOrigin(html);
     }
 
+    // ---------------------------------------------------------- Countdown
+
+    @Test
+    void countdownVorherMitZielUndLabelsInAktiverSprache() throws Exception {
+        uhr.stelle("2026-12-12T10:00:00Z");
+
+        String html = get("/", "Cookie", "sprache=de").body();
+        assertThat(html)
+                .contains("<p class=\"gast-eyebrow\">Wir heiraten</p>")
+                .contains("<time datetime=\"2027-08-07\">Samstag, 7. August 2027</time>")
+                .contains("id=\"countdown\"")
+                .contains("data-ziel=\"2027-08-07T00:00+02:00\"")
+                .contains("data-ende=\"2027-08-08T00:00+02:00\"")
+                .contains("data-text-heute=\"Heute ist unser grosser Tag!\"")
+                .contains("data-text-danach=\"Wir haben Ja gesagt.\"")
+                .contains(">Tage<", ">Stunden<", ">Minuten<", ">Sekunden<")
+                .contains("data-einheit=\"sekunden\">–</span>")
+                .doesNotContain("gast-countdown-fertig");
+        Matcher skript = Pattern.compile("<script src=\"(/produktion/js/countdown-[0-9a-f]{32}\\.js)\" defer>")
+                .matcher(html);
+        assertThat(skript.find()).as("countdown.js mit Hash").isTrue();
+
+        HttpResponse<String> js = getRoh(skript.group(1));
+        assertThat(js.statusCode()).isEqualTo(200);
+        assertThat(js.headers().firstValue("Cache-Control").orElseThrow()).contains("max-age=31536000");
+        assertThat(js.body()).contains("data", "prefers-reduced-motion");
+
+        String englisch = get("/", "Cookie", "sprache=en").body();
+        assertThat(englisch)
+                .contains("Saturday 7 August 2027")
+                .contains(">Days<", ">Seconds<")
+                .contains("data-text-heute=\"Today is our big day!\"");
+    }
+
+    @Test
+    void datumInAllenVierSprachen() throws Exception {
+        uhr.stelle("2026-12-12T10:00:00Z");
+
+        assertThat(get("/", "Cookie", "sprache=de").body()).contains(">Samstag, 7. August 2027</time>");
+        assertThat(get("/", "Cookie", "sprache=fr").body()).contains(">samedi 7 août 2027</time>", ">Jours<");
+        assertThat(get("/", "Cookie", "sprache=it").body()).contains(">sabato 7 agosto 2027</time>", ">Giorni<");
+        assertThat(get("/", "Cookie", "sprache=en").body()).contains(">Saturday 7 August 2027</time>");
+    }
+
+    @Test
+    void countdownAmTagZeigtTextServerseitig() throws Exception {
+        // 00:30 in Zuerich am Hochzeitstag
+        uhr.stelle("2027-08-06T22:30:00Z");
+
+        String html = get("/", "Cookie", "sprache=de").body();
+        assertThat(html)
+                .contains(">Heute ist unser grosser Tag!</p>")
+                .contains("Samstag, 7. August 2027")
+                // Skript bleibt aktiv, damit um Mitternacht auf den Danach-Text gewechselt wird.
+                .contains("data-ende=\"2027-08-08T00:00+02:00\"")
+                .contains("data-text-danach=\"Wir haben Ja gesagt.\"")
+                .contains("/produktion/js/countdown-")
+                .doesNotContain("data-ziel=", "class=\"gast-countdown\"");
+
+        assertThat(get("/", "Cookie", "sprache=it").body())
+                .contains(">Oggi è il nostro grande giorno!</p>");
+    }
+
+    @Test
+    void countdownDanachZeigtTextServerseitig() throws Exception {
+        // 00:00 in Zuerich nach dem Hochzeitstag
+        uhr.stelle("2027-08-07T22:00:00Z");
+
+        assertThat(get("/", "Cookie", "sprache=de").body())
+                .contains("<p class=\"gast-countdown-fertig\">Wir haben Ja gesagt.</p>")
+                .doesNotContain("id=\"countdown\"", "/js/countdown", "Heute ist unser grosser Tag!");
+        assertThat(get("/", "Cookie", "sprache=fr").body())
+                .contains("<p class=\"gast-countdown-fertig\">Nous nous sommes dit oui.</p>");
+    }
+
     // ------------------------------------------------------------- Assets
 
     @Test
@@ -309,6 +431,17 @@ class SeitenIT {
     }
 
     @Test
+    void startfotoMitHashUndLangemCache() throws Exception {
+        Matcher foto = Pattern.compile("src=\"(/produktion/img/jana-claudio-[0-9a-f]{32}\\.jpg)\"")
+                .matcher(get("/").body());
+        assertThat(foto.find()).as("Startfoto mit Hash").isTrue();
+
+        HttpResponse<String> bild = getRoh(foto.group(1));
+        assertThat(bild.statusCode()).isEqualTo(200);
+        assertThat(bild.headers().firstValue("Cache-Control").orElseThrow()).contains("max-age=31536000");
+    }
+
+    @Test
     void schriftenImThemeVersioniertUndAusgeliefert() throws Exception {
         Matcher theme = Pattern.compile("/produktion/css/theme-guest-[0-9a-f]{32}\\.css").matcher(get("/").body());
         assertThat(theme.find()).isTrue();
@@ -316,7 +449,7 @@ class SeitenIT {
 
         // CssLinkResourceTransformer schreibt url(...) auf die versionierte Adresse unter dem Kontextpfad um.
         Matcher schrift = Pattern.compile(
-                        "url\\(\"?(/produktion/vendor/fonts/alice-latin-400-normal-[0-9a-f]{32}\\.woff2)")
+                        "url\\(\"?(/produktion/vendor/fonts/cormorant-garamond-latin-400-normal-[0-9a-f]{32}\\.woff2)")
                 .matcher(css);
         assertThat(schrift.find()).as(css.substring(0, Math.min(css.length(), 800))).isTrue();
         assertThat(css).doesNotContain("http://", "https://");
