@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<!--/* Gaeste-Layout (Bootstrap 5.3, Prototyp V1). Aufruf:
+     <html th:replace="~{common/layout-gast :: seite(~{::title}, ~{::main})}"> */-->
+<html th:fragment="seite(titel, inhalt)" th:lang="${sprache?.htmlTag()}">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:replace="${titel}"></title>
+    <link rel="icon" type="image/svg+xml" th:href="@{/img/favicon.svg}">
+    <link rel="stylesheet" th:href="@{/vendor/bootstrap/bootstrap.min.css}">
+    <link rel="stylesheet" th:href="@{/css/theme-guest.css}">
+    <link rel="stylesheet" th:href="@{/css/guest.css}">
+    <script th:src="@{/vendor/bootstrap/bootstrap.bundle.min.js}" defer></script>
+</head>
+<body class="gast">
+<a class="gast-skip visually-hidden-focusable" href="#inhalt" th:text="#{navigation.zum-inhalt}"></a>
+
+<header class="gast-kopf">
+    <div class="container gast-kopf__innen">
+        <a class="gast-marke" th:href="@{/}" th:text="#{marke.namen}"></a>
+        <nav th:replace="~{common/fragmente :: sprachumschalter}"></nav>
+    </div>
+</header>
+
+<main th:replace="${inhalt}"></main>
+
+<footer class="gast-fuss">
+    <div class="container gast-fuss__innen">
+        <p class="gast-fuss__namen" th:text="|#{marke.namen} · #{marke.datum}|"></p>
+        <nav th:aria-label="#{footer.navigation}">
+            <ul class="gast-fuss__links">
+                <li><a th:href="@{/datenschutz}" th:text="#{footer.datenschutz}"></a></li>
+                <li><a th:href="@{/impressum}" th:text="#{footer.impressum}"></a></li>
+            </ul>
+        </nav>
+    </div>
+</footer>
+</body>
+</html>

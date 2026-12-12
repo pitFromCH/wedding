@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<!--/* Admin-Layout (Tabler). Aufruf:
+     <html th:replace="~{common/layout-admin :: seite(~{::title}, ~{::main}, 'uebersicht')}">
+     Der dritte Parameter markiert den aktiven Sidebar-Eintrag. Admin-Oberflaeche vorerst nur DE. */-->
+<html th:fragment="seite(titel, inhalt, aktiv)" lang="de-CH">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:replace="${titel}"></title>
+    <link rel="icon" type="image/svg+xml" th:href="@{/img/favicon.svg}">
+    <link rel="stylesheet" th:href="@{/vendor/tabler/tabler.min.css}">
+    <link rel="stylesheet" th:href="@{/css/theme-admin.css}">
+    <link rel="stylesheet" th:href="@{/css/admin.css}">
+    <script th:src="@{/vendor/tabler/tabler.min.js}" defer></script>
+</head>
+<body class="admin">
+<a class="admin-skip visually-hidden-focusable" href="#inhalt" th:text="#{admin.zum-inhalt}"></a>
+<div class="page">
+    <aside class="navbar navbar-vertical navbar-expand-lg admin-sidebar" th:aria-label="#{admin.navigation}">
+        <div class="container-fluid">
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#admin-menue"
+                    aria-controls="admin-menue" aria-expanded="false" th:aria-label="#{admin.menue.oeffnen}">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="navbar-brand admin-marke">
+                <span class="admin-marke__quadrat" aria-hidden="true"></span>
+                <span th:text="#{admin.marke}"></span>
+            </div>
+            <div class="collapse navbar-collapse" id="admin-menue">
+                <!--/* Eintraege ohne Ziel bleiben deaktiviert, bis ihre Story sie baut (Login/Abmelden: 1.4). */-->
+                <ul class="navbar-nav">
+                    <li th:replace="~{common/fragmente :: admin-eintrag('uebersicht', #{admin.nav.uebersicht}, ${aktiv})}"></li>
+                    <li th:replace="~{common/fragmente :: admin-eintrag('gaeste', #{admin.nav.gaeste}, ${aktiv})}"></li>
+                    <li th:replace="~{common/fragmente :: admin-eintrag('rueckmeldungen', #{admin.nav.rueckmeldungen}, ${aktiv})}"></li>
+                    <li th:replace="~{common/fragmente :: admin-eintrag('wunschliste', #{admin.nav.wunschliste}, ${aktiv})}"></li>
+                    <li th:replace="~{common/fragmente :: admin-eintrag('fotos', #{admin.nav.fotos}, ${aktiv})}"></li>
+                    <li th:replace="~{common/fragmente :: admin-eintrag('rundmail', #{admin.nav.rundmail}, ${aktiv})}"></li>
+                    <li th:replace="~{common/fragmente :: admin-eintrag('einstellungen', #{admin.nav.einstellungen}, ${aktiv})}"></li>
+                    <li class="nav-item">
+                        <a class="nav-link" th:href="@{/}">
+                            <span class="nav-link-title" th:text="#{admin.nav.gaesteansicht}"></span>
+                        </a>
+                    </li>
+                    <li th:replace="~{common/fragmente :: admin-eintrag('abmelden', #{admin.nav.abmelden}, ${aktiv})}"></li>
+                </ul>
+            </div>
+        </div>
+    </aside>
+    <div class="page-wrapper">
+        <div class="page-body">
+            <div class="container-xl admin-inhalt">
+                <main th:replace="${inhalt}"></main>
+            </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

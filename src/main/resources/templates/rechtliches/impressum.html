@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<!--/* Platzhalter: der echte Text folgt (offen, liefert Peter). */-->
+<html th:replace="~{common/layout-gast :: seite(~{::title}, ~{::main})}">
+<head>
+    <title th:text="|#{impressum.titel} · #{marke.namen}|"></title>
+</head>
+<body>
+<main id="inhalt" class="gast-sektion">
+    <div class="container gast-text">
+        <h1 class="gast-titel" th:text="#{impressum.titel}"></h1>
+        <p th:text="#{impressum.text}"></p>
+    </div>
+</main>
+</body>
+</html>

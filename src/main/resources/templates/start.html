@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<!--/* Platzhalter-Startseite bis Epic 3; Ziel von "Zur Homepage". */-->
+<html th:replace="~{common/layout-gast :: seite(~{::title}, ~{::main})}">
+<head>
+    <title th:text="|#{marke.namen} · #{marke.datum}|"></title>
+</head>
+<body>
+<main id="inhalt" class="gast-buehne">
+    <div class="gast-karte">
+        <p class="gast-karte__eyebrow" th:text="#{start.willkommen}"></p>
+        <h1 class="gast-karte__namen">
+            <span th:text="#{marke.braut}"></span>
+            <span class="gast-script" th:text="#{marke.und}"></span>
+            <span th:text="#{marke.braeutigam}"></span>
+        </h1>
+        <p class="gast-karte__datum" th:text="#{marke.datum}"></p>
+        <p class="gast-karte__text" th:text="#{start.text}"></p>
+    </div>
+</main>
+</body>
+</html>

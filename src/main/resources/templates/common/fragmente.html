@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<!--/* Gemeinsame Fragmente beider Layouts. */-->
+<html>
+<body>
+
+<!--/* guest-lang-switch: Links auf die aktuelle Seite mit ?lang=..; aktive Pille aria-pressed="true". */-->
+<nav th:fragment="sprachumschalter" class="gast-sprachen" th:aria-label="#{sprache.umschalter}">
+    <a th:each="s : ${sprachen}" class="gast-sprachen__pille" role="button"
+       th:href="@{${aktuellerPfad}(lang=${s.code()})}"
+       th:aria-pressed="${s == sprache}"
+       th:lang="${s.htmlTag()}"
+       th:hreflang="${s.htmlTag()}"
+       th:title="#{sprache.name.__${s.code()}__}"
+       th:text="#{sprache.kurz.__${s.code()}__}"></a>
+</nav>
+
+<!--/* guest-error-page: Karte mit Titel, einem Satz und "Zur Homepage". */-->
+<div th:fragment="fehlerkarte(titel, text)" class="gast-karte">
+    <p class="gast-karte__script gast-script" th:text="#{marke.namen}"></p>
+    <h1 class="gast-karte__titel" th:text="${titel}"></h1>
+    <p class="gast-karte__text" th:text="${text}"></p>
+    <a class="gast-knopf" th:href="@{/}" th:text="#{fehler.zur-homepage}"></a>
+</div>
+
+<!--/* admin-empty-state: Icon, ein Satz, eine Aktion. */-->
+<div th:fragment="leerzustand(text, aktion, ziel)" class="card admin-leer">
+    <div class="card-body empty">
+        <div class="empty-icon">
+            <svg class="icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                 stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M5 4h10l4 4v12H5z"/>
+                <path d="M15 4v4h4"/>
+                <path d="M9 13h6M9 17h4"/>
+            </svg>
+        </div>
+        <p class="empty-title" th:text="${text}"></p>
+        <div class="empty-action">
+            <a class="btn btn-primary" th:href="@{${ziel}}" th:text="${aktion}"></a>
+        </div>
+    </div>
+</div>
+
+<!--/* Deaktivierter Sidebar-Eintrag; aktiv markiert, wenn name dem Layout-Parameter entspricht. */-->
+<li th:fragment="admin-eintrag(name, text, aktiv)" class="nav-item" th:classappend="${aktiv == name} ? 'active'">
+    <a class="nav-link disabled" aria-disabled="true" th:attr="aria-current=${aktiv == name} ? 'page'">
+        <span class="nav-link-title" th:text="${text}"></span>
+    </a>
+</li>
+
+</body>
+</html>

@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<!--/* Nur fuer SeitenIT: prueft das Admin-Layout, bevor /admin in Story 1.4 geschuetzt entsteht. */-->
+<html th:replace="~{common/layout-admin :: seite(~{::title}, ~{::main}, 'uebersicht')}">
+<head>
+    <title th:text="|#{admin.nav.uebersicht} · #{admin.marke}|"></title>
+</head>
+<body>
+<main id="inhalt">
+    <h1 class="admin-seitentitel" th:text="#{admin.nav.uebersicht}"></h1>
+    <div th:replace="~{common/fragmente :: leerzustand(#{admin.leer.bald}, #{admin.leer.zur-gaesteansicht}, '/')}"></div>
+</main>
+</body>
+</html>

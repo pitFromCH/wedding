@@ -1,0 +1,141 @@
+---
+title: 'Story 1.3: Layouts, Sprachen und Fehlerseiten'
+type: 'feature'
+created: '2026-12-11'
+status: 'done'
+baseline_commit: '626b9d98dee9c7c17d0d4bba9f0fb84424d99b9a'
+route: 'dispatch'
+review_loop_iteration: 0
+context:
+  - '{project-root}/_bmad-output/implementation-artifacts/epic-1-context.md'
+  - '{project-root}/_bmad-output/planning-artifacts/ux-designs/ux-wedding-2026-11-29/DESIGN.md'
+---
+
+<frozen-after-approval reason="human-owned intent — do not modify unless human renegotiates">
+
+## Intent
+
+**Problem:** Die App hat noch keine einzige Seite: kein Layout, keine Texte, keine Sprachwahl, und Fehler zeigen die Spring-Whitelabel-Seite. Story 1.4 (Login, Admin-Sidebar) und 1.5 (Vorschau-Login) brauchen diesen Rahmen.
+
+**Approach:** Zwei Thymeleaf-Layouts in `common` (Gast = Bootstrap 5.3 im Stil von Prototyp V1, Admin = Tabler), gesteuert über zwei Theme-Dateien mit CSS Custom Properties; alle Assets selbst ausgeliefert. i18n DE/FR/IT/EN (Browsersprache → Cookie → Umschalter), Fehlerseiten 403/404/500 sowie Datenschutz/Impressum als Platzhalter im Gästedesign.
+
+## Boundaries & Constraints
+
+**Always:**
+- Kein Text in Templates oder Java-Code, nur Message-Keys; Gästetexte in `messages_de/fr/it/en.properties` mit identischen Schlüsseln; Schweizer Schreibweise (ss), Gäste mit „ihr“.
+- Templates ohne Hex-Farbwerte, ohne `style`-Attribute, ohne Schriftnamen, ohne Inline-Script/Inline-Handler; alle Links über `@{...}` (Kontextpfad-tauglich).
+- Gästedesign nur über `static/css/theme-guest.css` (`--guest-*`-Tokens aus DESIGN.md), Admin über `static/css/theme-admin.css` (`--admin-*`); Komponenten-CSS referenziert nur Variablen.
+- Bootstrap, Tabler und die Schriften Alice, Zilla Slab (400/700), Pinyon Script als woff2 liegen im Repo unter `static/vendor/` mit Lizenzdatei; keine Anfrage an Drittserver zur Laufzeit.
+- Statische Assets mit Content-Hash im URL und langem Cache.
+- Sprache: erster Besuch nach `Accept-Language` (de/fr/it/en, sonst DE); Umschalter DE · FR · IT · EN auf jeder Gästeseite inkl. Fehlerseiten, aktive Pille mit `aria-pressed="true"`; Wahl im Cookie gemerkt; `<html lang>` = `de-CH`/`fr-CH`/`it-CH`/`en`.
+- Fehlerseiten: echter Statuscode, ein Satz, eine Aktion „Zur Homepage“, Sprachumschalter, keine Stacktraces, Exception-Namen oder Pfade.
+
+**Entscheide (Peter, 2026-12-11):**
+- `/` zeigt bis Epic 3 eine schlichte Platzhalter-Startseite im Gästelayout („Jana & Claudio · 07.08.2027“, ein Satz „Hier entsteht unsere Hochzeitsseite“, Umschalter, Footer); Ziel von „Zur Homepage“.
+- Admin-Layout wird gebaut, aber nur über Test-Template/Test-Controller geprüft; `/admin` entsteht erst in 1.4 geschützt. Nie ein offener Admin-Bereich.
+- Spec-Umfang bleibt ganz (~2'600 Tokens akzeptiert).
+
+**Never:**
+- Kein Spring Security, kein Login, keine Rollen, kein Vorschau-Gate, keine Security-Header ausser Cache-Control der Assets (Stories 1.4/1.5); keine Entities oder Migrationen.
+- Keine echten Rechtstexte (Platzhalter, offen); kein Erhalten von Formulareingaben beim Sprachwechsel; keine Profilsprache.
+- Keine Prototyp-Template-Dateien (uiCookies-CSS, icomoon, `custom.js`) übernehmen, nur die Designsprache; `bootstrap/` und `platzhalter/` nicht anfassen.
+
+## I/O & Edge-Case Matrix
+
+| Scenario | Input / State | Expected Output / Behavior | Error Handling |
+|----------|--------------|---------------------------|----------------|
+| Browsersprache FR | kein Cookie, `Accept-Language: fr-CH,fr;q=0.9` | Seite französisch, `lang="fr-CH"` | N/A |
+| Unbekannte Sprache | kein Cookie, `Accept-Language: es` | DE, `lang="de-CH"` | N/A |
+| Umschalter | `?lang=it` | IT angezeigt, Cookie gesetzt; nächster Aufruf ohne Parameter bleibt IT | N/A |
+| Cookie vor Browser | Cookie `en`, `Accept-Language: fr` | EN | N/A |
+| Ungültiger Wert | `?lang=xx` oder manipuliertes Cookie | DE (bzw. bisherige Sprache), kein 500 | still ignorieren |
+| Unbekannter Pfad | `GET /gibtsnicht` | HTTP 404, Gästefehlerseite in aktiver Sprache | N/A |
+| Interner Fehler | Exception im Controller | HTTP 500, „Da ist etwas schiefgelaufen …“, keine Details | Log mit Stacktrace |
+| Kontextpfad | App unter `/produktion` | alle Links, Assets, Umschalter und Cookie-Pfad mit `/produktion` | N/A |
+
+</frozen-after-approval>
+
+## Code Map
+
+- `pom.xml` -- Thymeleaf, webmvc, Testcontainers vorhanden; keine neuen Abhängigkeiten nötig (Assets vendored, keine WebJars, kein Layout-Dialect).
+- `src/main/resources/application.yaml` -- hier `spring.messages.*`, `spring.web.resources.chain.strategy.content` und Cache-Control ergänzen. Kontextpfad `${APP_CONTEXT_PATH:/}`.
+- `src/main/java/ch/janaclaudio/hochzeit/common/` -- nur `Rolle`, `Anlass`, `package-info`; neue Klassen hierhin (ArchUnit: `common` → kein Fachbereich).
+- `src/test/java/ch/janaclaudio/hochzeit/HealthIT.java` -- Muster für RANDOM_PORT-IT mit `mariadb:10.11` und `HttpClient`.
+- `src/test/java/ch/janaclaudio/hochzeit/KonfigurationTest.java` -- Muster zum Lesen von `application.yaml`.
+- DESIGN.md (Frontmatter Z. 10–348) -- Tokens: guest-Farben Z. 36–59, Typo Z. 98–163, Radii/Spacing Z. 164–193; Komponenten guest-lang-switch Z. 329/501, guest-footer Z. 346/505, guest-error-page Z. 506, guest-login-card Z. 332/502, admin-sidebar Z. 196/458, admin-empty-state Z. 479; Schatten Z. 443.
+- `bootstrap/wedding1/css/wedding-modern.css` -- Referenz für Look (nur lesen, nicht kopieren).
+- `bootstrap/shared/img/hero-1.jpg` -- Hintergrundfoto für die Fehlerkarte (abgedunkelt), nach `static/img/` kopieren.
+- Bezugsquellen (einmalig per npm-Registry-Tarball): `bootstrap@5.3.9`, `@tabler/core@1.8.2`, `@fontsource/alice|zilla-slab|pinyon-script@5.3.1` (latin + latin-ext woff2, OFL).
+- Umgebung: Docker Desktop muss für `./mvnw verify` laufen; Git Bash.
+
+## Tasks & Acceptance
+
+**Execution:**
+- [x] `src/main/resources/static/vendor/` -- `bootstrap/` (css+bundle.js), `tabler/` (css+js), `fonts/` (woff2 + `OFL.txt`), je `LICENSE` -- selbst ausgeliefert.
+- [x] `src/main/resources/static/css/theme-guest.css`, `theme-admin.css` -- nur Tokens als Custom Properties inkl. `@font-face`; `guest.css`, `admin.css` -- Komponenten (Umschalter, Footer, Fehlerkarte, Sidebar, Empty State, Fokusring in Primärfarbe), nur `var(--…)`.
+- [x] `src/main/resources/templates/common/layout-gast.html`, `layout-admin.html` -- Fragment-Layouts mit Parametern (Titel, Inhalt); Gast: Header mit Umschalter, Footer (Namen · Datum, Datenschutz, Impressum); Admin: Tabler `navbar-vertical` 232 px, Top-Nav mit Hamburger unter `lg`, Inhalt max. 1200 px, Sidebar-Einträge laut Epic-Kontext (Links vorerst `#`/deaktiviert ausser Gästeansicht).
+- [x] `src/main/resources/templates/common/fragmente.html` -- Sprachumschalter (Links auf aktuelle URL mit `lang`), Empty State.
+- [x] `src/main/resources/templates/error/403.html`, `404.html`, `500.html` (+ `error.html` als Fallback = 500-Text) -- Gästefehlerkarte.
+- [x] `src/main/resources/templates/rechtliches/datenschutz.html`, `impressum.html` -- Platzhaltertext je Sprache.
+- [x] `common/SprachKonfiguration.java` -- `CookieLocaleResolver` (Cookie `sprache`, 1 Jahr, `SameSite=Lax`, HttpOnly, Default DE, unterstützt de/fr/it/en mit Accept-Language-Fallback), `LocaleChangeInterceptor` (`lang`, ungültige Werte ignoriert); Modellattribut für `lang`-Tag (de-CH…).
+- [x] `common/RechtlichesController.java` -- `GET /datenschutz`, `GET /impressum`; `GET /` Platzhalter-Startseite (Template `start.html`).
+- [x] `src/main/resources/messages*.properties` -- Basis `messages.properties` = DE; `_fr`, `_it`, `_en`; Admin-Texte in eigenem Bundle `admin.properties` (nur DE).
+- [x] `application.yaml` -- `spring.messages.basename: messages,admin`, `fallback-to-system-locale: false`; Resource-Chain Content-Strategie für `/**`; Asset-Cache 365 Tage.
+- [x] Tests: `common/TemplateRegelnTest` (alle `templates/**/*.html`: kein `#[0-9a-fA-F]{3,8}`-Farbwert, kein `style=`, kein `<script>` ohne `src`, kein `on*=`; CSS ausserhalb der Theme-Dateien ohne Hex), `common/BundleTest` (gleiche Schlüssel, keine leeren Werte in allen vier Bundles; keine Template-Message-Keys ohne Eintrag), `common/SeitenIT` (RANDOM_PORT, MariaDB, Kontextpfad `/produktion`: Matrix oben, Footer-Links, Asset-URL mit Hash und Cache-Header, keine externe URL in HTML), Test-Controller für 403/500 und Admin-Layout im Testpaket.
+
+**Acceptance Criteria:**
+- Given die laufende App, when man eine Gästeseite und die Admin-Testseite rendert, then nutzen sie die beiden Layouts, alle `link`/`script`/`@font-face`-URLs zeigen auf die eigene Origin.
+- Given ein Template mit `style="…"` oder `#c48a5a`, when `./mvnw verify` läuft, then schlägt `TemplateRegelnTest` fehl.
+- Given ein Schlüssel nur in `messages_fr.properties`, when `verify` läuft, then schlägt `BundleTest` fehl.
+- Given eine beliebige Gästeseite, when man in den Footer schaut, then führen „Datenschutz“ und „Impressum“ auf eigene Seiten (HTTP 200) in der aktiven Sprache.
+- Given `docker compose up --build`, when man `http://127.0.0.1:8086/gibtsnicht` und den Umschalter im Browser nutzt, then erscheint die gestaltete 404-Seite in der gewählten Sprache, ohne Konsolenfehler wegen CSP oder fehlender Assets.
+
+## Implementation Notes
+
+- **Unterbrochen 2026-12-11 (auf Wunsch Peter):** Umsetzungs-Subagent mitten in den Tests gestoppt. Stand ungeprüft und nicht committed: Vendor-Assets, Theme-/Komponenten-CSS, Layouts, Fragmente, Fehlerseiten, Start-/Rechtsseiten, `SprachKonfiguration`, `Sprache`, `SeitenModell`, `RechtlichesController`, Bundles, `application.yaml` vorhanden; begonnen: `SeitenIT`, Test-Template `admin-layout.html`. Fehlen: Test-Controller (403/500/Admin), `TemplateRegelnTest`, `BundleTest`, `./mvnw clean verify`. Fortsetzung: vorhandenen Stand prüfen und vervollständigen, nicht neu anfangen.
+
+## Spec Change Log
+
+## Review Triage Log
+
+| # | Quelle | Fund | Verdict | Route | Evidenz |
+|---|--------|------|---------|-------|---------|
+| 1 | verification-gap | Locale-Guards (`fallback-to-system-locale`, Zweig ohne Header) im IT nicht wirksam geprüft, weil Test-JVM de-CH | medium | patch | Gap vorverifiziert; failsafe ohne `argLine`/`user.language`, Prod-JVM (Alpine) nicht deutsch. |
+| 2 | edge-case | `Accept-Language` vorhanden aber leer/`*`/unparsebar → `getLocales()` liefert JVM-Default (Prod: EN) | medium | patch | `browserSprache` prüft nur `== null`; Tomcat gibt ohne parsebare Sprache `Locale.getDefault()` zurück. |
+| 3 | verification-gap, blind | `pfadOhneKontext` (Schutz gegen `//host`, `/\host`) ohne Test | medium | patch | Keine Referenz in `src/test`; Entfernen der Faltung bleibt grün. |
+| 4 | verification-gap, blind | `cookiePfad` nur mit `/produktion` geprüft | low | patch | Keine Referenz in `src/test`; Unit-Test trivial. |
+| 5 | blind | `aria-label` ersetzt sichtbares „FR“ durch „Français“ (WCAG 2.5.3) | low | patch | `fragmente.html` Sprachpille; Fix: `title` statt `aria-label`. |
+| 6 | blind | `server.error.include-*` nicht explizit `never` | low | patch | Nur Boot-Defaults; Design Notes verlangen `never`; Fix ist reine Konfiguration. |
+| 7 | blind | `/produktionX` würde Kontextpfad fälschlich kürzen | false | — | Tomcat ordnet `/produktionX` nicht dem Kontext `/produktion` zu; die App sieht solche URIs nie. |
+| 8 | blind | Vendor-/Binärdateien fehlen im Diff | false | — | Bewusst aus dem Review-Diff ausgeschlossen; Dateien samt LICENSE/OFL liegen auf Platte. |
+| 9 | blind | `role="button"` + `aria-pressed` auf Links | false | — | Frozen Intent verlangt `aria-pressed="true"` auf der aktiven Pille; Fix wäre Spec-Änderung. |
+| 10 | blind, edge-case | Umschalter verwirft Query-String | low | reject | Heute keine Gästeseite mit Query; Fix fügt Logik hinzu. Bei Epic 3 (Token-Links) beachten. |
+| 11 | blind | Kein `Vary`/`Cache-Control` auf HTML | low | reject | Dynamische Seiten ohne Validatoren, DSM-Proxy cached nicht; Spring Security (1.4) setzt `no-cache`. |
+| 12 | blind | Sprach-Cookie ohne `Secure` | low | reject | Spec fordert HttpOnly/SameSite; lokal läuft http; Cookie nicht sensitiv. |
+| 13 | blind | Fallback `error.html` zeigt 500-Text auch für 4xx | low | reject | Laut Task bewusst so; 405/400 für Gäste praktisch nicht erreichbar. |
+| 14 | blind | Admin-Sidebar: aktiver Eintrag `disabled` + `aria-current`, kein `<nav>` | low | reject | Admin-Layout bis 1.4 nur Testseite; Einträge werden in 1.4/Folgestories aktiv. |
+| 15 | blind | Datum viermal als Freitext | low | reject | Bewusst lokalisiert formatiert; feststehendes Datum, kein Drift zu erwarten. |
+| 16 | blind | Kein `noindex`/`robots.txt` | false | — | Epic 4 plant eine öffentliche Homepage; Vorschau-Gate kommt in 1.5. |
+| 17 | blind, edge-case | 365-Tage-Cache auch für ungehashte URLs | low | reject | Alle Templates/CSS referenzieren gehashte URLs; ungehashte nur bei Direktaufruf. |
+| 18 | blind | CSP-Header fehlt | false | — | Frozen Never: Security-Header erst in 1.5. |
+| 19 | edge-case | `X-Forwarded-Prefix` verdoppelt Pfad auf Fehlerseiten / Cookie-Pfad | low | reject | DSM/nginx setzen laut Architektur nur Proto/For; selbst gesendeter Header trifft nur die eigene Antwort. |
+| 20 | edge-case | `;jsessionid` im URI landet in Umschalter-Links | low | reject | 1.3 hat keine Sessions; erst mit 1.4 relevant, nur wenn Client es selbst sendet. |
+| 21 | edge-case | `aktuellerPfad` null bei Handlern ohne ControllerAdvice | false | — | Keine View-Controller vorhanden; Fehlerseiten laufen über `BasicErrorController` mit Advice. |
+| 22 | edge-case | `leerzustand` mit null-`ziel` | false | — | Einziger Aufrufer übergibt `'/'`. |
+
+## Design Notes
+
+- **Layout ohne Dialect:** `th:replace="~{common/layout-gast :: seite(~{::title}, ~{::main})}"` — kein zusätzliches Plugin, Fragmente reichen.
+- **Asset-Hashing:** `spring.web.resources.chain.strategy.content.enabled=true` + `paths=/**`; Thymeleaf schreibt `@{/css/guest.css}` über `ResourceUrlEncodingFilter` (Boot-Autokonfiguration) auf `guest-<md5>.css` um. `url(...)` in CSS (Fonts) wird über `CssLinkResourceTransformer` ebenfalls versioniert.
+- **Fehlerseiten:** Boot-`BasicErrorController` + `templates/error/<code>.html` reicht; `server.error.include-*` bleiben `never`. Die Fehlerseite sieht Locale und Umschalter, weil der Locale-Resolver auch im ERROR-Dispatch greift (im IT prüfen).
+- **Admin-Bundle:** Admin-Oberfläche ist vorerst nur DE (EXPERIENCE.md offen 5); ein eigenes Bundle hält den Vier-Sprachen-Test für Gästetexte scharf, ohne Admin-Texte zu verdoppeln.
+- **Fehlertexte (Vorschlag DE):** 404 „Diese Seite gibt es nicht. Vielleicht hat sich ein Tippfehler eingeschlichen.“; 403 „Diese Seite ist für euch nicht freigeschaltet.“; 500 „Da ist etwas schiefgelaufen. Versucht es bitte in ein paar Minuten nochmals.“
+
+## Verification
+
+**Commands:**
+- `./mvnw clean verify` -- expected: BUILD SUCCESS, neue Tests grün, Coverage ≥ 80 %.
+- `git grep -nE "https?://" -- src/main/resources/templates src/main/resources/static/css` -- expected: keine Treffer.
+
+**Manual checks (if no CLI):**
+- `docker compose up --build -d`, Browser `http://127.0.0.1:8086/`, `/gibtsnicht`, `/datenschutz`: Design wie Prototyp V1 (Schriften, Farben), Umschalter wechselt und bleibt nach Reload; DevTools-Netzwerk zeigt nur `127.0.0.1`.

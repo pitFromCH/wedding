@@ -1,0 +1,12 @@
+<!DOCTYPE html>
+<!--/* Fehlerseite 404 (BasicErrorController): ein Satz, eine Aktion, keine technischen Details. */-->
+<html th:replace="~{common/layout-gast :: seite(~{::title}, ~{::main})}">
+<head>
+    <title th:text="|#{fehler.404.titel} · #{marke.namen}|"></title>
+</head>
+<body>
+<main id="inhalt" class="gast-buehne">
+    <div th:replace="~{common/fragmente :: fehlerkarte(#{fehler.404.titel}, #{fehler.404.text})}"></div>
+</main>
+</body>
+</html>

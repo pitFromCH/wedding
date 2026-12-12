@@ -1,0 +1,150 @@
+/*
+ * Gaeste-Theme (Prototyp V1, DESIGN.md guest-*). Einzige Stelle fuer Farben, Schriften,
+ * Radien, Abstaende, Schatten und Bilder des Gaestebereichs. Komponenten in guest.css
+ * verwenden nur diese Variablen. Kontrast bei Aenderungen pruefen (AA, >= 4.5:1 fuer Text).
+ */
+
+/* ---------- Schriften (selbst gehostet, OFL, siehe vendor/fonts/OFL.txt) ---------- */
+@font-face {
+  font-family: "Alice";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("../vendor/fonts/alice-latin-400-normal.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Alice";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("../vendor/fonts/alice-latin-ext-400-normal.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "Zilla Slab";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("../vendor/fonts/zilla-slab-latin-400-normal.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Zilla Slab";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("../vendor/fonts/zilla-slab-latin-ext-400-normal.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "Zilla Slab";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("../vendor/fonts/zilla-slab-latin-700-normal.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Zilla Slab";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("../vendor/fonts/zilla-slab-latin-ext-700-normal.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "Pinyon Script";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("../vendor/fonts/pinyon-script-latin-400-normal.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Pinyon Script";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("../vendor/fonts/pinyon-script-latin-ext-400-normal.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+:root {
+  /* ---------- Farben ---------- */
+  --guest-bg: #ffffff;
+  --guest-paper: #fbf7f2;
+  --guest-card: #ffffff;
+  --guest-text: #5f5952;
+  --guest-heading: #2c2620;
+  --guest-muted: #7a726b;
+  --guest-line: #ece7e1;
+  --guest-accent: #c48a5a;
+  --guest-accent-deep: #a86f42;
+  --guest-primary: #8c5730;
+  --guest-on-primary: #ffffff;
+  --guest-band-start: #cf9469;
+  --guest-band-end: #bd7748;
+  --guest-band-dark-start: #a97046;
+  --guest-band-dark-end: #8c5730;
+  --guest-on-band: #ffffff;
+  --guest-eyebrow-on-band: #fbe6cf;
+  --guest-footer: #241d18;
+  --guest-footer-link: #e2bd97;
+  --guest-footer-text: #e9e2da;
+  --guest-ok: #5d7556;
+  --guest-no: #9a4040;
+  --guest-pending: #9a938c;
+  --guest-scrim: #1a1512;
+  --guest-lightbox-bg: #140c0a;
+
+  /* ---------- Schriften ---------- */
+  --guest-font-body: Alice, Georgia, serif;
+  --guest-font-heading: "Zilla Slab", Georgia, serif;
+  --guest-font-script: "Pinyon Script", cursive;
+
+  --guest-body-size: 18px;
+  --guest-body-line: 1.75;
+  --guest-hero-size: 110px;
+  --guest-hero-size-mobile: 54px;
+  --guest-h2-size: 2.827em;
+  --guest-h2-size-mobile: 2rem;
+  --guest-h3-size: 1.414em;
+  --guest-script-size: clamp(1.8rem, 4vw, 2.6rem);
+  --guest-meta-size: 0.78rem;
+  --guest-meta-spacing: 0.12em;
+  --guest-label-size: 0.78rem;
+  --guest-label-spacing: 0.14em;
+  --guest-button-size: 0.875rem;
+  --guest-button-spacing: 0.1em;
+  --guest-nav-size: 0.8rem;
+  --guest-nav-spacing: 0.04em;
+
+  /* ---------- Formen und Abstaende ---------- */
+  --guest-radius-sm: 10px;
+  --guest-radius-md: 14px;
+  --guest-radius-lg: 18px;
+  --guest-radius-full: 9999px;
+  --guest-space-1: 4px;
+  --guest-space-2: 8px;
+  --guest-space-3: 12px;
+  --guest-space-4: 16px;
+  --guest-space-5: 24px;
+  --guest-space-6: 32px;
+  --guest-space-7: 48px;
+  --guest-space-8: 64px;
+  --guest-gutter-mobile: 16px;
+  --guest-section-y: 96px;
+  --guest-section-y-mobile: 56px;
+  --guest-card-inset: 9px;
+  --guest-tap-min: 44px;
+  --guest-focus-width: 3px;
+
+  /* ---------- Tiefe, Bild ---------- */
+  --guest-shadow: 0 2px 10px rgba(60, 40, 25, 0.06), 0 8px 30px rgba(60, 40, 25, 0.07);
+  --guest-shadow-hover: 0 18px 44px rgba(60, 40, 25, 0.18);
+  --guest-shadow-button: 0 6px 18px rgba(140, 87, 48, 0.28);
+  --guest-stage-scrim: linear-gradient(to bottom, rgba(26, 21, 18, 0.55), rgba(26, 21, 18, 0.7));
+  --guest-stage-image: url("../img/hero-1.jpg");
+  --guest-photo-filter: sepia(0.1) saturate(0.92);
+}

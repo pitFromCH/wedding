@@ -1,0 +1,52 @@
+/*
+ * Admin-Theme (Tabler-Basis, DESIGN.md admin-*). Eingefroren: Designrunden der Braut
+ * betreffen den Admin nicht. Komponenten in admin.css verwenden nur diese Variablen.
+ */
+:root {
+  /* ---------- Farben ---------- */
+  --admin-bg: #f6f8fb;
+  --admin-surface: #ffffff;
+  --admin-line: #e6e8ee;
+  --admin-text: #1d273b;
+  --admin-text-secondary: #4b5565;
+  --admin-muted: #667085;
+  --admin-accent: #c48a5a;
+  --admin-accent-soft: #f6ece3;
+  --admin-primary: #8c5730;
+  --admin-primary-rgb: 140, 87, 48;
+  --admin-primary-hover: #74471f;
+  --admin-on-primary: #ffffff;
+  --admin-ok: #1e7a44;
+  --admin-ok-soft: #e5f5ec;
+  --admin-ok-bar: #2f9e5b;
+  --admin-danger: #c0392b;
+  --admin-danger-soft: #fbe9e7;
+  --admin-wait: #8a5a12;
+  --admin-wait-soft: #fdf3e1;
+  --admin-info: #2b5cb8;
+  --admin-info-soft: #e8effc;
+  --admin-neutral-soft: #eef0f4;
+  --admin-row-selected: #fbf6f1;
+  --admin-row-error: #fdf4f3;
+
+  /* ---------- Schrift (Systemschrift, kein Download) ---------- */
+  --admin-font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --admin-body-size: 14px;
+  --admin-body-line: 1.45;
+  --admin-page-title-size: 20px;
+  --admin-section-title-size: 15px;
+  --admin-small-size: 12px;
+
+  /* ---------- Formen und Abstaende ---------- */
+  --admin-radius-sm: 4px;
+  --admin-radius-md: 6px;
+  --admin-radius-lg: 8px;
+  --admin-radius-xl: 10px;
+  --admin-radius-full: 9999px;
+  --admin-sidebar-width: 232px;
+  --admin-page-pad-x: 28px;
+  --admin-page-pad-y: 22px;
+  --admin-content-max: 1200px;
+  --admin-brand-size: 26px;
+  --admin-focus-width: 3px;
+}

@@ -22,11 +22,36 @@ spring:
   flyway:
     locations: classpath:db/migration
     validate-migration-naming: true
+  # Gaestetexte in messages(_fr|_it|_en).properties, Admin-Texte (nur DE) in admin.properties.
+  # Unbekannte Sprache faellt auf die Basis (DE) zurueck, nie auf die Systemsprache des Servers.
+  messages:
+    basename: messages,admin
+    encoding: UTF-8
+    fallback-to-system-locale: false
+  # Statische Assets mit Content-Hash im URL (guest-<md5>.css, auch url(...) in CSS)
+  # und langem Cache; Thymeleaf schreibt @{...} ueber den ResourceUrlEncodingFilter um.
+  web:
+    resources:
+      chain:
+        strategy:
+          content:
+            enabled: true
+            paths: /**
+      cache:
+        cachecontrol:
+          max-age: 365d
+          cache-public: true
 
 server:
   servlet:
     context-path: ${APP_CONTEXT_PATH:/}
   forward-headers-strategy: framework
+  # Fehlerseiten ohne technische Details, explizit statt nur ueber Boot-Defaults.
+  error:
+    include-stacktrace: never
+    include-message: never
+    include-exception: false
+    include-binding-errors: never
 
 # Health nur auf dem internen Management-Port (nie publiziert), ohne Details.
 # Eigener Port = kein Kontextpfad, der Docker-Healthcheck bleibt unveraendert.

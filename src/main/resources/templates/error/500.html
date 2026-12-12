@@ -1,0 +1,12 @@
+<!DOCTYPE html>
+<!--/* Fehlerseite 500 (BasicErrorController): ein Satz, eine Aktion, keine technischen Details. */-->
+<html th:replace="~{common/layout-gast :: seite(~{::title}, ~{::main})}">
+<head>
+    <title th:text="|#{fehler.500.titel} · #{marke.namen}|"></title>
+</head>
+<body>
+<main id="inhalt" class="gast-buehne">
+    <div th:replace="~{common/fragmente :: fehlerkarte(#{fehler.500.titel}, #{fehler.500.text})}"></div>
+</main>
+</body>
+</html>
