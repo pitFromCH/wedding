@@ -13,12 +13,15 @@
 - source_spec: `D:\Projects\wedding\_bmad-output\implementation-artifacts\spec-wedding-prototypes.md`
   summary: Automatischen Testlauf (z. B. headless Browser liest `test.html`-Ergebnis) mit Exit-Code einrichten.
   evidence: `test.html` zeigt Ergebnisse nur im Browser; ohne manuelles Öffnen fallen Regressionen nicht auf.
-- source_spec: `_bmad-output/implementation-artifacts/spec-1-1-projektgeruest-build-testkette.md`
-  summary: Docker-Secrets tatsächlich einlesen (`spring.config.import: optional:configtree:/run/secrets/` im Profil `nas`) und mit dem Compose-Setup abstimmen.
-  evidence: `.env.example` und `application-nas.yaml` nennen Docker-Secrets, aber nichts liest `/run/secrets`; Mounts entstehen erst mit Story 1.2.
-- source_spec: `_bmad-output/implementation-artifacts/spec-1-1-projektgeruest-build-testkette.md`
-  summary: Test, dass das Profil `nas` ohne `APP_CONTEXT_PATH` unter `/produktion` läuft (Profil-Defaults absichern).
-  evidence: Kein Test mit `@ActiveProfiles("nas")`; fällt der Default weg, bleibt `verify` grün und die App läuft auf der NAS unter `/`. Passt zu Story 1.5 (Kontextpfad).
 - source_spec: `_bmad-output/implementation-artifacts/spec-1-3-layouts-sprachen-fehlerseiten.md`
   summary: Countdown-Skript `static/js/countdown.js` mit einem JS- oder Browser-Test absichern (Ticken, Nullauffüllung, Wechsel Heute/Danach, reduced motion).
   evidence: Review 2026-12-12 — kein JS-Testsetup im Projekt; vertauschte Texte oder falsche Stundenberechnung blieben grün. Spätestens mit Story 4.1 lösen.
+- source_spec: `_bmad-output/implementation-artifacts/spec-1-5-vorschau-gate-kontextpfad-security-header.md`
+  summary: Story 1.6 (neu) — Let's-Encrypt-Zertifikat per ACME in der App holen und erneuern, in die PEM-Dateien unter /data/tls/ schreiben (Challenge-Weg offen: Port 80, Port 443 oder DNS-01; Alternative DSM-Zertifikat kopieren).
+  evidence: Peter will TLS direkt in Spring Boot ohne DSM-Proxy und ohne nginx (2026-12-13); ACME ist ein eigenes Stück und wurde aus 1.5 ausgelagert, 1.5 liest nur PEM-Dateien.
+- source_spec: `_bmad-output/implementation-artifacts/spec-1-5-vorschau-gate-kontextpfad-security-header.md`
+  summary: Auf der NAS prüfen, ob `getRemoteAddr()` im App-Container die echte Client-IP zeigt (Docker-NAT/userland-proxy); sonst teilen sich alle Gäste einen Sperrzähler des Vorschau-Gates.
+  evidence: Review 2026-12-13 (maybe-false, wäre medium): lokal nicht prüfbar; mit NAT sperren 5 Fehlversuche eines Angreifers alle. Prüfen per einmaligem Debug-Log oder Test auf der NAS; Abhilfe Host-Netz oder userland-proxy aus.
+- source_spec: `_bmad-output/implementation-artifacts/spec-1-5-vorschau-gate-kontextpfad-security-header.md`
+  summary: TLS-Neuladen testen (PEM-Paar im Ordner tauschen, neues Zertifikat im Handshake) und vor Ablauf des Zertifikats warnen (Log/Health unter z. B. 14 Tagen) — passt zu Story 1.6 (ACME).
+  evidence: Review 2026-12-13: `reload-on-update` nur als Property geprüft; bis 1.6 wird alle 90 Tage von Hand ersetzt, ein vergessener Wechsel fällt erst den Gästen auf.

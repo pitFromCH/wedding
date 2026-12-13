@@ -1,10 +1,21 @@
-# Profil "nas": Betrieb auf der Synology-NAS hinter dem DSM-Reverse-Proxy.
-# Alle Verbindungsdaten und Secrets kommen aus Env bzw. Docker-Secrets.
+# Profil "nas": Betrieb auf der Synology-NAS, App direkt per HTTPS auf eigenem Port (8086),
+# ohne Reverse-Proxy davor. Alle Verbindungsdaten und Secrets kommen aus Env bzw. Docker-Secrets.
 server:
   servlet:
     context-path: ${APP_CONTEXT_PATH:/produktion}
-    # Hinter dem DSM-Proxy (TLS) baut Tomcat das Session-Cookie aus seiner eigenen HTTP-Anfrage:
-    # Secure darum fest setzen. Nur hier, lokal (HTTP) muss das Login weiter funktionieren.
+    # Secure fest setzen: Auf der NAS laeuft die App per HTTPS. Nur hier, lokal (HTTP) muss das
+    # Login weiter funktionieren.
     session:
       cookie:
         secure: true
+  # Kein Proxy davor: X-Forwarded-* von Clients nie vertrauen.
+  forward-headers-strategy: none
+
+# Vorschau-Gate bis zum Go-live an (VORSCHAU_AKTIV=false schaltet es ab).
+vorschau:
+  aktiv: ${VORSCHAU_AKTIV:true}
+
+# HTTPS aus /data/tls/fullchain.pem und privkey.pem (APP_TLS_AKTIV=false schaltet es ab).
+app:
+  tls:
+    aktiv: ${APP_TLS_AKTIV:true}

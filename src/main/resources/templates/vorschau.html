@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<!--/* Vorschau-Login (guest-login-card): eigenstaendig ohne layout-gast, nur DE, ohne Sprachumschalter
+     und Footer-Links. Ein Passwortfeld; CSRF-Token fuegt th:action ein. Meldungen neutral. */-->
+<html lang="de-CH">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex, nofollow">
+    <title th:text="|#{vorschau.titel} · #{marke.namen}|"></title>
+    <link rel="icon" type="image/svg+xml" th:href="@{/img/favicon.svg}">
+    <link rel="stylesheet" th:href="@{/vendor/bootstrap/bootstrap.min.css}">
+    <link rel="stylesheet" th:href="@{/css/theme-guest.css}">
+    <link rel="stylesheet" th:href="@{/css/guest.css}">
+</head>
+<body class="gast">
+<main id="inhalt" class="gast-buehne gast-vorschau">
+    <div class="gast-karte gast-login">
+        <p class="gast-karte__namen" th:text="#{marke.namen}"></p>
+        <div th:replace="~{common/fragmente :: ornament}"></div>
+        <h1 class="gast-karte__titel" th:text="#{vorschau.titel}"></h1>
+        <p class="gast-login__hinweis" th:text="#{vorschau.hinweis}"></p>
+
+        <form class="gast-formular" method="post" th:action="@{/vorschau}">
+            <input type="hidden" name="ziel" th:value="${ziel}">
+            <div class="gast-formular__feld">
+                <label class="gast-formular__label" for="passwort" th:text="#{vorschau.passwort}"></label>
+                <input class="gast-formular__eingabe" type="password" id="passwort" name="passwort" required
+                       autocomplete="current-password" autofocus
+                       th:attr="aria-invalid=${fehler or gesperrt} ? 'true', aria-describedby=${fehler or gesperrt} ? 'vorschau-fehler'">
+                <p th:if="${fehler}" id="vorschau-fehler" class="gast-formular__fehler" role="alert"
+                   th:text="#{vorschau.fehler}"></p>
+                <p th:if="${gesperrt}" id="vorschau-fehler" class="gast-formular__fehler" role="alert"
+                   th:text="#{vorschau.gesperrt}"></p>
+            </div>
+            <button class="gast-knopf gast-formular__knopf" type="submit" th:text="#{vorschau.absenden}"></button>
+        </form>
+    </div>
+</main>
+</body>
+</html>

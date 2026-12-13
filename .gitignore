@@ -12,3 +12,7 @@ release/
 .env
 .env.*
 !.env.example
+
+# NAS-Betrieb: Secrets und Zertifikate nie ins Repo (nur unter src/test/resources ein Test-Zertifikat)
+deploy/nas/secrets/
+deploy/nas/tls/

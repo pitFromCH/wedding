@@ -32,6 +32,10 @@ class TemplateRegelnTest {
     private static final Pattern SCHRIFT = Pattern.compile("(?i)font-family|\\b(Cormorant Garamond|Great Vibes|Jost)\\b");
     private static final Pattern SCRIPT_OHNE_SRC = Pattern.compile("(?i)<script(?![^>]*[\\s:]src\\s*=)[^>]*>");
     private static final Pattern INLINE_HANDLER = Pattern.compile("(?i)[\\s:]on[a-z]+\\s*=");
+    /** Fester absoluter Pfad statt {@code @{...}} (kennt den Kontextpfad nicht). */
+    private static final Pattern ABSOLUTER_PFAD = Pattern.compile("(?i)(?<![\\w:-])(href|src|action)\\s*=\\s*[\"']/");
+    private static final Pattern HOST = Pattern.compile("(?i)https?://");
+    static final Path JAVA_ORDNER = Path.of("src/main/java");
 
     /** Regelverstoesse eines Templates, leer wenn alles stimmt. */
     static List<String> pruefeTemplate(String html) {
@@ -42,6 +46,8 @@ class TemplateRegelnTest {
         melde(verstoesse, SCHRIFT, html, "Schriftname");
         melde(verstoesse, SCRIPT_OHNE_SRC, html, "Inline-Script");
         melde(verstoesse, INLINE_HANDLER, html, "Inline-Handler");
+        melde(verstoesse, ABSOLUTER_PFAD, html, "absoluter Pfad");
+        melde(verstoesse, HOST, html, "Host");
         return verstoesse;
     }
 
@@ -73,6 +79,16 @@ class TemplateRegelnTest {
         assertThat(css).extracting(d -> d.getFileName().toString()).contains("guest.css", "admin.css");
         for (Path datei : css) {
             assertThat(pruefeKomponentenCss(lies(datei))).as(datei.toString()).isEmpty();
+        }
+    }
+
+    /** Kein Host und kein Schema im Produktivcode: Adressen entstehen kontextrelativ zur Laufzeit. */
+    @Test
+    void javaQuellenOhneHost() {
+        List<Path> quellen = dateien(JAVA_ORDNER, ".java").toList();
+        assertThat(quellen).hasSizeGreaterThanOrEqualTo(20);
+        for (Path quelle : quellen) {
+            assertThat(HOST.matcher(lies(quelle)).find()).as(quelle.toString()).isFalse();
         }
     }
 
@@ -113,6 +129,17 @@ class TemplateRegelnTest {
             assertThat(pruefeTemplate("<script th:src=\"@{/a.js}\" defer></script>")).isEmpty();
             assertThat(pruefeTemplate("<a onclick=\"x()\">x</a>")).hasSize(1);
             assertThat(pruefeTemplate("<a th:onclick=\"x()\">x</a>")).hasSize(1);
+        }
+
+        @Test
+        void absoluterPfadUndHost() {
+            assertThat(pruefeTemplate("<a href=\"/admin\">x</a>")).containsExactly("absoluter Pfad: href=\"/");
+            assertThat(pruefeTemplate("<form action='/login'></form>")).hasSize(1);
+            assertThat(pruefeTemplate("<img src=\"/img/a.jpg\">")).hasSize(1);
+            assertThat(pruefeTemplate("<a href=\"https://example.ch\">x</a>")).containsExactly("Host: https://");
+            assertThat(pruefeTemplate("<p>http://example.ch</p>")).hasSize(1);
+            assertThat(pruefeTemplate("<a th:href=\"@{/admin}\" href=\"#inhalt\">x</a>")).isEmpty();
+            assertThat(pruefeTemplate("<form th:action=\"@{/login}\"></form>")).isEmpty();
         }
     }
 

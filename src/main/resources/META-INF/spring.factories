@@ -1,0 +1,2 @@
+org.springframework.boot.EnvironmentPostProcessor=\
+  ch.janaclaudio.hochzeit.common.TlsKonfiguration

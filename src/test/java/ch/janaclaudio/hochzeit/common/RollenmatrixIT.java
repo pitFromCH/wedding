@@ -1,8 +1,10 @@
 package ch.janaclaudio.hochzeit.common;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.request;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -21,10 +23,12 @@ import org.springframework.boot.testcontainers.service.connection.ServiceConnect
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.access.hierarchicalroles.RoleHierarchy;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.AuthorityUtils;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping;
@@ -55,7 +59,9 @@ class RollenmatrixIT {
         /** Fuer alle 200. */
         OEFFENTLICH,
         /** Anonym zum Login, Gast ohne Rolle 403, ADMINISTRATOR 200. */
-        ADMINISTRATOR
+        ADMINISTRATOR,
+        /** Nur bei aktivem Vorschau-Gate vorhanden; hier (Gate aus) fuer alle 404. */
+        NUR_MIT_GATE
     }
 
     /** Alle Routen der App als {@code METHODE pfad}. */
@@ -66,6 +72,8 @@ class RollenmatrixIT {
         ROUTEN.put("GET /datenschutz", Zugriff.OEFFENTLICH);
         ROUTEN.put("GET /impressum", Zugriff.OEFFENTLICH);
         ROUTEN.put("GET /login", Zugriff.OEFFENTLICH);
+        ROUTEN.put("GET /vorschau", Zugriff.NUR_MIT_GATE);
+        ROUTEN.put("POST /vorschau", Zugriff.NUR_MIT_GATE);
         ROUTEN.put("GET /admin", Zugriff.ADMINISTRATOR);
         ROUTEN.put("GET /admin/gaeste", Zugriff.ADMINISTRATOR);
         ROUTEN.put("GET /admin/rueckmeldungen", Zugriff.ADMINISTRATOR);
@@ -95,11 +103,11 @@ class RollenmatrixIT {
     @Test
     void matrixAnonym() throws Exception {
         for (Map.Entry<String, Zugriff> route : ROUTEN.entrySet()) {
-            var ergebnis = mvc.perform(get(pfad(route.getKey())));
-            if (route.getValue() == Zugriff.OEFFENTLICH) {
-                ergebnis.andExpect(status().isOk());
-            } else {
-                ergebnis.andExpect(status().isFound()).andExpect(redirectedUrl("/login"));
+            var ergebnis = mvc.perform(anfrage(route.getKey()));
+            switch (route.getValue()) {
+                case OEFFENTLICH -> ergebnis.andExpect(status().isOk());
+                case ADMINISTRATOR -> ergebnis.andExpect(status().isFound()).andExpect(redirectedUrl("/login"));
+                case NUR_MIT_GATE -> ergebnis.andExpect(status().isNotFound());
             }
         }
     }
@@ -107,15 +115,20 @@ class RollenmatrixIT {
     @Test
     void matrixGastOhneRolle() throws Exception {
         for (Map.Entry<String, Zugriff> route : ROUTEN.entrySet()) {
-            var ergebnis = mvc.perform(get(pfad(route.getKey())).with(gastOhneRolle()));
-            ergebnis.andExpect(route.getValue() == Zugriff.OEFFENTLICH ? status().isOk() : status().isForbidden());
+            var ergebnis = mvc.perform(anfrage(route.getKey()).with(gastOhneRolle()));
+            switch (route.getValue()) {
+                case OEFFENTLICH -> ergebnis.andExpect(status().isOk());
+                case ADMINISTRATOR -> ergebnis.andExpect(status().isForbidden());
+                case NUR_MIT_GATE -> ergebnis.andExpect(status().isNotFound());
+            }
         }
     }
 
     @Test
     void matrixAdministrator() throws Exception {
-        for (String route : ROUTEN.keySet()) {
-            mvc.perform(get(pfad(route)).with(administrator())).andExpect(status().isOk());
+        for (Map.Entry<String, Zugriff> route : ROUTEN.entrySet()) {
+            mvc.perform(anfrage(route.getKey()).with(administrator()))
+                    .andExpect(route.getValue() == Zugriff.NUR_MIT_GATE ? status().isNotFound() : status().isOk());
         }
     }
 
@@ -137,6 +150,13 @@ class RollenmatrixIT {
     void unbekannterPfadBleibt404() throws Exception {
         mvc.perform(get("/gibtsnicht")).andExpect(status().isNotFound());
         mvc.perform(get("/logout")).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void ohneGateKeinVorschauFilter() throws Exception {
+        // Gate aus (Vorgabe ausserhalb des Profils nas): Seiten ohne Vorschau-Cookie erreichbar.
+        mvc.perform(get("/datenschutz")).andExpect(status().isOk());
+        mvc.perform(get("/vorschau").param("ziel", "/admin")).andExpect(status().isNotFound());
     }
 
     @Test
@@ -176,6 +196,13 @@ class RollenmatrixIT {
 
     private static String pfad(String route) {
         return route.substring(route.indexOf(' ') + 1);
+    }
+
+    /** Anfrage zur Route {@code METHODE pfad}; schreibende Methoden mit CSRF-Token. */
+    private static MockHttpServletRequestBuilder anfrage(String route) {
+        HttpMethod methode = HttpMethod.valueOf(route.substring(0, route.indexOf(' ')));
+        MockHttpServletRequestBuilder anfrage = request(methode, pfad(route));
+        return HttpMethod.GET.equals(methode) ? anfrage : anfrage.with(csrf());
     }
 
     private static RequestPostProcessor gastOhneRolle() {

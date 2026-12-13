@@ -1,0 +1,105 @@
+# Betrieb auf der Synology-NAS (Anleitung: docs/betrieb.md).
+# App direkt per HTTPS auf Port 8086 (https://<host>:8086/produktion), Vorschau-Gate an,
+# MariaDB 10.11 nur im Compose-Netz. Der Platzhalter auf Port 8085 laeuft unabhaengig davon weiter.
+#
+# Vorher in diesem Ordner anlegen (nie ins Repo, siehe .gitignore):
+#   .env                         WEDDING_VERSION=<Version aus build-release>, DB_USERNAME=<Name>
+#   secrets/db_password          DB-Passwort
+#   secrets/vorschau_passwort    gemeinsames Vorschau-Passwort
+#   secrets/vorschau_hmac_schluessel  mindestens 32 Zeichen (openssl rand -base64 48)
+#   secrets/admin_email          erstes Admin-Konto
+#   secrets/admin_passwort
+#   tls/fullchain.pem, tls/privkey.pem   Zertifikat (lesbar fuer UID 10001)
+# Pruefen: docker compose config   Start: docker compose up -d
+name: wedding
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  app:
+    # Geladen per "docker load -i wedding-<version>-amd64.tar"; nie latest.
+    image: wedding:${WEDDING_VERSION:?WEDDING_VERSION fehlt - in .env die Release-Version setzen}
+    environment:
+      SPRING_PROFILES_ACTIVE: nas
+      DB_URL: jdbc:mariadb://db:3306/hochzeit
+      DB_USERNAME: ${DB_USERNAME:?DB_USERNAME fehlt - in .env setzen}
+      # Profil nas: Kontextpfad /produktion, Vorschau-Gate an, TLS an (Vorgaben, hier nur zum
+      # Umschalten, z. B. Go-live: APP_CONTEXT_PATH=/ und VORSCHAU_AKTIV=false).
+      APP_CONTEXT_PATH: ${APP_CONTEXT_PATH:-/produktion}
+      VORSCHAU_AKTIV: ${VORSCHAU_AKTIV:-true}
+      APP_TLS_AKTIV: ${APP_TLS_AKTIV:-true}
+      APP_TLS_ORDNER: /data/tls
+    # Secrets als Dateien unter /run/secrets/<NAME>, die App liest sie per configtree.
+    secrets:
+      - source: db_password
+        target: DB_PASSWORD
+      - source: vorschau_passwort
+        target: VORSCHAU_PASSWORT
+      - source: vorschau_hmac_schluessel
+        target: VORSCHAU_HMAC_SCHLUESSEL
+      - source: admin_email
+        target: ADMIN_EMAIL
+      - source: admin_passwort
+        target: ADMIN_PASSWORT
+    # Einziger publizierter Port: HTTPS fuer alle (Router-Freigabe 8086).
+    ports:
+      - "8086:8080"
+    read_only: true
+    tmpfs:
+      - /tmp
+    volumes:
+      - app-data:/data
+      # Zertifikat nur lesbar; die App laedt geaenderte Dateien selbst neu.
+      - ./tls:/data/tls:ro
+    mem_limit: 768m
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    depends_on:
+      db:
+        condition: service_healthy
+    logging: *logging
+    restart: unless-stopped
+
+  db:
+    image: mariadb:10.11
+    environment:
+      MARIADB_DATABASE: hochzeit
+      MARIADB_USER: ${DB_USERNAME:?DB_USERNAME fehlt - in .env setzen}
+      MARIADB_PASSWORD_FILE: /run/secrets/DB_PASSWORD
+      MARIADB_RANDOM_ROOT_PASSWORD: "1"
+    secrets:
+      - source: db_password
+        target: DB_PASSWORD
+    # Kein "ports:": MariaDB ist nur im Compose-Netz erreichbar.
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 10s
+      timeout: 5s
+      start_period: 30s
+      retries: 5
+    volumes:
+      - db-data:/var/lib/mysql
+    logging: *logging
+    restart: unless-stopped
+
+secrets:
+  db_password:
+    file: ./secrets/db_password
+  vorschau_passwort:
+    file: ./secrets/vorschau_passwort
+  vorschau_hmac_schluessel:
+    file: ./secrets/vorschau_hmac_schluessel
+  admin_email:
+    file: ./secrets/admin_email
+  admin_passwort:
+    file: ./secrets/admin_passwort
+
+volumes:
+  app-data:
+  db-data:

@@ -6,6 +6,8 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.i18n.LocaleContext;
+import org.springframework.context.i18n.SimpleLocaleContext;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpHeaders;
@@ -63,7 +65,8 @@ public class SprachKonfiguration implements WebMvcConfigurer {
         LocaleChangeInterceptor wechsel = new SprachWechsel();
         wechsel.setParamName(PARAMETER);
         wechsel.setIgnoreInvalidLocale(true);
-        registry.addInterceptor(wechsel);
+        // Die Vorschau-Seite ist nur DE: ?lang= setzt dort kein Cookie.
+        registry.addInterceptor(wechsel).excludePathPatterns(VorschauFilter.PFAD);
     }
 
     /** Erste unterstuetzte Sprache aus {@code Accept-Language}, sonst DE. */
@@ -110,11 +113,30 @@ public class SprachKonfiguration implements WebMvcConfigurer {
         }
     }
 
-    /** Cookie mit unbekannter oder manipulierter Sprache gilt als nicht gesetzt. */
+    /**
+     * Cookie mit unbekannter oder manipulierter Sprache gilt als nicht gesetzt. Die Vorschau-Seite
+     * ist immer DE, unabhaengig von Cookie und Browser.
+     */
     static class SprachCookieResolver extends CookieLocaleResolver {
 
         SprachCookieResolver() {
             super(COOKIE);
+        }
+
+        @Override
+        public Locale resolveLocale(HttpServletRequest request) {
+            return nurDeutsch(request) ? Sprache.STANDARD.locale() : super.resolveLocale(request);
+        }
+
+        @Override
+        public LocaleContext resolveLocaleContext(HttpServletRequest request) {
+            return nurDeutsch(request)
+                    ? new SimpleLocaleContext(Sprache.STANDARD.locale())
+                    : super.resolveLocaleContext(request);
+        }
+
+        private static boolean nurDeutsch(HttpServletRequest request) {
+            return VorschauFilter.PFAD.equals(VorschauFilter.pfadInApp(request));
         }
 
         @Override

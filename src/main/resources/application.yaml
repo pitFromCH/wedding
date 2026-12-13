@@ -57,6 +57,22 @@ zugang:
     email: ${ADMIN_EMAIL:}
     passwort: ${ADMIN_PASSWORT:}
 
+# Vorschau-Gate vor der ganzen App (Passwort-Seite /vorschau, signiertes Cookie 30 Tage).
+# Hier aus, im Profil "nas" an. Aktiv mit leerem Passwort oder Schluessel < 32 Bytes: Start bricht ab.
+# Passwort und Schluessel nur aus Env oder Docker-Secret (/run/secrets/VORSCHAU_PASSWORT, ...).
+vorschau:
+  aktiv: ${VORSCHAU_AKTIV:false}
+  passwort: ${VORSCHAU_PASSWORT:}
+  hmac-schluessel: ${VORSCHAU_HMAC_SCHLUESSEL:}
+
+# HTTPS direkt in der App aus PEM-Dateien (fullchain.pem, privkey.pem), Neuladen bei Aenderung.
+# Hier aus (lokal reines HTTP), im Profil "nas" an. Das SSL-Bundle setzt TlsKonfiguration nur bei
+# aktivem TLS; an ohne lesbare Dateien bricht der Start ab.
+app:
+  tls:
+    aktiv: ${APP_TLS_AKTIV:false}
+    ordner: ${APP_TLS_ORDNER:/data/tls}
+
 server:
   servlet:
     context-path: ${APP_CONTEXT_PATH:/}
@@ -66,6 +82,7 @@ server:
       cookie:
         http-only: true
         same-site: lax
+  # Lokal/Tests: X-Forwarded-* auswerten (nur https-URLs hinter einem Proxy). Profil "nas": none.
   forward-headers-strategy: framework
   # Fehlerseiten ohne technische Details, explizit statt nur ueber Boot-Defaults.
   error:
@@ -80,6 +97,10 @@ management:
   server:
     port: 8081
     address: 127.0.0.1
+    # Immer HTTP, auch wenn der App-Port TLS spricht (sonst erbt er server.ssl und der
+    # Docker-Healthcheck per http:// scheitert).
+    ssl:
+      enabled: false
   endpoints:
     web:
       exposure:

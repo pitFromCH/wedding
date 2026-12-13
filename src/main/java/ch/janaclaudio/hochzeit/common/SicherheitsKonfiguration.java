@@ -24,11 +24,14 @@ import org.springframework.security.web.access.AccessDeniedHandlerImpl;
 import org.springframework.security.web.authentication.SavedRequestAwareAuthenticationSuccessHandler;
 import org.springframework.security.web.csrf.MissingCsrfTokenException;
 import org.springframework.security.web.firewall.HttpStatusRequestRejectedHandler;
+import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter.ReferrerPolicy;
 import org.springframework.security.web.firewall.RequestRejectedHandler;
 
 /**
  * Spring Security: Form-Login unter {@code /login} (Felder {@code email}, {@code passwort}),
- * Logout nur per POST mit CSRF, URL-Regeln und {@link RoleHierarchy} aus {@link Rolle}.
+ * Logout nur per POST mit CSRF, URL-Regeln, Security-Header (CSP, Referrer-Policy, kein HSTS)
+ * und {@link RoleHierarchy} aus {@link Rolle}. Das Vorschau-Gate laeuft als eigener Filter davor
+ * ({@link VorschauKonfiguration}); {@code /vorschau} ist hier offen, POST braucht CSRF.
  *
  * <p>Kennt nur die Beans {@code UserDetailsService} (aus zugang) und {@link PasswordEncoder};
  * {@code common} importiert keinen Fachbereich. Nicht aufgefuehrte Pfade sind offen, damit
@@ -52,7 +55,7 @@ public class SicherheitsKonfiguration {
                         .dispatcherTypeMatchers(DispatcherType.ERROR, DispatcherType.FORWARD).permitAll()
                         .requestMatchers("/admin/**").hasRole(Rolle.ADMINISTRATOR.name())
                         .requestMatchers("/gast/**", "/api/**").authenticated()
-                        .requestMatchers("/", LOGIN, "/datenschutz", "/impressum", "/error",
+                        .requestMatchers("/", LOGIN, VorschauFilter.PFAD, "/datenschutz", "/impressum", "/error",
                                 "/css/**", "/js/**", "/img/**", "/vendor/**").permitAll()
                         .anyRequest().permitAll())
                 .formLogin(login -> login
@@ -66,7 +69,14 @@ public class SicherheitsKonfiguration {
                         .logoutUrl(LOGOUT)
                         .logoutSuccessUrl(LOGIN_ABGEMELDET)
                         .permitAll())
-                .exceptionHandling(fehler -> fehler.accessDeniedHandler(new AbgelaufenesFormular()));
+                .exceptionHandling(fehler -> fehler.accessDeniedHandler(new AbgelaufenesFormular()))
+                // nosniff und Cache-Control no-store (nur wenn die Antwort keins setzt, Assets behalten
+                // ihre 365 Tage) sind Standard. Kein HSTS: Es gaelte fuer alle Ports des Hosts und
+                // braeche den Platzhalter per HTTP auf :8085 (docs/betrieb.md).
+                .headers(header -> header
+                        .contentSecurityPolicy(csp -> csp.policyDirectives(SicherheitsHeaderFilter.CSP))
+                        .referrerPolicy(referrer -> referrer.policy(ReferrerPolicy.STRICT_ORIGIN_WHEN_CROSS_ORIGIN))
+                        .httpStrictTransportSecurity(hsts -> hsts.disable()));
         return http.build();
     }
 

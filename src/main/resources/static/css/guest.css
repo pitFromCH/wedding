@@ -435,6 +435,12 @@ body.gast {
   cursor: pointer;
 }
 
+/* Vorschau-Login: eigenstaendige Seite ohne Kopf und Fuss, Karte mittig im Fenster. */
+.gast-vorschau {
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
 /* ---------- Textseiten (Datenschutz, Impressum) ---------- */
 .gast-sektion {
   padding: var(--guest-space-7) 0 var(--guest-space-8);
