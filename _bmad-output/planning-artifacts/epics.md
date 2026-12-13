@@ -113,7 +113,7 @@ Dieses Dokument zerlegt die Anforderungen aus PRD (inkl. Addendum), Architektur-
 - NFR-3: Rollenprüfung serverseitig für jede Seite und jeden API-Aufruf (S4).
 - NFR-4: E-Mails enthalten nur die minimal nötigen Informationen.
 - NFR-5: Personendaten nur für die Hochzeit, spätestens 6 Monate nach dem Fest gelöscht; Texte an die Übersetzungs-API ohne Personendaten.
-- NFR-16: Mindestens das Sicherheitsniveau des Platzhalters (`X-Content-Type-Options`, `Referrer-Policy`, keine Server-Version, Container non-root und möglichst read-only), zusätzlich HSTS und Content-Security-Policy.
+- NFR-16: Mindestens das Sicherheitsniveau des Platzhalters (`X-Content-Type-Options`, `Referrer-Policy`, keine Server-Version, Container non-root und möglichst read-only), zusätzlich Content-Security-Policy und ab dem Go-live HSTS (vorher nicht, weil der Platzhalter auf demselben Host per HTTP läuft).
 - NFR-17: Keine Laufzeit-Abhängigkeit der Darstellung von Drittanbietern (Schriften, Skripte, Styles selbst ausgeliefert); externe Dienste (E-Mail, Übersetzung) nur mit kostenlosen Konten. _(E-Mail: Infomaniak ist ein bestehendes bezahltes Abo von Peter, Entscheid 2026-12-06.)_
 
 **Benutzbarkeit**
@@ -159,7 +159,7 @@ Aus dem Architektur-Spine (AD-1 bis AD-21). **Kein Starter-Template:** Das Proje
 - AR-13 (AD-5): „Passwort vergessen“ gedrosselt: höchstens eine Link-Mail pro Konto und Zeitfenster.
 
 **Fotos**
-- AR-14 (AD-6): Fotos im Docker-Volume `/data`, DB nur Metadaten; UUID-Dateinamen; Auslieferung nur über den `fotos`-Controller mit Rollenprüfung und `Cache-Control: private`, kein Resource-Handler auf `/data`; ein Request pro Datei; 20-MB-Limit durchgängig (DSM-Proxy, nginx, Spring Multipart); temporäre Uploads in `/data/tmp`.
+- AR-14 (AD-6): Fotos im Docker-Volume `/data`, DB nur Metadaten; UUID-Dateinamen; Auslieferung nur über den `fotos`-Controller mit Rollenprüfung und `Cache-Control: private`, kein Resource-Handler auf `/data`; ein Request pro Datei; 20-MB-Limit durchgängig (Spring Multipart, Tomcat-Connector; kein Proxy davor); temporäre Uploads in `/data/tmp`.
 - AR-15 (Deferred → Story F8): Bildverarbeitung (Verkleinerung Kachel + Vollbild, HEIC-Umwandlung, Breite/Höhe für PhotoSwipe) – Bibliothek wird in der Foto-Story gewählt; Runtime braucht dann `fontconfig` + `ttf-dejavu`.
 
 **Zugang & Sicherheit**
@@ -184,9 +184,9 @@ Aus dem Architektur-Spine (AD-1 bis AD-21). **Kein Starter-Template:** Das Proje
 - AR-28 (AD-17): Build-Skript `build-release`: zuerst `./mvnw verify` (JUnit, Testcontainers beide DBs, ArchUnit, Coverage-Gate 80 %), nur bei Erfolg `docker buildx build --platform linux/amd64 … --output type=docker,dest=wedding-<version>-amd64.tar`; `linux/arm64` per Parameter; Import per `docker load`; Image-Tag = App-Version; Ziel DS925+; Memory-Limit 768 MB, `-XX:MaxRAMPercentage=75`.
 - AR-29 (AD-18): `docker compose up --build` startet App (gleiches Dockerfile), lokale MariaDB und Mailpit, ohne Tests.
 - AR-30 (AD-19): Logs nur nach stdout, keine E-Mail-Adressen/Tokens/Passwörter; Docker-Log-Rotation; `/actuator/health` auf separatem, nicht publiziertem Management-Port; Docker-Healthcheck, `restart: unless-stopped`.
-- AR-31 (AD-19): Header: CSP strikt `'self'` (kein Inline-Script, keine Inline-Handler, Daten an Skripte über `data-*`), `X-Content-Type-Options`, `Referrer-Policy`, keine Server-Version; HSTS im DSM-Proxy. Caching: dynamische Seiten `no-store`, statische Assets mit Hash im Dateinamen und langem Cache.
+- AR-31 (AD-19): Header: CSP strikt `'self'` (kein Inline-Script, keine Inline-Handler, Daten an Skripte über `data-*`), `X-Content-Type-Options`, `Referrer-Policy`, keine Server-Version; HSTS setzt die App, aber erst ab Go-live (per Env), solange der Platzhalter auf demselben Host per HTTP läuft, ist es aus. Caching: dynamische Seiten `no-store`, statische Assets mit Hash im Dateinamen und langem Cache.
 - AR-32 (AD-19): Backup täglich MariaDB + `/data` (Synology); Release-Ablauf: DB-Dump vor `docker load`; Rollback = vorheriges Image + Restore (Flyway nur vorwärts). → Betriebsdokumentation.
-- AR-33 (AD-15): TLS nur im DSM-Reverse-Proxy (Let's Encrypt, Auto-Renewal, HSTS); DSM und Platzhalter-nginx setzen `X-Forwarded-Proto/For`; Ports nur auf `127.0.0.1` (Platzhalter `8085`, App `8086` → intern `8080`); vor Go-live routet der Platzhalter-nginx `/produktion/` an die App; Go-live = DSM-Regel auf `8086`, Platzhalter stoppen, Kontextpfad `/`, Gate aus.
+- AR-33 (AD-15): TLS terminiert in der App (Spring-Boot-SSL-Bundle aus PEM in `/data/tls/`, Neuladen ohne Neustart); Let's Encrypt holt und erneuert die App selbst per ACME (Story 8.4, Challenge-Weg dort entschieden, da Router-Port 80 heute auf einen Apache zeigt; bis dahin Zertifikat von Hand). Kein Reverse-Proxy und kein nginx vor der App, `forward-headers-strategy` im Profil `nas` = `none`. Ports: App `8086` → intern `8080` (HTTPS, öffentlich), ACME-Port (HTTP, nur Challenge, nur bei HTTP-01), Platzhalter `8085` unverändert bis Go-live; MariaDB nie publiziert. Go-live = Kontextpfad `/`, Gate aus, HSTS an, Platzhalter-Container stoppen und Router-Freigabe 8085 schliessen; Gäste-Adresse `https://janaundclaudio.andreses.ch:8086`.
 - AR-34 (Addendum): Echte 404-Seite in der App (der Platzhalter leitet heute alles auf `index.html` um).
 
 **Deferred aus der Architektur, in Stories zu klären**
@@ -319,7 +319,7 @@ Quelle: DESIGN.md (visuell) + EXPERIENCE.md (Verhalten), beide **Entwurf**. `(of
 | FR-51 | Epic 4 | Kurzvorstellung Brautpaar |
 | FR-52 | Epic 1 | Datenschutz/Impressum im Footer |
 
-**Querschnitt (NFRs/ARs):** Grundlage in Epic 1 (NFR-1, -2, -3, -9, -10, -13, -14, -16, -17; AR-1–5, AR-16–23, AR-25–34). Versand-Outbox in Epic 3 (NFR-4, NFR-18; AR-8–13). Übersetzer in Epic 6 (AR-24, NFR-5). Bilder und Performance in Epic 7 (NFR-12; AR-14, AR-15). NFR-6, -7, -8, -15 und die UX-DRs gelten in jeder Story mit Oberfläche.
+**Querschnitt (NFRs/ARs):** Grundlage in Epic 1 (NFR-1 ohne automatische Erneuerung, -2, -3, -9, -10, -13, -14, -16, -17; AR-1–5, AR-16–23, AR-25–34). Versand-Outbox in Epic 3 (NFR-4, NFR-18; AR-8–13). Übersetzer in Epic 6 (AR-24, NFR-5). Bilder und Performance in Epic 7 (NFR-12; AR-14, AR-15). Zertifikatserneuerung per ACME in Epic 8, Story 8.4 (NFR-1). NFR-6, -7, -8, -15 und die UX-DRs gelten in jeder Story mit Oberfläche.
 
 ## Epic List
 
@@ -355,7 +355,7 @@ Peter lädt Fotos pro Anlass hoch (JPG, PNG, HEIC, verkleinert) und löscht sie;
 **FRs covered:** FR-15, FR-42
 
 ### Epic 8: Übersicht & Go-live: Peter sieht auf einen Blick, was zu tun ist, und schaltet live
-Dashboard mit Kennzahlen pro Anlass und „Was ist zu tun?“, Testdaten-Reset, Umstellung auf Go-live (Kontextpfad `/`, Gate aus, 301 von `/produktion`) und Betriebsdokumentation für Release und Rollback.
+Dashboard mit Kennzahlen pro Anlass und „Was ist zu tun?“, Testdaten-Reset, Let's-Encrypt-Zertifikat per ACME, Umstellung auf Go-live (Kontextpfad `/`, Gate aus, 301 von `/produktion`) und Betriebsdokumentation für Release und Rollback.
 **FRs covered:** FR-44, FR-48, FR-49
 
 ### Epic 9: Rundmail: Peter schreibt allen Gästen ausgewählter Rollen
@@ -508,18 +508,23 @@ damit ich auf der NAS testen kann, ohne dass zufällige Besucher die App sehen.
 **Given** `server.servlet.context-path=/produktion` aus Env
 **When** ich durch die App navigiere und mich ein- und auslogge
 **Then** funktionieren alle Links (`@{...}`), Redirects und Cookies unter dem Präfix; in Code und Templates steht kein absoluter Pfad und kein Host (AR-20)
-**And** mit `forward-headers-strategy=framework` und `X-Forwarded-Proto: https` erzeugt die App nur `https`-URLs
+**And** mit `forward-headers-strategy=framework` und `X-Forwarded-Proto: https` erzeugt die App nur `https`-URLs; im Profil `nas` (kein Proxy davor) ist die Strategie `none`
 **And** ein Test startet die App einmal mit Kontextpfad `/produktion` und einmal mit `/` und prüft Login und Redirects in beiden Fällen
 
 **Given** eine beliebige Antwort der App
 **When** ich die Header prüfe
 **Then** sind eine strikte `Content-Security-Policy` (nur eigene Quellen, kein Inline-Script), `X-Content-Type-Options: nosniff` und `Referrer-Policy` gesetzt, und es wird keine Server-Version angegeben (NFR-16, AR-31)
+**And** es wird kein HSTS gesendet, solange der Platzhalter auf demselben Host per HTTP läuft (HSTS gilt für alle Ports)
 **And** dynamische Seiten tragen `Cache-Control: no-store`, statische Assets haben einen Versions-Hash im Dateinamen und einen langen Cache
 
-**Given** die Platzhalter-nginx-Konfiguration im Repo
-**When** sie auf der NAS läuft
-**Then** liefert `/` weiterhin den unveränderten Platzhalter (FR-45), und `/produktion/` geht per `proxy_pass` an `127.0.0.1:8086` mit `X-Forwarded-Proto/For` und `client_max_body_size 20m` (AR-33)
-**And** eine Betriebsanleitung `docs/betrieb.md` beschreibt DSM-Reverse-Proxy (TLS, Let's Encrypt, HSTS), Ports nur auf `127.0.0.1`, `docker load` des tar, Secrets und den DB-Dump vor jedem Release (NFR-1, AR-32)
+**Given** HTTPS ist per Env aktiv und `fullchain.pem`/`privkey.pem` liegen in `/data/tls/`
+**When** die App auf der NAS startet
+**Then** spricht sie auf Port 8086 direkt HTTPS, ohne Reverse-Proxy oder nginx davor; fehlen die Dateien, bricht der Start mit klarer Meldung ab; geänderte Dateien werden ohne Neustart neu geladen (AR-33)
+**And** der Platzhalter-Container auf Port 8085 bleibt unverändert und liefert weiterhin `/` (FR-45)
+**And** `deploy/nas/compose.yaml` startet App und MariaDB 10.11; nur Port 8086 ist publiziert
+**And** eine Betriebsanleitung `docs/betrieb.md` beschreibt Aufbau und Ports, Zertifikat in `/data/tls/` (bis Story 8.4 von Hand), warum kein HSTS, `docker load` des tar, Secrets, Vorschau-Gate und Sperre sowie den DB-Dump vor jedem Release (NFR-1, AR-32)
+
+_Geändert 2026-12-13 (Sprint Change Proposal): an den gebauten Stand angepasst, TLS in der App statt DSM-Proxy und nginx._
 
 ## Epic 2: Gästeverwaltung: Peter pflegt Haushalte, Rollen und Konten
 
@@ -1292,7 +1297,7 @@ damit die Gäste nach dem Fest schnell ihre Fotos sehen.
 **When** der Upload läuft
 **Then** zeigt eine Liste pro Datei den Fortschritt; jede Datei ist ein eigener Request (AR-14, UX-DR35)
 **And** nur JPG, PNG und HEIC bis 20 MB werden angenommen; andere Dateien werden mit Grund abgelehnt („zu gross“, „Format nicht unterstützt“), die übrigen laufen weiter (FR-42)
-**And** das 20-MB-Limit gilt durchgängig in Spring Multipart, nginx und DSM-Proxy; `docs/betrieb.md` nennt die Werte (AR-14, AR-33)
+**And** das 20-MB-Limit gilt in Spring Multipart und im Tomcat-Connector (kein Proxy davor); `docs/betrieb.md` nennt die Werte (AR-14, AR-33)
 **And** die Prüfung erfolgt anhand des Dateiinhalts, nicht nur der Endung
 
 **Given** eine angenommene Datei
@@ -1362,7 +1367,7 @@ damit die Galerie auf dem Handy einen Wow-Effekt hat.
 
 ## Epic 8: Übersicht & Go-live: Peter sieht auf einen Blick, was zu tun ist, und schaltet live
 
-Dashboard mit Kennzahlen pro Anlass und „Was ist zu tun?“, Testdaten-Reset, Umstellung auf Go-live (Kontextpfad `/`, Gate aus, 301 von `/produktion`) und Betriebsdokumentation für Release und Rollback.
+Dashboard mit Kennzahlen pro Anlass und „Was ist zu tun?“, Testdaten-Reset, Let's-Encrypt-Zertifikat per ACME, Umstellung auf Go-live (Kontextpfad `/`, Gate aus, 301 von `/produktion`) und Betriebsdokumentation für Release und Rollback.
 
 ### Story 8.1: Admin-Übersicht mit Kennzahlen
 
@@ -1434,7 +1439,35 @@ damit die echten Gäste in einer sauberen App starten und mein Admin-Konto erhal
 **Then** zeigt sie read-only „Vorschau-Modus aktiv“ bzw. „Go-live“ und ob das Versand-Konto erreichbar ist; einen Go-live-Schalter gibt es nicht (FR-48, UX-DR37)
 **And** die Gestaltung der Einstellungen ist vorläufig
 
-### Story 8.4: Go-live per Umkonfiguration
+### Story 8.4: Let's-Encrypt-Zertifikat per ACME in der App
+
+Als Peter (Betreiber),
+möchte ich, dass die App ihr Let's-Encrypt-Zertifikat selbst holt und erneuert,
+damit die NAS ohne Handarbeit per HTTPS erreichbar bleibt (NFR-1).
+
+**Hinweis:** Router-Port 80 zeigt heute auf einen bestehenden Apache-Server. Zu Beginn der Story wird entschieden, wie die Challenge die App erreicht: Port 80 direkt auf einen ACME-Port der App, Weiterleitung von `/.well-known/acme-challenge/` durch den Apache an die App, oder DNS-01. Bis dahin liegt das Zertifikat von Hand in `/data/tls/` (Story 1.5).
+
+**Acceptance Criteria:**
+
+**Given** ACME ist per Env aktiv, Domain und Kontakt-E-Mail sind konfiguriert, und der gewählte Challenge-Weg ist eingerichtet
+**When** die App startet und kein gültiges Zertifikat in `/data/tls/` liegt
+**Then** legt sie einen ACME-Kontoschlüssel in `/data/tls/` an (einmalig, wiederverwendet), besteht die Challenge und schreibt `fullchain.pem` und `privkey.pem` nach `/data/tls/`
+**And** der HTTPS-Port übernimmt das neue Zertifikat ohne Neustart (Reload aus Story 1.5)
+**And** bei HTTP-01 beantwortet der ACME-Port der App nur `/.well-known/acme-challenge/**`; alles andere leitet er per 301 auf die HTTPS-Adresse um
+
+**Given** ein Zertifikat läuft in weniger als 30 Tagen ab
+**When** die tägliche Prüfung läuft
+**Then** erneuert die App es; schlägt das fehl, bleibt das alte Zertifikat aktiv, ein WARN-Log nennt Grund und Ablaufdatum, und die App versucht es später erneut
+**And** unter 14 Tagen Restlaufzeit schreibt die App bei jeder Prüfung ein WARN-Log
+
+**Given** die Konfiguration
+**When** ich teste
+**Then** kann ich den Let's-Encrypt-Staging-Server per Env wählen; ACME ist lokal und in Tests standardmässig aus
+**And** ein Test tauscht die PEM-Dateien im Ordner und prüft, dass der HTTPS-Port danach das neue Zertifikat zeigt
+**And** Logs enthalten keine privaten Schlüssel
+**And** `docs/betrieb.md` beschreibt den gewählten Challenge-Weg (Router bzw. Apache bzw. DNS), Env-Werte, Staging-Test und was bei einem Fehler zu tun ist
+
+### Story 8.5: Go-live per Umkonfiguration
 
 Als Peter (Betreiber),
 möchte ich die App ohne Code-Änderung von der Vorschau unter `/produktion` auf `/` umschalten,
@@ -1451,7 +1484,8 @@ damit alle Besucher die Homepage sehen und alte Links weiter funktionieren.
 
 **Given** die Betriebsanleitung `docs/betrieb.md`
 **When** ich den Go-live durchführe
-**Then** beschreibt sie Schritt für Schritt: Testdaten zurücksetzen, DB-Dump, Env umstellen (Kontextpfad, Gate), DSM-Regel auf `127.0.0.1:8086`, Platzhalter-Container stoppen, Prüfliste danach (FR-48, AR-32)
+**Then** beschreibt sie Schritt für Schritt: Testdaten zurücksetzen, DB-Dump, Env umstellen (Kontextpfad `/`, Gate aus, HSTS an), Platzhalter-Container stoppen, Router-Freigabe 8085 schliessen, Prüfliste danach unter `https://janaundclaudio.andreses.ch:8086` (FR-48, AR-32)
+**And** HSTS ist erst nach dem Stoppen des Platzhalters aktiv; ein Test prüft, dass der HSTS-Header nur mit dem Go-live-Schalter gesendet wird (NFR-16)
 **And** sie beschreibt den Rückweg auf die Vorschau sowie Release und Rollback (vorheriges Image plus Restore, Flyway nur vorwärts) (AR-32)
 **And** sie beschreibt die tägliche Sicherung von MariaDB und `/data` über die Synology (NFR-11, AR-32)
 **And** sie beschreibt die manuelle Löschung von App, Datenbank und `/data` spätestens 6 Monate nach dem Fest (NFR-5, M6)

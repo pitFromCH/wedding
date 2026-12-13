@@ -94,7 +94,8 @@ development_status:
   8-1-admin-übersicht-mit-kennzahlen: backlog
   8-2-was-ist-zu-tun-mit-direktaktionen: backlog
   8-3-testdaten-zurücksetzen: backlog
-  8-4-go-live-per-umkonfiguration: backlog
+  8-4-lets-encrypt-zertifikat-per-acme-in-der-app: backlog
+  8-5-go-live-per-umkonfiguration: backlog
   epic-8-retrospective: optional
 
   epic-9: backlog

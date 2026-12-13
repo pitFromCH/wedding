@@ -2,7 +2,7 @@
 title: "PRD – Hochzeits-App Jana & Claudio"
 status: final
 created: 2026-11-29
-updated: 2026-12-06
+updated: 2026-12-13
 ---
 
 # PRD – Hochzeits-App Jana & Claudio
@@ -192,7 +192,7 @@ Planungsannahmen; das Hochzeitsdatum ist fix, alle anderen Daten sind verschiebb
 - **NFR-3** Die Rollenprüfung erfolgt serverseitig für jede Seite und jeden API-Aufruf (S4).
 - **NFR-4** E-Mails enthalten nur die minimal nötigen Informationen.
 - **NFR-5** Personendaten werden nur für die Hochzeit verwendet und spätestens 6 Monate nach dem Fest gelöscht. Texte an die Übersetzungs-API enthalten keine Personendaten.
-- **NFR-16** Die App erreicht mindestens das Sicherheitsniveau des Platzhalters (u. a. `X-Content-Type-Options`, `Referrer-Policy`, keine Server-Versionsangaben; Container ohne root und möglichst read-only) und ergänzt HSTS und eine Content-Security-Policy.
+- **NFR-16** Die App erreicht mindestens das Sicherheitsniveau des Platzhalters (u. a. `X-Content-Type-Options`, `Referrer-Policy`, keine Server-Versionsangaben; Container ohne root und möglichst read-only) und ergänzt eine Content-Security-Policy sowie ab dem Go-live HSTS (vorher nicht, weil der Platzhalter auf demselben Host per HTTP läuft).
 - **NFR-17** Die Darstellung hat zur Laufzeit keine Abhängigkeit von Drittanbietern (Schriften, Skripte, Styles werden selbst ausgeliefert). Externe Dienste (E-Mail, Übersetzung) werden nur mit kostenlosen Konten genutzt.
 
 ### Benutzbarkeit

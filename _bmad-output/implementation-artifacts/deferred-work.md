@@ -17,11 +17,11 @@
   summary: Countdown-Skript `static/js/countdown.js` mit einem JS- oder Browser-Test absichern (Ticken, Nullauffüllung, Wechsel Heute/Danach, reduced motion).
   evidence: Review 2026-12-12 — kein JS-Testsetup im Projekt; vertauschte Texte oder falsche Stundenberechnung blieben grün. Spätestens mit Story 4.1 lösen.
 - source_spec: `_bmad-output/implementation-artifacts/spec-1-5-vorschau-gate-kontextpfad-security-header.md`
-  summary: Story 1.6 (neu) — Let's-Encrypt-Zertifikat per ACME in der App holen und erneuern, in die PEM-Dateien unter /data/tls/ schreiben (Challenge-Weg offen: Port 80, Port 443 oder DNS-01; Alternative DSM-Zertifikat kopieren).
+  summary: → Story 8.4 (Sprint Change Proposal 2026-12-13; Challenge-Weg dort entscheiden, Router-Port 80 zeigt heute auf einen Apache) — Let's-Encrypt-Zertifikat per ACME in der App holen und erneuern, in die PEM-Dateien unter /data/tls/ schreiben (Challenge-Weg offen: Port 80, Port 443 oder DNS-01; Alternative DSM-Zertifikat kopieren).
   evidence: Peter will TLS direkt in Spring Boot ohne DSM-Proxy und ohne nginx (2026-12-13); ACME ist ein eigenes Stück und wurde aus 1.5 ausgelagert, 1.5 liest nur PEM-Dateien.
 - source_spec: `_bmad-output/implementation-artifacts/spec-1-5-vorschau-gate-kontextpfad-security-header.md`
   summary: Auf der NAS prüfen, ob `getRemoteAddr()` im App-Container die echte Client-IP zeigt (Docker-NAT/userland-proxy); sonst teilen sich alle Gäste einen Sperrzähler des Vorschau-Gates.
   evidence: Review 2026-12-13 (maybe-false, wäre medium): lokal nicht prüfbar; mit NAT sperren 5 Fehlversuche eines Angreifers alle. Prüfen per einmaligem Debug-Log oder Test auf der NAS; Abhilfe Host-Netz oder userland-proxy aus.
 - source_spec: `_bmad-output/implementation-artifacts/spec-1-5-vorschau-gate-kontextpfad-security-header.md`
-  summary: TLS-Neuladen testen (PEM-Paar im Ordner tauschen, neues Zertifikat im Handshake) und vor Ablauf des Zertifikats warnen (Log/Health unter z. B. 14 Tagen) — passt zu Story 1.6 (ACME).
-  evidence: Review 2026-12-13: `reload-on-update` nur als Property geprüft; bis 1.6 wird alle 90 Tage von Hand ersetzt, ein vergessener Wechsel fällt erst den Gästen auf.
+  summary: TLS-Neuladen testen (PEM-Paar im Ordner tauschen, neues Zertifikat im Handshake) und vor Ablauf des Zertifikats warnen (Log/Health unter z. B. 14 Tagen) → Story 8.4 (Sprint Change Proposal 2026-12-13).
+  evidence: Review 2026-12-13: `reload-on-update` nur als Property geprüft; bis Story 8.4 wird alle 90 Tage von Hand ersetzt, ein vergessener Wechsel fällt erst den Gästen auf.

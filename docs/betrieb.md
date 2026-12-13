@@ -63,7 +63,7 @@ Ist das Gate aktiv und fehlt das Passwort oder ist der Schlüssel kürzer als 32
 
 Die App liest `fullchain.pem` (Zertifikat mit Zwischenzertifikaten) und `privkey.pem` (privater Schlüssel, unverschlüsselt) aus `/data/tls/` im Container, also aus `tls/` neben der `compose.yaml`. Fehlt eine Datei oder ist sie nicht lesbar, bricht der Start mit einer klaren Meldung ab.
 
-Bis Story 1.6 (die App holt und erneuert das Let's-Encrypt-Zertifikat selbst per ACME) kommt das Zertifikat **von Hand**, z. B. aus dem DSM exportiert (Systemsteuerung → Sicherheit → Zertifikat → Exportieren) oder mit einem ACME-Client erstellt. Danach:
+Bis Story 8.4 (die App holt und erneuert das Let's-Encrypt-Zertifikat selbst per ACME) kommt das Zertifikat **von Hand**, z. B. aus dem DSM exportiert (Systemsteuerung → Sicherheit → Zertifikat → Exportieren) oder mit einem ACME-Client erstellt. Danach:
 
 ```sh
 cp fullchain.pem privkey.pem /volume1/docker/wedding/tls/

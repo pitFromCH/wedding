@@ -4,10 +4,10 @@ type: architecture-spine
 purpose: build-substrate
 altitude: initiative
 paradigm: 'Modularer Monolith, Package-by-Feature, innen geschichtet (web -> service -> repository)'
-scope: 'Ganzes System: Spring-Boot-App, Platzhalter-Routing, Build, Auslieferung und Betrieb auf der Synology'
+scope: 'Ganzes System: Spring-Boot-App, Build, Auslieferung und Betrieb auf der Synology'
 status: final
 created: '2026-12-06'
-updated: '2026-12-06'
+updated: '2026-12-13' # Sprint Change Proposal 2026-12-13: AD-9, AD-15, AD-19, Topologie
 binds: [F1, F2, F3, F4, F5, F6, F7, F8, F9, F10, NFR-1, NFR-2, NFR-3, NFR-4, NFR-5, NFR-7, NFR-8, NFR-9, NFR-10, NFR-11, NFR-12, NFR-13, NFR-14, NFR-16, NFR-17, NFR-18]
 sources:
   - ../../prds/prd-wedding-2026-11-29/prd.md
@@ -124,7 +124,7 @@ stateDiagram-v2
 
 - **Binds:** F3, F8 (FR-15, FR-42), S4
 - **Prevents:** Fotos als BLOB in der DB, statisch erreichbare Fotos ohne Rolle, ratbare Dateinamen und uneinheitliche Upload-Limits entlang der Kette.
-- **Rule:** Fotos und Uploads liegen im Docker-Volume `/data`; die DB hält nur Metadaten (Bereich `fotos`). Dateinamen sind UUIDs. Ausgeliefert wird nur über den `fotos`-Controller mit Rollenprüfung und `Cache-Control: private`; kein Resource-Handler auf `/data`. Upload: ein Request pro Datei; Limit 20 MB durchgängig in DSM-Proxy, nginx (`client_max_body_size`) und Spring Multipart; temporäre Upload-Dateien in `/data/tmp`. Das Root-Dateisystem ist read-only; ausser `/data` ist nur `/tmp` (tmpfs) beschreibbar.
+- **Rule:** Fotos und Uploads liegen im Docker-Volume `/data`; die DB hält nur Metadaten (Bereich `fotos`). Dateinamen sind UUIDs. Ausgeliefert wird nur über den `fotos`-Controller mit Rollenprüfung und `Cache-Control: private`; kein Resource-Handler auf `/data`. Upload: ein Request pro Datei; Limit 20 MB durchgängig in Spring Multipart und im Tomcat-Connector (kein Proxy davor, AD-15); temporäre Upload-Dateien in `/data/tmp`. Das Root-Dateisystem ist read-only; ausser `/data` ist nur `/tmp` (tmpfs) beschreibbar.
 
 ### AD-7 — Zugang: Form-Login, URL-Schema, Rollen auf zwei Ebenen [ADOPTED]
 
@@ -147,7 +147,7 @@ stateDiagram-v2
 
 - **Binds:** all (Templates, Controller, Mails), F10
 - **Prevents:** dass die App nach dem Umstellen von `/produktion` auf `/` kaputte Links, Redirects oder Cookies hat oder alte Links aus Mails ins Leere führen.
-- **Rule:** `server.servlet.context-path` kommt aus Env (`/produktion` vor, `/` nach Go-live). Alle Links via Thymeleaf `@{...}`; Redirects und Cookies kontextrelativ; Links in Mails aus der konfigurierten Basis-URL. `server.forward-headers-strategy=framework`. Kein absoluter Pfad und kein Host im Code oder Template. Nach Go-live leitet die App `/produktion/**` per 301 auf denselben Pfad ohne Präfix um.
+- **Rule:** `server.servlet.context-path` kommt aus Env (`/produktion` vor, `/` nach Go-live). Alle Links via Thymeleaf `@{...}`; Redirects und Cookies kontextrelativ; Links in Mails aus der konfigurierten Basis-URL. `server.forward-headers-strategy=framework` (Profil `nas`: `none`, siehe AD-15). Kein absoluter Pfad und kein Host im Code oder Template. Nach Go-live leitet die App `/produktion/**` per 301 auf denselben Pfad ohne Präfix um.
 
 ### AD-10 — Genau eine App-Instanz, Sessions im Arbeitsspeicher [ADOPTED]
 
@@ -179,16 +179,18 @@ stateDiagram-v2
 - **Prevents:** Secrets im Git oder Image, uneinheitliche Konfigurationswege und doppelt angelegte Admin-Konten.
 - **Rule:** Spring-Profile `local` und `nas` plus Env-Variablen. Secrets nur als Docker-Secret/Env, nie im Git und nie im Image: DB, SMTP, DeepL, Vorschau-Passwort, HMAC-Schlüssel des Vorschau-Gates, Zugangsdaten des ersten Admin-Kontos. Das Admin-Konto wird beim Start idempotent aus Env angelegt. Im Repo liegt nur `.env.example` ohne Werte.
 
-### AD-15 — TLS und HSTS im DSM-Reverse-Proxy, Pfad-Routing im Platzhalter-nginx [ADOPTED]
+### AD-15 — TLS in der App mit ACME, kein Reverse-Proxy [ADOPTED, geändert 2026-12-13]
 
 - **Binds:** NFR-1, NFR-16, F10 (FR-45, FR-48)
-- **Prevents:** Zertifikate im Image, Klartextzugriff am Proxy vorbei, `http://`-Links durch fehlende Proxy-Header und eine zweite Domain für die Vorschau.
+- **Prevents:** Zertifikate im Image oder Repo, abgelaufene Zertifikate durch Handarbeit, `http://`-Links und vom Client gefälschte `X-Forwarded-*`-Header.
 - **Rule:**
-  - TLS terminiert ausschliesslich im Synology-DSM-Reverse-Proxy mit DSM-Let's-Encrypt-Zertifikat (Auto-Renewal) für `janaundclaudio.andreses.ch`; ein Zertifikat, keine Vorschau-Subdomain. HSTS wird in der DSM-Proxy-Regel für die ganze Domain aktiviert.
-  - DSM-Regel und Platzhalter-nginx setzen `X-Forwarded-Proto: https` und `X-Forwarded-For`.
-  - Container sprechen intern nur HTTP; Ports nur auf `127.0.0.1`: Platzhalter immer `127.0.0.1:8085`, App immer `127.0.0.1:8086` (intern `:8080`).
-  - Vor Go-live: DSM -> `127.0.0.1:8085` Platzhalter-nginx; `/` bleibt Platzhalter, `/produktion/` geht per `proxy_pass` an `127.0.0.1:8086`.
-  - Go-live ohne Code-Änderung: DSM-Regel direkt auf `127.0.0.1:8086`, Platzhalter-Container stoppen, Kontextpfad `/` (AD-9), Vorschau-Gate aus (AD-8).
+  - TLS terminiert in der App: Spring-Boot-SSL-Bundle aus `fullchain.pem`/`privkey.pem` in `/data/tls/`, per Env schaltbar, Neuladen bei Dateiänderung ohne Neustart.
+  - Let's Encrypt holt und erneuert die App selbst per ACME (Bibliothek acme4j, Story 8.4); Kontoschlüssel in `/data/tls/`. Bis dahin legt Peter das Zertifikat von Hand ab.
+  - Challenge-Weg wird in Story 8.4 entschieden, weil Router-Port 80 heute auf einen bestehenden Apache zeigt: HTTP-01 über Port 80 direkt oder über den Apache auf einen ACME-Port der App, der nur `/.well-known/acme-challenge/**` beantwortet und sonst auf HTTPS umleitet, oder DNS-01.
+  - Kein Reverse-Proxy und kein nginx vor der App; Profil `nas`: `forward-headers-strategy=none`.
+  - Ports: App `8086` → intern `8080` (HTTPS, öffentlich), ACME-Port (HTTP, nur bei HTTP-01), Platzhalter `8085` unverändert bis Go-live, Management `8081` nur intern, MariaDB nie publiziert.
+  - HSTS setzt die App ab Go-live per Env; vorher aus, weil der Platzhalter auf demselben Host per HTTP läuft.
+  - Go-live ohne Code-Änderung: Kontextpfad `/` (AD-9), Vorschau-Gate aus (AD-8), HSTS an, Platzhalter-Container stoppen, Router-Freigabe 8085 schliessen. Gäste-Adresse `https://janaundclaudio.andreses.ch:8086`.
 
 ### AD-16 — Image: Dockerfile paketiert nur, jlink, non-root, read-only [ADOPTED]
 
@@ -215,9 +217,9 @@ stateDiagram-v2
 - **Rule:**
   - Logs nur nach stdout; keine E-Mail-Adressen, Tokens oder Passwörter im Log. Docker-Log-Rotation (`max-size`, `max-file`).
   - `/actuator/health` auf separatem `management.server.port`, nicht publiziert; Docker-Healthcheck und `restart: unless-stopped`.
-  - HSTS setzt der DSM-Proxy (AD-15); CSP und die übrigen Header (`X-Content-Type-Options`, `Referrer-Policy`, keine Server-Version) setzt die App bzw. der Platzhalter-nginx. CSP strikt `'self'`: kein Inline-Script, keine Inline-Handler; Daten an Skripte nur über `data-*`-Attribute.
+  - CSP, `X-Content-Type-Options`, `Referrer-Policy`, keine Server-Version und (ab Go-live) HSTS setzt die App (AD-15); der Platzhalter-nginx behält seine eigenen Header. CSP strikt `'self'`: kein Inline-Script, keine Inline-Handler; Daten an Skripte nur über `data-*`-Attribute.
   - Backup: Die Synology-Sicherung sichert täglich MariaDB und Volume `/data`.
-  - Caching: dynamische Seiten `Cache-Control: no-store`; statische Assets mit Versions-Hash im Dateinamen und langem Cache; DSM-Proxy und nginx cachen nicht.
+  - Caching: dynamische Seiten `Cache-Control: no-store`; statische Assets mit Versions-Hash im Dateinamen und langem Cache; kein Proxy-Cache vor der App.
   - Release-Ablauf: DB-Dump vor `docker load`; Rollback = vorheriges Image plus Restore des Dumps (Flyway nur vorwärts).
 
 ### AD-20 — REST-API nur für die eigenen Seiten [ADOPTED]
@@ -276,6 +278,7 @@ stateDiagram-v2
 | Build-Stage-Image | `eclipse-temurin:25-jdk-alpine-3.24` |
 | Runtime-Image | `alpine:3.24` mit jlink-Runtime |
 | Platzhalter | `nginx-unprivileged` alpine-slim (bestehend) |
+| acme4j | aktuelle 3.x (ACME-Client für Let's Encrypt, Story 8.4) |
 
 ## Structural Seed
 
@@ -283,13 +286,12 @@ stateDiagram-v2
 
 ```mermaid
 flowchart LR
-  I["Internet"] -->|"HTTPS 443"| P["Synology DSM Reverse Proxy<br/>TLS, Let's Encrypt, HSTS<br/>X-Forwarded-Proto https"]
-  P -->|"vor Go-live: HTTP 127.0.0.1:8085"| N["Platzhalter-nginx<br/>read-only, non-root"]
-  N -->|"/"| S["Platzhalterseite"]
-  N -->|"/produktion/ proxy_pass 127.0.0.1:8086"| A["App-Container 127.0.0.1:8086 -> :8080<br/>eine Instanz, non-root, read-only"]
-  P -.->|"nach Go-live: DSM-Regel direkt auf 127.0.0.1:8086"| A
-  A --> DB[("MariaDB ab 10.11<br/>192.168.1.10")]
-  A --> V[("Docker-Volume /data")]
+  I["Internet"] -->|"HTTP :8085 (bis Go-live)"| N["Platzhalter-nginx<br/>read-only, non-root"]
+  I -->|"HTTPS :8086"| A["App-Container :8086 -> :8080<br/>TLS aus /data/tls, eine Instanz,<br/>non-root, read-only"]
+  I -.->|"ACME-Challenge (Weg offen, Story 8.4)"| A
+  A -->|"ACME"| LE["Let's Encrypt"]
+  A --> DB[("MariaDB 10.11<br/>Container, nicht publiziert")]
+  A --> V[("Docker-Volume /data<br/>inkl. tls/")]
   A -->|"SMTP"| M["Infomaniak"]
   A -->|"HTTPS"| D["DeepL API"]
   B["Synology-Sicherung täglich"] -.-> DB
@@ -300,8 +302,9 @@ flowchart LR
 
 | Schalter | Vorschau | Go-live |
 | --- | --- | --- |
-| DSM-Reverse-Proxy-Ziel | `127.0.0.1:8085` (Platzhalter-nginx) | `127.0.0.1:8086` (App-Container) |
-| Platzhalter-Container | läuft, routet `/produktion/` zur App | gestoppt |
+| Platzhalter-Container / Router 8085 | läuft, liefert `/` | gestoppt, Freigabe zu |
+| HSTS | aus | an |
+| Gäste-Adresse | `https://…:8086/produktion` (mit Gate) | `https://…:8086` |
 | `server.servlet.context-path` | `/produktion` | `/` |
 | Vorschau-Gate (AD-8) | an | aus |
 | `/produktion/**` | App unter diesem Präfix | 301 auf denselben Pfad ohne Präfix (AD-9) |
@@ -367,7 +370,7 @@ wedding/
 - **Zweiter Faktor (TOTP) für den Administrator** – laut PRD nach v1; wieder aufgreifen, wenn v1 live ist.
 - **Mehrere Instanzen / stateless** – erfordert Spring Session JDBC und einen Scheduler-Lock (z.B. ShedLock); erst wenn mehr als eine Instanz nötig wird (AD-10 gilt bis dahin).
 - **CI und Container-Registry** – erst wenn der manuelle tar-Weg (AD-17) zu aufwendig wird oder mehrere Personen ausliefern.
-- **Domainwechsel auf janaundclaudio.ch mit 301** – bei Wechsel der Domain: neues DSM-Zertifikat, Umleitung von janaundclaudio.andreses.ch, Basis-URL (AD-9) anpassen.
+- **Domainwechsel auf janaundclaudio.ch mit 301** – bei Wechsel der Domain: neues Zertifikat per ACME (AD-15), Umleitung von janaundclaudio.andreses.ch, Basis-URL (AD-9) anpassen.
 - **Aktivitäten-Feed „Letzte Aktivitäten“ (Dashboard)** – ohne FR-Grundlage; erst wenn die UX ihn bestätigt, dann über `ApplicationEvent`s gemäss AD-2.
 - **Bildverarbeitung (Verkleinerung, HEIC-Umwandlung, NFR-12)** – Bibliothek und Ablauf in der Story zu F8; Ablage und Auslieferung bleiben gemäss AD-6, Runtime-Pakete gemäss AD-16.
 - **Excel/CSV-Import-Bibliothek (FR-26)** – in der Story zu F6 festlegen.

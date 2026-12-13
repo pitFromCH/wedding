@@ -49,6 +49,8 @@ Aus dem Abgleich `reconcile-platzhalter.md` (A1–A6):
 - Caching beim Umschalten
 - 301-Umleitung beim Domainwechsel auf janaundclaudio.ch
 
+**Beantwortet (2026-12-13, Sprint Change Proposal):** `/` liefert bis zum Go-live der unveränderte Platzhalter-Container (Port 8085). Die Vorschau läuft unter `/produktion` direkt in der App auf Port 8086 per HTTPS. TLS terminiert in der App, das Let's-Encrypt-Zertifikat holt die App selbst per ACME (Story 8.4; Challenge-Weg dort entschieden, bis dahin Zertifikat von Hand). Beim Go-live wird der Platzhalter-Container gestoppt; Gäste-Adresse `https://janaundclaudio.andreses.ch:8086`. Offen bleiben Caching beim Umschalten und die 301-Umleitung beim Domainwechsel auf janaundclaudio.ch.
+
 Hinweis: Der Platzhalter leitet heute jeden unbekannten Pfad auf `index.html` um – für die App ist eine echte 404-Seite vorzusehen.
 
 ## An UX / Stories weitergereicht
