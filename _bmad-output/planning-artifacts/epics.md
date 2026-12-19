@@ -98,7 +98,7 @@ Dieses Dokument zerlegt die Anforderungen aus PRD (inkl. Addendum), Architektur-
 - FR-44: Das Dashboard zeigt Kennzahlen: Zusagen mit Personenzahl, Absagen und offene Rückmeldungen pro Anlass, reservierte Geschenke, nicht eingelöste Links.
 
 **F10 – Vorschau & Go-live**
-- FR-45: Bis zum Go-live sehen Besucher unter `/` immer die bestehende Platzhalterseite (`platzhalter/`).
+- FR-45: Bis zum Go-live sehen Besucher unter `/` immer die bestehende Platzhalterseite (`platzhalter/`), unter derselben Adresse wie die App; die App liegt in einem eigenen Bereich darunter (z. B. `/produktion`).
 - FR-46: Die App ist bis zum Go-live in einem eigenen Bereich erreichbar, geschützt durch einen gemeinsamen Vorschau-Login; Zugang per Cookie 30 Tage gemerkt.
 - FR-47: Nach dem Vorschau-Login funktioniert die App vollständig, inkl. persönlicher Logins und Rollen.
 - FR-48: Go-live per Umkonfiguration ohne Code-Änderung: Vorschau-Login entfällt, unter `/` erscheint die Homepage der App statt der Platzhalterseite.
@@ -186,7 +186,7 @@ Aus dem Architektur-Spine (AD-1 bis AD-21). **Kein Starter-Template:** Das Proje
 - AR-30 (AD-19): Logs nur nach stdout, keine E-Mail-Adressen/Tokens/Passwörter; Docker-Log-Rotation; `/actuator/health` auf separatem, nicht publiziertem Management-Port; Docker-Healthcheck, `restart: unless-stopped`.
 - AR-31 (AD-19): Header: CSP strikt `'self'` (kein Inline-Script, keine Inline-Handler, Daten an Skripte über `data-*`), `X-Content-Type-Options`, `Referrer-Policy`, keine Server-Version; HSTS setzt die App, aber erst ab Go-live (per Env), solange der Platzhalter auf demselben Host per HTTP läuft, ist es aus. Caching: dynamische Seiten `no-store`, statische Assets mit Hash im Dateinamen und langem Cache.
 - AR-32 (AD-19): Backup täglich MariaDB + `/data` (Synology); Release-Ablauf: DB-Dump vor `docker load`; Rollback = vorheriges Image + Restore (Flyway nur vorwärts). → Betriebsdokumentation.
-- AR-33 (AD-15): TLS terminiert in der App (Spring-Boot-SSL-Bundle aus PEM in `/data/tls/`, Neuladen ohne Neustart); Let's Encrypt holt und erneuert die App selbst per ACME (Story 8.4, Challenge-Weg dort entschieden, da Router-Port 80 heute auf einen Apache zeigt; bis dahin Zertifikat von Hand). Kein Reverse-Proxy und kein nginx vor der App, `forward-headers-strategy` im Profil `nas` = `none`. Ports: App `8086` → intern `8080` (HTTPS, öffentlich), ACME-Port (HTTP, nur Challenge, nur bei HTTP-01), Platzhalter `8085` unverändert bis Go-live; MariaDB nie publiziert. Go-live = Kontextpfad `/`, Gate aus, HSTS an, Platzhalter-Container stoppen und Router-Freigabe 8085 schliessen; Gäste-Adresse `https://janaundclaudio.andreses.ch:8086`.
+- AR-33 (AD-15): TLS terminiert in der App (Spring-Boot-SSL-Bundle aus PEM in `/data/tls/`, Neuladen ohne Neustart); Let's Encrypt holt und erneuert die App selbst per ACME (Story 8.4, Challenge-Weg dort entschieden, da Router-Port 80 heute auf einen Apache zeigt; bis dahin Zertifikat von Hand). Kein Reverse-Proxy und kein nginx vor der App, `forward-headers-strategy` im Profil `nas` = `none`. Ports: App `8086` → intern `8080` (HTTPS, öffentlich), ACME-Port (HTTP, nur Challenge, nur bei HTTP-01), alter Platzhalter-Container `8085` läuft parallel bis Go-live; MariaDB nie publiziert. Bis Go-live liefert die App unter `/` den Platzhalter aus `platzhalter/` (statischer Tomcat-Bereich, eigene Header ohne CSP). Go-live = Kontextpfad `/` (Platzhalter in der App entfällt), Gate aus, HSTS an, Platzhalter-Container stoppen und Router-Freigabe 8085 schliessen; Gäste-Adresse `https://janaundclaudio.andreses.ch:8086`.
 - AR-34 (Addendum): Echte 404-Seite in der App (der Platzhalter leitet heute alles auf `index.html` um).
 
 **Deferred aus der Architektur, in Stories zu klären**
@@ -310,7 +310,7 @@ Quelle: DESIGN.md (visuell) + EXPERIENCE.md (Verhalten), beide **Entwurf**. `(of
 | FR-42 | Epic 7 | Fotos hochladen/löschen |
 | FR-43 | Epic 5 | Rückmeldungsliste sortierbar |
 | FR-44 | Epic 8 | Dashboard-Kennzahlen |
-| FR-45 | Epic 1 | `/` bleibt Platzhalter |
+| FR-45 | Epic 1 (Story 1.6) | `/` zeigt Platzhalter aus der App |
 | FR-46 | Epic 1 | Vorschau-Login mit Cookie 30 Tage |
 | FR-47 | Epic 1 | App hinter dem Gate voll funktionsfähig |
 | FR-48 | Epic 8 | Go-live per Umkonfiguration |
@@ -520,11 +520,40 @@ damit ich auf der NAS testen kann, ohne dass zufällige Besucher die App sehen.
 **Given** HTTPS ist per Env aktiv und `fullchain.pem`/`privkey.pem` liegen in `/data/tls/`
 **When** die App auf der NAS startet
 **Then** spricht sie auf Port 8086 direkt HTTPS, ohne Reverse-Proxy oder nginx davor; fehlen die Dateien, bricht der Start mit klarer Meldung ab; geänderte Dateien werden ohne Neustart neu geladen (AR-33)
-**And** der Platzhalter-Container auf Port 8085 bleibt unverändert und liefert weiterhin `/` (FR-45)
+**And** der Platzhalter-Container auf Port 8085 bleibt unverändert (FR-45; `/` auf Port 8086 liefert ab Story 1.6 die App selbst)
 **And** `deploy/nas/compose.yaml` startet App und MariaDB 10.11; nur Port 8086 ist publiziert
 **And** eine Betriebsanleitung `docs/betrieb.md` beschreibt Aufbau und Ports, Zertifikat in `/data/tls/` (bis Story 8.4 von Hand), warum kein HSTS, `docker load` des tar, Secrets, Vorschau-Gate und Sperre sowie den DB-Dump vor jedem Release (NFR-1, AR-32)
 
 _Geändert 2026-12-13 (Sprint Change Proposal): an den gebauten Stand angepasst, TLS in der App statt DSM-Proxy und nginx._
+_Geändert 2026-12-19 (Sprint Change Proposal): Platzhalter unter / auf 8086 in Story 1.6._
+
+### Story 1.6: Platzhalter unter `/` in der App
+
+Als Peter (Betreiber),
+möchte ich, dass unter `https://janaundclaudio.andreses.ch:8086/` bis zum Go-live der Platzhalter erscheint und die App unter `/produktion`,
+damit Gäste von Anfang an die endgültige Adresse haben und der Go-live ein reiner Konfigurationswechsel bleibt.
+
+**Acceptance Criteria:**
+
+**Given** der Kontextpfad ist `/produktion`
+**When** ich `/` oder einen beliebigen Pfad ausserhalb von `/produktion` aufrufe
+**Then** zeigt die App den unveränderten Platzhalter aus `platzhalter/` (inkl. Bild), ohne Vorschau-Gate und ohne Session-Cookie (FR-45, AR-33)
+**And** die Antworten tragen `X-Content-Type-Options: nosniff`, `Referrer-Policy` und keine Server-Version; `index.html` hat `Cache-Control: no-cache`, Bilder einen Cache von 7 Tagen (NFR-16)
+**And** `/produktion` und alles darunter beantwortet weiterhin nur die App (Gate, Login, 404-Seite der App)
+
+**Given** der Kontextpfad ist `/`
+**When** die App startet
+**Then** gibt es keinen Platzhalter-Bereich; `/` ist die App (FR-48)
+
+**Given** HTTPS ist aktiv
+**When** ich den Platzhalter aufrufe
+**Then** wird er über denselben TLS-Port 8086 ausgeliefert
+**And** das Image übernimmt `platzhalter/index.html` und `platzhalter/img/` beim Build (eine Quelle, keine Kopie im Repo); der Container bleibt read-only und non-root
+**And** ein Integrationstest prüft mit `/produktion`: `/` und `/irgendwas` → Platzhalter mit Headern, `/produktion/` → Vorschau-Gate; mit `/`: kein Platzhalter
+**And** `docs/betrieb.md` und das lokale `compose.yaml` beschreiben die neue Aufteilung; der Container auf 8085 läuft bis zum Go-live parallel
+**And** (aus der Epic-1-Retrospektive) eine abgelaufene Session beim Absenden des Vorschau-Formulars führt zurück auf `/vorschau` statt auf die 403-Seite, mit Test
+
+_Neu 2026-12-19 (Sprint Change Proposal 2026-12-19)._
 
 ## Epic 2: Gästeverwaltung: Peter pflegt Haushalte, Rollen und Konten
 
@@ -1477,7 +1506,7 @@ damit alle Besucher die Homepage sehen und alte Links weiter funktionieren.
 
 **Given** die Konfiguration Go-live (Kontextpfad `/`, Gate aus)
 **When** die App startet
-**Then** erscheint unter `/` die Homepage der App ohne Vorschau-Login, Login und Rollen funktionieren unverändert (FR-48, FR-47)
+**Then** erscheint unter `/` die Homepage der App statt des Platzhalters ohne Vorschau-Login, Login und Rollen funktionieren unverändert (FR-48, FR-47)
 **And** Aufrufe von `/produktion/**` werden mit 301 auf denselben Pfad ohne Präfix umgeleitet, inkl. Query-String (AR-20)
 **And** Magic Links und Mail-Links verwenden die konfigurierte Basis-URL ohne Präfix (AR-20)
 **And** ein Test startet die App im Go-live-Modus und prüft Homepage, 301 und Login

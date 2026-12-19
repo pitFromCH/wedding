@@ -176,10 +176,10 @@ Planungsannahmen; das Hochzeitsdatum ist fix, alle anderen Daten sind verschiebb
 
 ### F10 – Vorschau & Go-live
 
-- **FR-45** Bis zum Go-live sehen Besucher unter `/` immer die bestehende Platzhalterseite (Inhalt gemäss `platzhalter/`).
+- **FR-45** Bis zum Go-live sehen Besucher unter `/` immer die bestehende Platzhalterseite (Inhalt gemäss `platzhalter/`), und zwar unter derselben Adresse wie die App; die App liegt in einem eigenen Bereich darunter (z. B. `/produktion`).
 - **FR-46** Die App ist bis zum Go-live in einem eigenen Bereich erreichbar, geschützt durch einen gemeinsamen Vorschau-Login; der Zugang wird per Cookie 30 Tage gemerkt.
 - **FR-47** Nach dem Vorschau-Login funktioniert die App vollständig, inkl. persönlicher Logins und Rollen.
-- **FR-48** Der Go-live erfolgt per Umkonfiguration ohne Code-Änderung: Der Vorschau-Login entfällt und Besucher sehen unter `/` die Homepage der App statt der Platzhalterseite. _(Wie Platzhalter- und App-Container zusammenspielen, klärt die Architektur – siehe Addendum.)_
+- **FR-48** Der Go-live erfolgt per Umkonfiguration ohne Code-Änderung: Der Vorschau-Login entfällt und Besucher sehen unter `/` die Homepage der App statt der Platzhalterseite. _(Die App liefert den Platzhalter bis zum Go-live selbst unter `/` aus; mit dem Go-live entfällt er automatisch – siehe Architektur AD-15.)_
 - **FR-49** Vor dem Go-live können alle Testdaten (Gäste, Rückmeldungen, Reservationen, Fotos, Geschenke) zurückgesetzt werden; das Administratorkonto bleibt erhalten.
 - **FR-50** Das erste Administratorkonto wird direkt angelegt, ohne Magic Link; die Zugangsdaten kommen ausschliesslich aus der Laufzeitkonfiguration (Umgebungsvariable/Secret).
 

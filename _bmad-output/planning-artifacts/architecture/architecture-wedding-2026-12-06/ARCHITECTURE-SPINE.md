@@ -147,7 +147,7 @@ stateDiagram-v2
 
 - **Binds:** all (Templates, Controller, Mails), F10
 - **Prevents:** dass die App nach dem Umstellen von `/produktion` auf `/` kaputte Links, Redirects oder Cookies hat oder alte Links aus Mails ins Leere führen.
-- **Rule:** `server.servlet.context-path` kommt aus Env (`/produktion` vor, `/` nach Go-live). Alle Links via Thymeleaf `@{...}`; Redirects und Cookies kontextrelativ; Links in Mails aus der konfigurierten Basis-URL. `server.forward-headers-strategy=framework` (Profil `nas`: `none`, siehe AD-15). Kein absoluter Pfad und kein Host im Code oder Template. Nach Go-live leitet die App `/produktion/**` per 301 auf denselben Pfad ohne Präfix um.
+- **Rule:** `server.servlet.context-path` kommt aus Env (`/produktion` vor, `/` nach Go-live). Alle Links via Thymeleaf `@{...}`; Redirects und Cookies kontextrelativ; Links in Mails aus der konfigurierten Basis-URL. `server.forward-headers-strategy=framework` (Profil `nas`: `none`, siehe AD-15). Kein absoluter Pfad und kein Host im Code oder Template. Nach Go-live leitet die App `/produktion/**` per 301 auf denselben Pfad ohne Präfix um. Solange der Kontextpfad nicht `/` ist, gehört `/` ausserhalb davon dem Platzhalter (AD-15).
 
 ### AD-10 — Genau eine App-Instanz, Sessions im Arbeitsspeicher [ADOPTED]
 
@@ -179,7 +179,7 @@ stateDiagram-v2
 - **Prevents:** Secrets im Git oder Image, uneinheitliche Konfigurationswege und doppelt angelegte Admin-Konten.
 - **Rule:** Spring-Profile `local` und `nas` plus Env-Variablen. Secrets nur als Docker-Secret/Env, nie im Git und nie im Image: DB, SMTP, DeepL, Vorschau-Passwort, HMAC-Schlüssel des Vorschau-Gates, Zugangsdaten des ersten Admin-Kontos. Das Admin-Konto wird beim Start idempotent aus Env angelegt. Im Repo liegt nur `.env.example` ohne Werte.
 
-### AD-15 — TLS in der App mit ACME, kein Reverse-Proxy [ADOPTED, geändert 2026-12-13]
+### AD-15 — TLS in der App mit ACME, kein Reverse-Proxy [ADOPTED, geändert 2026-12-13 und 2026-12-19]
 
 - **Binds:** NFR-1, NFR-16, F10 (FR-45, FR-48)
 - **Prevents:** Zertifikate im Image oder Repo, abgelaufene Zertifikate durch Handarbeit, `http://`-Links und vom Client gefälschte `X-Forwarded-*`-Header.
@@ -188,9 +188,10 @@ stateDiagram-v2
   - Let's Encrypt holt und erneuert die App selbst per ACME (Bibliothek acme4j, Story 8.4); Kontoschlüssel in `/data/tls/`. Bis dahin legt Peter das Zertifikat von Hand ab.
   - Challenge-Weg wird in Story 8.4 entschieden, weil Router-Port 80 heute auf einen bestehenden Apache zeigt: HTTP-01 über Port 80 direkt oder über den Apache auf einen ACME-Port der App, der nur `/.well-known/acme-challenge/**` beantwortet und sonst auf HTTPS umleitet, oder DNS-01.
   - Kein Reverse-Proxy und kein nginx vor der App; Profil `nas`: `forward-headers-strategy=none`.
-  - Ports: App `8086` → intern `8080` (HTTPS, öffentlich), ACME-Port (HTTP, nur bei HTTP-01), Platzhalter `8085` unverändert bis Go-live, Management `8081` nur intern, MariaDB nie publiziert.
+  - Platzhalter in der App: Ist der Kontextpfad nicht `/`, liefert der eingebettete Tomcat zusätzlich einen statischen Bereich auf `/` mit den Dateien aus `platzhalter/` (im Image, read-only) aus; Unbekanntes ausserhalb des Kontextpfads zeigt den Platzhalter. Kein Spring, kein Gate, keine Session. Header wie der bisherige nginx: `X-Content-Type-Options`, `Referrer-Policy`, keine Server-Version, `index.html` mit `no-cache`; keine strikte CSP (Inline-Code und Google Fonts im Platzhalter). Mit Kontextpfad `/` gibt es diesen Bereich nicht.
+  - Ports: App `8086` → intern `8080` (HTTPS, öffentlich; `/` = Platzhalter, `/produktion` = App bis Go-live), ACME-Port (HTTP, nur bei HTTP-01), alter Platzhalter-Container `8085` läuft parallel bis Go-live, Management `8081` nur intern, MariaDB nie publiziert.
   - HSTS setzt die App ab Go-live per Env; vorher aus, weil der Platzhalter auf demselben Host per HTTP läuft.
-  - Go-live ohne Code-Änderung: Kontextpfad `/` (AD-9), Vorschau-Gate aus (AD-8), HSTS an, Platzhalter-Container stoppen, Router-Freigabe 8085 schliessen. Gäste-Adresse `https://janaundclaudio.andreses.ch:8086`.
+  - Go-live ohne Code-Änderung: Kontextpfad `/` (AD-9; damit entfällt der Platzhalter in der App), Vorschau-Gate aus (AD-8), HSTS an, Platzhalter-Container 8085 stoppen, Router-Freigabe 8085 schliessen. Gäste-Adresse `https://janaundclaudio.andreses.ch:8086`.
 
 ### AD-16 — Image: Dockerfile paketiert nur, jlink, non-root, read-only [ADOPTED]
 
@@ -217,7 +218,7 @@ stateDiagram-v2
 - **Rule:**
   - Logs nur nach stdout; keine E-Mail-Adressen, Tokens oder Passwörter im Log. Docker-Log-Rotation (`max-size`, `max-file`).
   - `/actuator/health` auf separatem `management.server.port`, nicht publiziert; Docker-Healthcheck und `restart: unless-stopped`.
-  - CSP, `X-Content-Type-Options`, `Referrer-Policy`, keine Server-Version und (ab Go-live) HSTS setzt die App (AD-15); der Platzhalter-nginx behält seine eigenen Header. CSP strikt `'self'`: kein Inline-Script, keine Inline-Handler; Daten an Skripte nur über `data-*`-Attribute.
+  - CSP, `X-Content-Type-Options`, `Referrer-Policy`, keine Server-Version und (ab Go-live) HSTS setzt die App (AD-15); der Platzhalter (in der App unter `/` und im alten Container auf 8085) hat eigene, schwächere Header ohne strikte CSP, weil er unverändert übernommen wird. CSP strikt `'self'`: kein Inline-Script, keine Inline-Handler; Daten an Skripte nur über `data-*`-Attribute.
   - Backup: Die Synology-Sicherung sichert täglich MariaDB und Volume `/data`.
   - Caching: dynamische Seiten `Cache-Control: no-store`; statische Assets mit Versions-Hash im Dateinamen und langem Cache; kein Proxy-Cache vor der App.
   - Release-Ablauf: DB-Dump vor `docker load`; Rollback = vorheriges Image plus Restore des Dumps (Flyway nur vorwärts).
@@ -287,7 +288,7 @@ stateDiagram-v2
 ```mermaid
 flowchart LR
   I["Internet"] -->|"HTTP :8085 (bis Go-live)"| N["Platzhalter-nginx<br/>read-only, non-root"]
-  I -->|"HTTPS :8086"| A["App-Container :8086 -> :8080<br/>TLS aus /data/tls, eine Instanz,<br/>non-root, read-only"]
+  I -->|"HTTPS :8086"| A["App-Container :8086 -> :8080<br/>/ = Platzhalter, /produktion = App<br/>TLS aus /data/tls, eine Instanz,<br/>non-root, read-only"]
   I -.->|"ACME-Challenge (Weg offen, Story 8.4)"| A
   A -->|"ACME"| LE["Let's Encrypt"]
   A --> DB[("MariaDB 10.11<br/>Container, nicht publiziert")]
@@ -302,7 +303,8 @@ flowchart LR
 
 | Schalter | Vorschau | Go-live |
 | --- | --- | --- |
-| Platzhalter-Container / Router 8085 | läuft, liefert `/` | gestoppt, Freigabe zu |
+| `/` auf Port 8086 | Platzhalter (aus der App) | Homepage der App |
+| Platzhalter-Container / Router 8085 | läuft parallel (alte Adresse) | gestoppt, Freigabe zu |
 | HSTS | aus | an |
 | Gäste-Adresse | `https://…:8086/produktion` (mit Gate) | `https://…:8086` |
 | `server.servlet.context-path` | `/produktion` | `/` |
