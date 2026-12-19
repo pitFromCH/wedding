@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="de" dir="ltr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Jana &amp; Claudio · 7. August 2027</title>
+  <meta name="description" content="Hochzeitswebsite von Jana &amp; Claudio">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#4d4b27">
+  <link rel="icon" href="data:,">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Aref+Ruqaa:wght@400;700&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=EB+Garamond:ital,wght@0,400;0,500;1,400&family=Pinyon+Script&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="../shared/wedding.css">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body data-wedding="wedding4">
+  <a class="skip-link" href="#main" data-i18n="skip"></a>
+
+  <!-- painterly look for the envelope liner (used via CSS filter) -->
+  <svg class="w4-defs" aria-hidden="true" focusable="false" width="0" height="0">
+    <filter id="w4Paint" x="-5%" y="-5%" width="110%" height="110%" color-interpolation-filters="sRGB">
+      <feTurbulence type="fractalNoise" baseFrequency=".022 .03" numOctaves="2" seed="7" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="9" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+  </svg>
+
+  <!-- ============================ HEADER ============================ -->
+  <header class="w4-head" id="w4Head">
+    <a class="w4-mono" href="#top" data-i18n="w4.mono" data-i18n-attr="aria-label:common.home"></a>
+    <div class="w4-head__actions">
+      <div class="wl-lang" data-lang-switch></div>
+      <button type="button" class="w4-burger" id="w4MenuBtn" aria-expanded="false" aria-controls="w4Menu" data-i18n-attr="aria-label:nav.menuOpen">
+        <span class="w4-burger__label" data-i18n="w4.menu"></span>
+        <span class="w4-burger__icon" aria-hidden="true"><i></i><i></i><i></i></span>
+      </button>
+    </div>
+  </header>
+
+  <!-- ============================ MENU (overlay) ============================ -->
+  <nav class="w4-menu" id="w4Menu" data-i18n-attr="aria-label:nav.primary">
+    <p class="w4-menu__title" data-i18n="w4.sections"></p>
+    <ol class="w4-menu__list" id="w4MenuList"></ol>
+    <p class="w4-menu__foot"><a href="#" data-logout data-i18n="nav.logout"></a></p>
+  </nav>
+
+  <main id="main">
+
+    <!-- ============================ INTRO: photo booth ============================ -->
+    <section class="intro" id="top" data-nav="nav.home" aria-labelledby="intro-names">
+      <h1 class="intro__names" id="intro-names">
+        <span data-i18n="couple.bride"></span>
+        <span class="intro__amp" data-i18n="couple.amp"></span>
+        <span data-i18n="couple.groom"></span>
+      </h1>
+      <p class="intro__sub" data-i18n="w4.married"></p>
+
+      <p class="plaque">
+        <span class="plaque__screw" aria-hidden="true"></span>
+        <span class="plaque__line" data-i18n="w4.plaque"></span>
+        <span class="plaque__line wl-ltr" data-i18n="w4.date"></span>
+        <span class="plaque__screw" aria-hidden="true"></span>
+      </p>
+
+      <div class="booth" id="booth">
+        <div class="booth__well">
+          <span class="booth__slot" aria-hidden="true"></span>
+          <div class="booth__out">
+            <figure class="strip booth__strip" id="boothStrip" role="img" data-i18n-attr="aria-label:w4.strip.alt">
+              <img src="../shared/img/hero-1.jpg" alt="">
+              <img src="../shared/img/gallery-03.jpg" alt="">
+              <img src="../shared/img/story-4.jpg" alt="">
+            </figure>
+          </div>
+        </div>
+      </div>
+
+      <p class="intro__cta">
+        <a class="w4-btn" href="#einladung" id="w4Open" data-i18n="w4.open"></a>
+      </p>
+      <p class="intro__greet" data-greeting></p>
+    </section>
+
+    <!-- ============================ COLLAGE (navigation) ============================ -->
+    <section class="invite" id="einladung" data-nav="w4.invite" aria-labelledby="card-names">
+      <div class="collage" id="collage">
+
+        <div class="cl-env" aria-hidden="true">
+          <div class="cl-env__back"></div>
+          <div class="cl-env__liner"><img src="../shared/img/gallery-07.jpg" alt="" loading="lazy"></div>
+          <div class="cl-env__pocket"></div>
+        </div>
+
+        <button type="button" class="cl-record" id="w4Record" aria-pressed="false" data-i18n-attr="aria-label:w4.play">
+          <svg class="cl-record__ring" viewBox="0 0 100 100" aria-hidden="true" focusable="false">
+            <defs><path id="w4RecPath" d="M50 50m-37 0a37 37 0 1 1 74 0a37 37 0 1 1-74 0"/></defs>
+            <text><textPath href="#w4RecPath" startOffset="25%" text-anchor="middle" data-i18n="w4.listen"></textPath></text>
+          </svg>
+          <span class="cl-record__disc" aria-hidden="true"><img src="../shared/img/gallery-12.jpg" alt="" loading="lazy"></span>
+          <span class="cl-record__icon" aria-hidden="true"></span>
+        </button>
+
+        <figure class="strip cl-strip" role="img" data-i18n-attr="aria-label:w4.strip.alt">
+          <img src="../shared/img/gallery-05.jpg" alt="" loading="lazy">
+          <img src="../shared/img/couple.jpg" alt="" loading="lazy">
+          <img src="../shared/img/hero-3.jpg" alt="" loading="lazy">
+        </figure>
+
+        <article class="notch cl-card">
+          <div class="notch__in">
+            <p class="cl-card__pre" data-i18n="w4.card.pre"></p>
+            <h2 class="cl-card__names" id="card-names">
+              <span data-i18n="couple.bride"></span>
+              <span class="cl-card__amp" data-i18n="couple.amp"></span>
+              <span data-i18n="couple.groom"></span>
+            </h2>
+            <p class="cl-card__date wl-ltr" data-i18n="w4.date"></p>
+            <p class="cl-card__place"><span data-i18n="w4.card.time"></span><br><span data-c="events.apero.place"></span></p>
+          </div>
+        </article>
+
+        <div class="cl-flowers cl-flowers--a" aria-hidden="true"><svg viewBox="0 0 160 190" aria-hidden="true" focusable="false"><defs><radialGradient id="flap" cx=".4" cy=".35" r=".8"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#dfe3c6"/></radialGradient><linearGradient id="flac" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".7" stop-color="#ecebdd"/><stop offset="1" stop-color="#c9cbb0"/></linearGradient><symbol id="flaf" viewBox="-10 -10 20 20" overflow="visible"><g fill="url(#flap)" stroke="#b9bd98" stroke-width=".4"><path d="M0 0C-3-2-4-7 0-8 4-7 3-2 0 0Z"/><path d="M0 0C2-3 7-4 8 0 7 4 2 3 0 0Z"/><path d="M0 0C3 2 4 7 0 8-4 7-3 2 0 0Z"/><path d="M0 0C-2 3-7 4-8 0-7-4-2-3 0 0Z"/></g><circle r="1.1" fill="#a9b277"/></symbol></defs><path d="M140 118 q 3 35 -2 70" stroke="#6f7a3e" stroke-width="1.2" fill="none"/><ellipse cx="139.3" cy="122" rx="2.6" ry="4" fill="#7d8a45"/><ellipse cx="140.3" cy="132" rx="2.6" ry="4" fill="#6c7739"/><ellipse cx="140.4" cy="142" rx="2.6" ry="4" fill="#7d8a45"/><ellipse cx="141.1" cy="152" rx="2.6" ry="4" fill="#7d8a45"/><ellipse cx="140.2" cy="162" rx="2.6" ry="4" fill="#6c7739"/><ellipse cx="141.1" cy="172" rx="2.6" ry="4" fill="#7d8a45"/><ellipse cx="141.2" cy="182" rx="2.6" ry="4" fill="#8e9a52"/><path d="M150 112 q 3 25 -2 50" stroke="#6f7a3e" stroke-width="1.2" fill="none"/><ellipse cx="150.3" cy="116" rx="2.6" ry="4" fill="#7d8a45"/><ellipse cx="150.8" cy="126" rx="2.6" ry="4" fill="#7d8a45"/><ellipse cx="149.7" cy="136" rx="2.6" ry="4" fill="#6c7739"/><ellipse cx="149.2" cy="146" rx="2.6" ry="4" fill="#7d8a45"/><ellipse cx="149.5" cy="156" rx="2.6" ry="4" fill="#6c7739"/><g transform="translate(70 2) rotate(8) scale(1.1)"><path d="M10 40 C 12 60, 14 80, 12 110" stroke="#7c8a43" stroke-width="2.4" fill="none"/><path d="M10 40C5 27 8 11 22 4c8-4 16 0 14 4-6 0-10 6-12 14-2 8-8 14-14 18z" fill="url(#flac)" stroke="#c7c8ae" stroke-width=".6"/><path d="M14 33c2-6 5-11 9-15" stroke="#e1c04f" stroke-width="2.2" stroke-linecap="round" fill="none"/></g><g transform="translate(104 26) rotate(28) scale(0.95)"><path d="M10 40 C 12 60, 14 80, 12 110" stroke="#7c8a43" stroke-width="2.4" fill="none"/><path d="M10 40C5 27 8 11 22 4c8-4 16 0 14 4-6 0-10 6-12 14-2 8-8 14-14 18z" fill="url(#flac)" stroke="#c7c8ae" stroke-width=".6"/><path d="M14 33c2-6 5-11 9-15" stroke="#e1c04f" stroke-width="2.2" stroke-linecap="round" fill="none"/></g><ellipse cx="88" cy="81.4" rx="17.7" ry="7" fill="#65703a" transform="rotate(270 88 81.4)"/><ellipse cx="40.7" cy="122.6" rx="13.7" ry="7" fill="#65703a" transform="rotate(159.6 40.7 122.6)"/><ellipse cx="137" cy="104.8" rx="12.2" ry="7" fill="#65703a" transform="rotate(346.4 137 104.8)"/><ellipse cx="138.3" cy="109.7" rx="14.2" ry="7" fill="#65703a" transform="rotate(355.6 138.3 109.7)"/><ellipse cx="42.5" cy="125.2" rx="15.6" ry="7" fill="#65703a" transform="rotate(154.5 42.5 125.2)"/><ellipse cx="130.9" cy="96" rx="15.1" ry="7" fill="#65703a" transform="rotate(328.4 130.9 96)"/><use href="#flaf" x="69.3" y="67.8" width="22.3" height="22.3" transform="rotate(33.3 80.5 79)"/><use href="#flaf" x="89.5" y="76.5" width="19.5" height="19.5" transform="rotate(1.1 99.3 86.2)"/><use href="#flaf" x="39.5" y="75.5" width="22.6" height="22.6" transform="rotate(20.5 50.8 86.8)"/><use href="#flaf" x="82.7" y="77.1" width="21.9" height="21.9" transform="rotate(0.1 93.6 88)"/><use href="#flaf" x="67.5" y="79.5" width="21.1" height="21.1" transform="rotate(71.7 78 90)"/><use href="#flaf" x="65.1" y="80.5" width="20.6" height="20.6" transform="rotate(77.9 75.4 90.8)"/><use href="#flaf" x="102.7" y="81.7" width="22.4" height="22.4" transform="rotate(15 114 92.9)"/><use href="#flaf" x="103" y="85.9" width="17.8" height="17.8" transform="rotate(82.5 111.9 94.8)"/><use href="#flaf" x="59.8" y="85.8" width="19.7" height="19.7" transform="rotate(48.7 69.6 95.6)"/><use href="#flaf" x="35.3" y="84.6" width="22.1" height="22.1" transform="rotate(56.5 46.4 95.6)"/><use href="#flaf" x="25.6" y="88.2" width="21.9" height="21.9" transform="rotate(68.8 36.5 99.2)"/><use href="#flaf" x="27.4" y="89.7" width="20.8" height="20.8" transform="rotate(22.4 37.8 100.1)"/><use href="#flaf" x="82" y="90.3" width="23.5" height="23.5" transform="rotate(44.4 93.7 102.1)"/><use href="#flaf" x="54.5" y="90.9" width="22.6" height="22.6" transform="rotate(45.4 65.8 102.2)"/><use href="#flaf" x="31.3" y="95.2" width="20.1" height="20.1" transform="rotate(48.9 41.3 105.3)"/><use href="#flaf" x="78.7" y="95.6" width="19.4" height="19.4" transform="rotate(42.4 88.5 105.3)"/><use href="#flaf" x="24.8" y="95.2" width="23.4" height="23.4" transform="rotate(27.5 36.5 106.9)"/><use href="#flaf" x="51.4" y="96.9" width="20.3" height="20.3" transform="rotate(78.9 61.5 107)"/><use href="#flaf" x="95" y="97.5" width="19.2" height="19.2" transform="rotate(35.6 104.6 107)"/><use href="#flaf" x="58.5" y="96.1" width="23.3" height="23.3" transform="rotate(60.5 70.1 107.7)"/><use href="#flaf" x="54.7" y="99.6" width="20.6" height="20.6" transform="rotate(84.5 65 109.9)"/><use href="#flaf" x="52.3" y="101.7" width="22.2" height="22.2" transform="rotate(30 63.5 112.8)"/><use href="#flaf" x="52.8" y="103.4" width="20.3" height="20.3" transform="rotate(1 63 113.5)"/><use href="#flaf" x="109.8" y="104.9" width="19.7" height="19.7" transform="rotate(26.3 119.6 114.8)"/><use href="#flaf" x="95.9" y="106.2" width="19.1" height="19.1" transform="rotate(72.3 105.4 115.8)"/><use href="#flaf" x="33.3" y="106.8" width="19.9" height="19.9" transform="rotate(20.6 43.3 116.7)"/><use href="#flaf" x="105.5" y="105.5" width="23.7" height="23.7" transform="rotate(3.4 117.3 117.4)"/><use href="#flaf" x="24.7" y="107" width="21.4" height="21.4" transform="rotate(65.9 35.3 117.7)"/><use href="#flaf" x="52.8" y="107.1" width="23" height="23" transform="rotate(44.2 64.3 118.6)"/><use href="#flaf" x="65.8" y="108.5" width="22.2" height="22.2" transform="rotate(32 76.9 119.6)"/><use href="#flaf" x="52.8" y="108.1" width="23.5" height="23.5" transform="rotate(29.3 64.6 119.8)"/><use href="#flaf" x="80.2" y="112.3" width="21.5" height="21.5" transform="rotate(45.8 91 123.1)"/><use href="#flaf" x="70.9" y="112.8" width="21.1" height="21.1" transform="rotate(89.6 81.5 123.4)"/><use href="#flaf" x="35.1" y="112.5" width="23.8" height="23.8" transform="rotate(48.1 47 124.4)"/><use href="#flaf" x="80.5" y="117" width="17.4" height="17.4" transform="rotate(58.5 89.2 125.7)"/><use href="#flaf" x="75.1" y="115.9" width="21" height="21" transform="rotate(11.6 85.6 126.4)"/><use href="#flaf" x="109.1" y="116.3" width="22.4" height="22.4" transform="rotate(58.1 120.3 127.5)"/><use href="#flaf" x="35.4" y="122.4" width="17.2" height="17.2" transform="rotate(77.4 44 131)"/><use href="#flaf" x="89.5" y="121.8" width="19.6" height="19.6" transform="rotate(0.6 99.3 131.6)"/><use href="#flaf" x="104.5" y="123.7" width="21.2" height="21.2" transform="rotate(50.6 115.1 134.3)"/><use href="#flaf" x="60.4" y="124.1" width="23" height="23" transform="rotate(39.9 71.9 135.6)"/><use href="#flaf" x="74" y="128.8" width="19.8" height="19.8" transform="rotate(86.4 83.9 138.7)"/><use href="#flaf" x="77.2" y="129.4" width="22.5" height="22.5" transform="rotate(47.4 88.5 140.7)"/><use href="#flaf" x="102.4" y="132.8" width="17" height="17" transform="rotate(19.2 110.9 141.3)"/><use href="#flaf" x="58.6" y="133.6" width="18.6" height="18.6" transform="rotate(84.9 67.9 142.9)"/><use href="#flaf" x="82.1" y="136.3" width="17.1" height="17.1" transform="rotate(6.3 90.7 144.9)"/></svg></div>
+
+        <a class="cl-badge" href="#details">
+          <svg class="cl-badge__shape" viewBox="0 0 200 200" aria-hidden="true" focusable="false"><path d="M198 100 L197.7 102.6 L196.9 105.1 L195.6 107.5 L193.9 109.9 L192 112.1 L189.9 114.2 L187.9 116.3 L186.1 118.3 L184.5 120.3 L183.3 122.3 L182.5 124.4 L182.1 126.7 L182.1 129.1 L182.4 131.6 L182.9 134.3 L183.5 137.2 L184 140.1 L184.4 143 L184.5 145.9 L184.2 148.6 L183.4 151.1 L182.2 153.4 L180.5 155.3 L178.4 156.9 L175.9 158.2 L173.2 159.3 L170.3 160.1 L167.4 160.7 L164.7 161.4 L162.1 162.1 L159.7 162.9 L157.6 164 L155.9 165.4 L154.4 167.1 L153.1 169.2 L152 171.6 L151 174.2 L149.9 176.9 L148.8 179.6 L147.5 182.3 L146 184.7 L144.2 186.7 L142.1 188.4 L139.8 189.5 L137.3 190.1 L134.6 190.2 L131.8 189.9 L129 189.3 L126.2 188.4 L123.4 187.4 L120.7 186.4 L118.2 185.6 L115.8 185.1 L113.5 185 L111.2 185.3 L109 186 L106.9 187.2 L104.6 188.6 L102.4 190.3 L100 192 L97.5 193.7 L95 195.1 L92.4 196.3 L89.8 196.9 L87.2 197.1 L84.7 196.7 L82.2 195.8 L79.9 194.4 L77.8 192.5 L75.8 190.4 L73.9 188.1 L72.1 185.7 L70.4 183.5 L68.7 181.5 L66.9 179.9 L65 178.6 L62.9 177.7 L60.7 177.2 L58.2 177 L55.5 177.1 L52.7 177.2 L49.7 177.4 L46.8 177.5 L43.9 177.3 L41.1 176.8 L38.6 175.9 L36.4 174.5 L34.5 172.7 L33 170.6 L31.9 168.1 L31.2 165.3 L30.7 162.4 L30.4 159.4 L30.2 156.5 L29.9 153.8 L29.5 151.2 L28.8 148.9 L27.9 146.8 L26.5 145 L24.8 143.4 L22.8 141.9 L20.5 140.5 L17.9 139.1 L15.4 137.7 L12.9 136.1 L10.6 134.3 L8.6 132.4 L7.1 130.2 L6 127.8 L5.5 125.3 L5.6 122.7 L6.1 120 L7 117.2 L8.2 114.5 L9.6 111.9 L10.9 109.4 L12.2 106.9 L13.2 104.6 L13.8 102.3 L14 100 L13.8 97.7 L13.2 95.4 L12.2 93.1 L10.9 90.6 L9.6 88.1 L8.2 85.5 L7 82.8 L6.1 80 L5.6 77.3 L5.5 74.7 L6 72.2 L7.1 69.8 L8.6 67.6 L10.6 65.7 L12.9 63.9 L15.4 62.3 L17.9 60.9 L20.5 59.5 L22.8 58.1 L24.8 56.6 L26.5 55 L27.9 53.2 L28.8 51.1 L29.5 48.8 L29.9 46.2 L30.2 43.5 L30.4 40.6 L30.7 37.6 L31.2 34.7 L31.9 31.9 L33 29.4 L34.5 27.3 L36.4 25.5 L38.6 24.1 L41.1 23.2 L43.9 22.7 L46.8 22.5 L49.7 22.6 L52.7 22.8 L55.5 22.9 L58.2 23 L60.7 22.8 L62.9 22.3 L65 21.4 L66.9 20.1 L68.7 18.5 L70.4 16.5 L72.1 14.3 L73.9 11.9 L75.8 9.6 L77.8 7.5 L79.9 5.6 L82.2 4.2 L84.7 3.3 L87.2 2.9 L89.8 3.1 L92.4 3.7 L95 4.9 L97.5 6.3 L100 8 L102.4 9.7 L104.6 11.4 L106.9 12.8 L109 14 L111.2 14.7 L113.5 15 L115.8 14.9 L118.2 14.4 L120.7 13.6 L123.4 12.6 L126.2 11.6 L129 10.7 L131.8 10.1 L134.6 9.8 L137.3 9.9 L139.8 10.5 L142.1 11.6 L144.2 13.3 L146 15.3 L147.5 17.7 L148.8 20.4 L149.9 23.1 L151 25.8 L152 28.4 L153.1 30.8 L154.4 32.9 L155.9 34.6 L157.6 36 L159.7 37.1 L162.1 37.9 L164.7 38.6 L167.4 39.3 L170.3 39.9 L173.2 40.7 L175.9 41.8 L178.4 43.1 L180.5 44.7 L182.2 46.6 L183.4 48.9 L184.2 51.4 L184.5 54.1 L184.4 57 L184 59.9 L183.5 62.8 L182.9 65.7 L182.4 68.4 L182.1 70.9 L182.1 73.3 L182.5 75.6 L183.3 77.7 L184.5 79.7 L186.1 81.7 L187.9 83.7 L189.9 85.8 L192 87.9 L193.9 90.1 L195.6 92.5 L196.9 94.9 L197.7 97.4Z" fill="#c3c49d"/><path d="M187 100 L186.8 102.3 L186.1 104.5 L185 106.7 L183.6 108.8 L181.9 110.8 L180.2 112.7 L178.5 114.6 L176.9 116.4 L175.6 118.1 L174.5 120 L173.8 121.9 L173.5 123.9 L173.4 126 L173.6 128.3 L174 130.6 L174.4 133.1 L174.8 135.7 L175.1 138.3 L175.1 140.8 L174.8 143.2 L174.1 145.4 L173 147.4 L171.5 149.1 L169.6 150.6 L167.5 151.8 L165.1 152.7 L162.7 153.5 L160.2 154.2 L157.8 154.8 L155.5 155.5 L153.4 156.3 L151.6 157.3 L150 158.6 L148.7 160.1 L147.5 161.9 L146.5 164 L145.5 166.2 L144.5 168.6 L143.5 170.9 L142.2 173.2 L140.9 175.3 L139.2 177 L137.4 178.4 L135.4 179.5 L133.1 180 L130.8 180.2 L128.3 180 L125.8 179.5 L123.3 178.7 L120.9 178 L118.5 177.2 L116.3 176.6 L114.1 176.2 L112.1 176.1 L110.1 176.4 L108.1 177 L106.1 178 L104.1 179.2 L102.1 180.6 L100 182 L97.8 183.4 L95.6 184.6 L93.3 185.5 L91 186.1 L88.6 186.2 L86.4 185.9 L84.2 185.1 L82.2 183.8 L80.2 182.3 L78.4 180.5 L76.7 178.5 L75.1 176.5 L73.6 174.6 L72 172.9 L70.4 171.5 L68.7 170.4 L66.8 169.6 L64.8 169.1 L62.6 168.9 L60.3 168.8 L57.8 168.9 L55.2 169 L52.6 169 L50.1 168.7 L47.7 168.2 L45.5 167.4 L43.5 166.1 L41.9 164.6 L40.5 162.7 L39.5 160.5 L38.8 158.1 L38.3 155.6 L37.9 153 L37.7 150.5 L37.4 148.1 L36.9 145.8 L36.3 143.8 L35.4 141.9 L34.2 140.3 L32.7 138.8 L31 137.5 L29 136.2 L26.8 134.9 L24.6 133.6 L22.5 132.1 L20.5 130.5 L18.8 128.7 L17.5 126.8 L16.6 124.7 L16.1 122.5 L16.1 120.1 L16.5 117.7 L17.3 115.3 L18.2 112.9 L19.3 110.6 L20.5 108.4 L21.5 106.2 L22.3 104.1 L22.8 102 L23 100 L22.8 98 L22.3 95.9 L21.5 93.8 L20.5 91.6 L19.3 89.4 L18.2 87.1 L17.3 84.7 L16.5 82.3 L16.1 79.9 L16.1 77.5 L16.6 75.3 L17.5 73.2 L18.8 71.3 L20.5 69.5 L22.5 67.9 L24.6 66.4 L26.8 65.1 L29 63.8 L31 62.5 L32.7 61.2 L34.2 59.7 L35.4 58.1 L36.3 56.2 L36.9 54.2 L37.4 51.9 L37.7 49.5 L37.9 47 L38.3 44.4 L38.8 41.9 L39.5 39.5 L40.5 37.3 L41.9 35.4 L43.5 33.9 L45.5 32.6 L47.7 31.8 L50.1 31.3 L52.6 31 L55.2 31 L57.8 31.1 L60.2 31.2 L62.6 31.1 L64.8 30.9 L66.8 30.4 L68.7 29.6 L70.4 28.5 L72 27.1 L73.6 25.4 L75.1 23.5 L76.7 21.5 L78.4 19.5 L80.2 17.7 L82.2 16.2 L84.2 14.9 L86.4 14.1 L88.6 13.8 L91 13.9 L93.3 14.5 L95.6 15.4 L97.8 16.6 L100 18 L102.1 19.4 L104.1 20.8 L106.1 22 L108.1 23 L110.1 23.6 L112.1 23.9 L114.1 23.8 L116.3 23.4 L118.5 22.8 L120.9 22 L123.3 21.3 L125.8 20.5 L128.3 20 L130.8 19.8 L133.1 20 L135.4 20.5 L137.4 21.6 L139.2 23 L140.9 24.7 L142.2 26.8 L143.5 29.1 L144.5 31.4 L145.5 33.8 L146.5 36 L147.5 38.1 L148.7 39.9 L150 41.4 L151.6 42.7 L153.4 43.7 L155.5 44.5 L157.8 45.2 L160.2 45.8 L162.7 46.5 L165.1 47.3 L167.5 48.2 L169.6 49.4 L171.5 50.9 L173 52.6 L174.1 54.6 L174.8 56.8 L175.1 59.2 L175.1 61.7 L174.8 64.3 L174.4 66.9 L174 69.4 L173.6 71.7 L173.4 74 L173.5 76.1 L173.8 78.1 L174.5 80 L175.6 81.9 L176.9 83.6 L178.5 85.4 L180.2 87.3 L181.9 89.2 L183.6 91.2 L185 93.3 L186.1 95.5 L186.8 97.7Z" fill="none" stroke="#e6e4cc" stroke-width="2.5"/><path d="M183 100 L182.8 102.2 L182.1 104.3 L181 106.4 L179.6 108.4 L178 110.3 L176.3 112.1 L174.6 113.8 L173 115.5 L171.7 117.2 L170.7 118.9 L170 120.7 L169.7 122.6 L169.6 124.7 L169.9 126.8 L170.3 129.1 L170.8 131.5 L171.2 134 L171.5 136.4 L171.6 138.9 L171.3 141.2 L170.7 143.3 L169.6 145.2 L168.2 146.8 L166.4 148.2 L164.3 149.3 L162 150.2 L159.6 150.9 L157.2 151.5 L154.8 152 L152.7 152.7 L150.7 153.4 L148.9 154.3 L147.4 155.5 L146.1 157 L145.1 158.7 L144.1 160.7 L143.2 162.9 L142.3 165.2 L141.4 167.5 L140.2 169.7 L138.9 171.7 L137.4 173.5 L135.7 174.8 L133.7 175.8 L131.6 176.3 L129.3 176.4 L127 176.2 L124.6 175.7 L122.2 174.9 L119.9 174.1 L117.6 173.3 L115.4 172.7 L113.4 172.3 L111.4 172.2 L109.5 172.4 L107.7 173 L105.8 174 L103.9 175.2 L102 176.6 L100 178 L97.9 179.4 L95.8 180.6 L93.6 181.5 L91.4 182.1 L89.2 182.2 L87 181.9 L85 181.1 L83 179.9 L81.2 178.4 L79.5 176.6 L77.9 174.7 L76.4 172.7 L74.9 170.9 L73.4 169.2 L71.9 167.8 L70.3 166.7 L68.5 166 L66.6 165.5 L64.5 165.4 L62.3 165.4 L59.9 165.5 L57.4 165.6 L54.9 165.7 L52.4 165.5 L50.1 165 L48 164.2 L46.1 163.1 L44.5 161.6 L43.3 159.8 L42.3 157.7 L41.7 155.3 L41.3 152.9 L41 150.4 L40.8 148 L40.5 145.6 L40.2 143.5 L39.6 141.5 L38.8 139.8 L37.6 138.2 L36.2 136.8 L34.5 135.6 L32.5 134.4 L30.4 133.2 L28.3 131.9 L26.2 130.6 L24.2 129.1 L22.6 127.4 L21.3 125.6 L20.4 123.6 L20 121.4 L20 119.2 L20.4 116.9 L21.2 114.6 L22.2 112.3 L23.3 110.1 L24.4 107.9 L25.5 105.9 L26.3 103.9 L26.8 101.9 L27 100 L26.8 98.1 L26.3 96.1 L25.5 94.1 L24.4 92.1 L23.3 89.9 L22.2 87.7 L21.2 85.4 L20.4 83.1 L20 80.8 L20 78.6 L20.4 76.4 L21.3 74.4 L22.6 72.6 L24.2 70.9 L26.2 69.4 L28.3 68.1 L30.4 66.8 L32.5 65.6 L34.5 64.4 L36.2 63.2 L37.6 61.8 L38.8 60.2 L39.6 58.5 L40.2 56.5 L40.5 54.4 L40.8 52 L41 49.6 L41.3 47.1 L41.7 44.7 L42.3 42.3 L43.3 40.2 L44.5 38.4 L46.1 36.9 L48 35.8 L50.1 35 L52.4 34.5 L54.9 34.3 L57.4 34.4 L59.9 34.5 L62.2 34.6 L64.5 34.6 L66.6 34.5 L68.5 34 L70.3 33.3 L71.9 32.2 L73.4 30.8 L74.9 29.1 L76.4 27.3 L77.9 25.3 L79.5 23.4 L81.2 21.6 L83 20.1 L85 18.9 L87 18.1 L89.2 17.8 L91.4 17.9 L93.6 18.5 L95.8 19.4 L97.9 20.6 L100 22 L102 23.4 L103.9 24.8 L105.8 26 L107.7 27 L109.5 27.6 L111.4 27.8 L113.4 27.7 L115.4 27.3 L117.6 26.7 L119.9 25.9 L122.2 25.1 L124.6 24.3 L127 23.8 L129.3 23.6 L131.6 23.7 L133.7 24.2 L135.7 25.2 L137.4 26.5 L138.9 28.3 L140.2 30.3 L141.4 32.5 L142.3 34.8 L143.2 37.1 L144.1 39.3 L145.1 41.3 L146.1 43 L147.4 44.5 L148.9 45.7 L150.7 46.6 L152.7 47.3 L154.8 48 L157.2 48.5 L159.6 49.1 L162 49.8 L164.3 50.7 L166.4 51.8 L168.2 53.2 L169.6 54.8 L170.7 56.7 L171.3 58.8 L171.6 61.1 L171.5 63.6 L171.2 66 L170.8 68.5 L170.3 70.9 L169.9 73.2 L169.6 75.3 L169.7 77.4 L170 79.3 L170.7 81.1 L171.7 82.8 L173 84.5 L174.6 86.2 L176.3 87.9 L178 89.7 L179.6 91.6 L181 93.6 L182.1 95.7 L182.8 97.8Z" fill="none" stroke="#8c8e5c" stroke-width="1"/></svg>
+          <span class="cl-badge__title" data-i18n="w4.details"></span>
+          <svg class="cl-badge__dove" viewBox="0 0 48 40" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 25c5 0 9-2 12-6 2 5 6 8 12 8-5 4-11 5-17 3l-6 5 2-7c-1 0-2-1-3-3z"/><path d="M18 19c-2-6 1-12 8-15 0 6-1 10-4 14"/><path d="M26 14c3-5 8-7 14-6-3 5-7 8-12 9"/><circle cx="9" cy="23" r=".6" fill="currentColor"/><path d="M22 31c1 3 0 6-3 8M25 30c2 2 2 5 1 7"/></svg>
+          <span class="cl-click" data-i18n="w4.click"></span>
+        </a>
+
+        <a class="cl-polaroid" href="#galerie">
+          <span class="cl-polaroid__img"><img src="../shared/img/hero-2.jpg" alt="" loading="lazy"></span>
+          <span class="cl-polaroid__cap" data-i18n="gallery.title"></span>
+        </a>
+
+        <a class="cl-swans" href="#story">
+          <svg class="cl-swans__svg" viewBox="0 0 100 60" aria-hidden="true" focusable="false"><defs><path id="w4Swan" d="M6 44C10 34 22 30 30 36C26 26 26 14 34 8C40 4 47 8 47 14L50 18C46 17 44 16 42 14C38 12 34 16 36 24C38 32 44 38 46 44C40 54 16 56 6 44Z"/></defs><g fill="#fbf8ee" stroke="#fbf8ee" stroke-width="6" stroke-linejoin="round"><use href="#w4Swan"/><use href="#w4Swan" transform="translate(100 0) scale(-1 1)"/></g><g fill="#ebe5cf" stroke="#9c9478" stroke-width=".7" stroke-linejoin="round"><use href="#w4Swan"/><use href="#w4Swan" transform="translate(100 0) scale(-1 1)"/></g><g fill="none" stroke="#b2aa8c" stroke-width=".6" stroke-linecap="round"><path d="M12 44C18 38 28 38 36 46M16 47C22 43 28 43 33 48"/><path d="M88 44C82 38 72 38 64 46M84 47C78 43 72 43 67 48"/></g><g fill="#5a5340"><circle cx="43" cy="12" r=".9"/><circle cx="57" cy="12" r=".9"/></g><path d="M47.6 16.6 50 18l2.4-1.4" fill="none" stroke="#c99a4a" stroke-width="1.2"/></svg>
+          <span class="cl-swans__text" data-i18n="story.title"></span>
+        </a>
+
+        <div class="cl-flowers cl-flowers--b" aria-hidden="true"><svg viewBox="0 0 150 200" aria-hidden="true" focusable="false"><defs><radialGradient id="flbp" cx=".4" cy=".35" r=".8"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#dfe3c6"/></radialGradient><linearGradient id="flbc" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".7" stop-color="#ecebdd"/><stop offset="1" stop-color="#c9cbb0"/></linearGradient><symbol id="flbf" viewBox="-10 -10 20 20" overflow="visible"><g fill="url(#flbp)" stroke="#b9bd98" stroke-width=".4"><path d="M0 0C-3-2-4-7 0-8 4-7 3-2 0 0Z"/><path d="M0 0C2-3 7-4 8 0 7 4 2 3 0 0Z"/><path d="M0 0C3 2 4 7 0 8-4 7-3 2 0 0Z"/><path d="M0 0C-2 3-7 4-8 0-7-4-2-3 0 0Z"/></g><circle r="1.1" fill="#a9b277"/></symbol></defs><g transform="translate(22 8) rotate(-14) scale(1.0)"><path d="M10 40 C 12 60, 14 80, 12 110" stroke="#7c8a43" stroke-width="2.4" fill="none"/><path d="M10 40C5 27 8 11 22 4c8-4 16 0 14 4-6 0-10 6-12 14-2 8-8 14-14 18z" fill="url(#flbc)" stroke="#c7c8ae" stroke-width=".6"/><path d="M14 33c2-6 5-11 9-15" stroke="#e1c04f" stroke-width="2.2" stroke-linecap="round" fill="none"/></g><g transform="translate(44 30) rotate(6) scale(0.85)"><path d="M10 40 C 12 60, 14 80, 12 110" stroke="#7c8a43" stroke-width="2.4" fill="none"/><path d="M10 40C5 27 8 11 22 4c8-4 16 0 14 4-6 0-10 6-12 14-2 8-8 14-14 18z" fill="url(#flbc)" stroke="#c7c8ae" stroke-width=".6"/><path d="M14 33c2-6 5-11 9-15" stroke="#e1c04f" stroke-width="2.2" stroke-linecap="round" fill="none"/></g><ellipse cx="62.4" cy="84.5" rx="12.5" ry="7" fill="#65703a" transform="rotate(260.2 62.4 84.5)"/><ellipse cx="26.6" cy="110.6" rx="16.6" ry="7" fill="#65703a" transform="rotate(195.2 26.6 110.6)"/><ellipse cx="76.9" cy="84.4" rx="15.4" ry="7" fill="#65703a" transform="rotate(278.8 76.9 84.4)"/><ellipse cx="42.7" cy="91.4" rx="16.3" ry="7" fill="#65703a" transform="rotate(232.7 42.7 91.4)"/><ellipse cx="64.9" cy="155.8" rx="12.9" ry="7" fill="#65703a" transform="rotate(96.5 64.9 155.8)"/><ellipse cx="38.4" cy="94.3" rx="16.1" ry="7" fill="#65703a" transform="rotate(225.5 38.4 94.3)"/><use href="#flbf" x="46.8" y="73.5" width="17" height="17" transform="rotate(73.7 55.3 82)"/><use href="#flbf" x="55.8" y="72" width="23.8" height="23.8" transform="rotate(69.4 67.7 83.9)"/><use href="#flbf" x="79.5" y="74" width="22.6" height="22.6" transform="rotate(37.4 90.8 85.3)"/><use href="#flbf" x="59.5" y="78.7" width="18.9" height="18.9" transform="rotate(11.5 68.9 88.1)"/><use href="#flbf" x="94.1" y="83" width="19.6" height="19.6" transform="rotate(23 103.9 92.8)"/><use href="#flbf" x="49.4" y="83.1" width="20.3" height="20.3" transform="rotate(8.5 59.5 93.2)"/><use href="#flbf" x="64.4" y="85.4" width="23.3" height="23.3" transform="rotate(41.5 76 97.1)"/><use href="#flbf" x="47.3" y="88.6" width="18.2" height="18.2" transform="rotate(23.4 56.4 97.7)"/><use href="#flbf" x="37.8" y="91.9" width="20.8" height="20.8" transform="rotate(37.2 48.3 102.3)"/><use href="#flbf" x="75.6" y="92.2" width="23.1" height="23.1" transform="rotate(48.1 87.1 103.8)"/><use href="#flbf" x="94" y="96.9" width="19.1" height="19.1" transform="rotate(58.6 103.5 106.4)"/><use href="#flbf" x="31.6" y="98.9" width="19.9" height="19.9" transform="rotate(33.4 41.6 108.8)"/><use href="#flbf" x="80.1" y="100.3" width="17.8" height="17.8" transform="rotate(5.3 89.1 109.2)"/><use href="#flbf" x="70.6" y="99.3" width="20.2" height="20.2" transform="rotate(50.4 80.7 109.3)"/><use href="#flbf" x="75.6" y="100.5" width="23.1" height="23.1" transform="rotate(85.5 87.1 112)"/><use href="#flbf" x="78.2" y="102" width="20.3" height="20.3" transform="rotate(57.1 88.3 112.1)"/><use href="#flbf" x="34.8" y="102.7" width="19.5" height="19.5" transform="rotate(9.7 44.6 112.5)"/><use href="#flbf" x="97.8" y="102.8" width="20.4" height="20.4" transform="rotate(30.8 108 113)"/><use href="#flbf" x="79.7" y="102.7" width="22.6" height="22.6" transform="rotate(24.7 91 114)"/><use href="#flbf" x="47.1" y="106.2" width="19.8" height="19.8" transform="rotate(43 57 116.1)"/><use href="#flbf" x="45.7" y="105.4" width="21.5" height="21.5" transform="rotate(79.1 56.4 116.1)"/><use href="#flbf" x="10.6" y="105.8" width="21.5" height="21.5" transform="rotate(59.9 21.3 116.6)"/><use href="#flbf" x="44.7" y="105.7" width="23" height="23" transform="rotate(12.3 56.2 117.2)"/><use href="#flbf" x="26.2" y="107.7" width="20.3" height="20.3" transform="rotate(66.4 36.4 117.9)"/><use href="#flbf" x="67.8" y="112.5" width="17.4" height="17.4" transform="rotate(47.4 76.5 121.2)"/><use href="#flbf" x="72.8" y="111.9" width="21.9" height="21.9" transform="rotate(12.2 83.7 122.9)"/><use href="#flbf" x="77.6" y="116.5" width="19.1" height="19.1" transform="rotate(54.5 87.1 126)"/><use href="#flbf" x="47.8" y="117.3" width="18.7" height="18.7" transform="rotate(82.2 57.2 126.7)"/><use href="#flbf" x="105.2" y="116.9" width="23.9" height="23.9" transform="rotate(54 117.1 128.9)"/><use href="#flbf" x="79.6" y="118.5" width="23.9" height="23.9" transform="rotate(42.7 91.5 130.5)"/><use href="#flbf" x="38.2" y="121.4" width="20.9" height="20.9" transform="rotate(59.6 48.7 131.9)"/><use href="#flbf" x="97.7" y="122.2" width="22.2" height="22.2" transform="rotate(63 108.7 133.3)"/><use href="#flbf" x="82.5" y="122.5" width="21.6" height="21.6" transform="rotate(3.4 93.3 133.3)"/><use href="#flbf" x="48.5" y="123.8" width="20" height="20" transform="rotate(54.5 58.5 133.9)"/><use href="#flbf" x="29.4" y="124.3" width="22.3" height="22.3" transform="rotate(66.4 40.5 135.4)"/><use href="#flbf" x="29.1" y="124.6" width="23.2" height="23.2" transform="rotate(62.3 40.7 136.2)"/><use href="#flbf" x="44.4" y="128.6" width="18.3" height="18.3" transform="rotate(74.1 53.6 137.7)"/><use href="#flbf" x="28.2" y="131.6" width="21.3" height="21.3" transform="rotate(84.6 38.8 142.2)"/><use href="#flbf" x="28.4" y="133.1" width="22.4" height="22.4" transform="rotate(4.9 39.6 144.3)"/><use href="#flbf" x="25.7" y="136.1" width="18.6" height="18.6" transform="rotate(79 35 145.4)"/><use href="#flbf" x="43.8" y="137.7" width="17.2" height="17.2" transform="rotate(81.2 52.4 146.3)"/><use href="#flbf" x="92.3" y="138.3" width="17.7" height="17.7" transform="rotate(81.3 101.1 147.2)"/><use href="#flbf" x="89.5" y="139.7" width="17.9" height="17.9" transform="rotate(9.4 98.4 148.6)"/><use href="#flbf" x="81.9" y="143.9" width="18.5" height="18.5" transform="rotate(3 91.2 153.2)"/><use href="#flbf" x="38.1" y="144.5" width="23.7" height="23.7" transform="rotate(70.5 50 156.4)"/><use href="#flbf" x="74.9" y="148.1" width="20.1" height="20.1" transform="rotate(24.6 84.9 158.1)"/></svg></div>
+
+        <div class="cl-tray" aria-hidden="true"></div>
+        <span class="cl-stamp" aria-hidden="true"><span><img src="../shared/img/gallery-08.jpg" alt="" loading="lazy"></span></span>
+
+        <a class="cl-rsvp" href="#rsvp">
+          <span class="cl-rsvp__title" data-i18n="w4.rsvp.card"></span>
+          <span class="cl-seal" aria-hidden="true"><span data-i18n="w4.mono"></span></span>
+          <span class="cl-click" data-i18n="w4.click"></span>
+        </a>
+        <span class="cl-sealer" aria-hidden="true"></span>
+
+        <a class="cl-tag" href="#wunschliste" data-access="wunschliste"><span data-i18n="wish.title"></span></a>
+      </div>
+    </section>
+
+    <!-- ============================ DETAILS (events) ============================ -->
+    <section class="sec" id="details" data-nav="w4.details" aria-labelledby="details-title">
+      <header class="sec-head">
+        <p class="sec-eyebrow" data-i18n="hero.place"></p>
+        <h2 class="sec-title" id="details-title" data-i18n="w4.details"></h2>
+        <p class="sec-lead" data-i18n="w4.details.lead"></p>
+      </header>
+
+      <article class="event" id="apero" data-access="apero" aria-labelledby="apero-title">
+        <figure class="photo event__photo" data-drop><img src="../shared/img/venue-apero.jpg" alt="" data-i18n-attr="alt:apero.alt" loading="lazy"></figure>
+        <div class="notch event__card" data-drop>
+          <div class="notch__in">
+            <p class="event__eyebrow" data-i18n="apero.eyebrow"></p>
+            <h3 class="event__title" id="apero-title" data-i18n="apero.title"></h3>
+            <p class="event__lead" data-c="events.apero.text"></p>
+            <dl class="facts">
+              <div><dt data-i18n="w4.when"></dt><dd data-fdate="events.apero.date" data-fdate-style="full"></dd></div>
+              <div><dt data-i18n="w4.where"></dt><dd><b data-c="events.apero.place"></b><br><span class="wl-ltr" data-c="events.apero.address"></span></dd></div>
+            </dl>
+            <h4 class="event__sub" data-i18n="common.program"></h4>
+            <ul class="program" data-c-list="events.apero.program"></ul>
+            <p class="event__note" data-c="events.apero.note"></p>
+            <h4 class="event__sub" data-i18n="travel.title"></h4>
+            <p data-i18n="travel.apero.text"></p>
+            <p class="event__small" data-i18n-html="travel.note"></p>
+            <p class="event__actions">
+              <a class="w4-btn w4-btn--dark" data-c-href="events.apero.mapUrl" href="#" target="_blank" rel="noopener" data-i18n="common.map"></a>
+              <a class="w4-btn w4-btn--dark w4-btn--fill" href="#rsvp" data-rsvp-link data-i18n="common.rsvp"></a>
+            </p>
+          </div>
+        </div>
+      </article>
+
+      <article class="event event--flip" id="hochzeit" data-access="hochzeit" aria-labelledby="hochzeit-title">
+        <figure class="photo event__photo" data-drop><img src="../shared/img/venue-hochzeit.jpg" alt="" data-i18n-attr="alt:hochzeit.alt" loading="lazy"></figure>
+        <div class="notch event__card" data-drop>
+          <div class="notch__in">
+            <p class="event__eyebrow" data-i18n="hochzeit.eyebrow"></p>
+            <h3 class="event__title" id="hochzeit-title" data-i18n="hochzeit.title"></h3>
+            <p class="event__lead" data-c="events.hochzeit.text"></p>
+            <dl class="facts">
+              <div><dt data-i18n="w4.when"></dt><dd data-fdate="events.hochzeit.date" data-fdate-style="full"></dd></div>
+              <div><dt data-i18n="w4.where"></dt><dd><b data-c="events.hochzeit.place"></b><br><span class="wl-ltr" data-c="events.hochzeit.address"></span></dd></div>
+            </dl>
+            <h4 class="event__sub" data-i18n="common.program"></h4>
+            <ul class="program" data-c-list="events.hochzeit.program"></ul>
+            <p class="event__note" data-c="events.hochzeit.note"></p>
+            <h4 class="event__sub" data-i18n="travel.title"></h4>
+            <p data-i18n="travel.hochzeit.text"></p>
+            <h4 class="event__sub" data-i18n="travel.hotel.title"></h4>
+            <p data-i18n="travel.hotel.text"></p>
+            <p class="event__actions">
+              <a class="w4-btn w4-btn--dark" data-c-href="events.hochzeit.mapUrl" href="#" target="_blank" rel="noopener" data-i18n="common.map"></a>
+              <a class="w4-btn w4-btn--dark w4-btn--fill" href="#rsvp" data-rsvp-link data-i18n="common.rsvp"></a>
+            </p>
+          </div>
+        </div>
+      </article>
+
+      <article class="event" id="ferien" data-access="ferien" aria-labelledby="ferien-title">
+        <figure class="photo event__photo" data-drop><img src="../shared/img/ferien.jpg" alt="" data-i18n-attr="alt:ferien.alt" loading="lazy"></figure>
+        <div class="notch event__card" data-drop>
+          <div class="notch__in">
+            <p class="event__eyebrow" data-i18n="ferien.eyebrow"></p>
+            <h3 class="event__title" id="ferien-title" data-i18n="ferien.title"></h3>
+            <p><span class="wl-placeholder" data-i18n="ferien.badge"></span></p>
+            <p class="event__lead" data-c="ferien.text"></p>
+            <dl class="facts">
+              <div><dt data-i18n="w4.when"></dt><dd><span data-fdate="ferien.from" data-fdate-style="dm"></span> – <span data-fdate="ferien.to" data-fdate-style="long"></span></dd></div>
+              <div><dt data-i18n="w4.where"></dt><dd><b class="wl-ltr" data-c="ferien.resort"></b><br><span data-c="ferien.region"></span></dd></div>
+            </dl>
+            <h4 class="event__sub" data-i18n="ferien.stay"></h4>
+            <p data-c="ferien.stay"></p>
+            <h4 class="event__sub" data-i18n="ferien.travel"></h4>
+            <p data-c="ferien.travel"></p>
+            <p class="event__actions">
+              <a class="w4-btn w4-btn--dark w4-btn--fill" href="#rsvp" data-rsvp-link data-i18n="common.rsvp"></a>
+            </p>
+          </div>
+        </div>
+      </article>
+
+      <p class="back"><a href="#einladung" data-i18n="w4.back"></a></p>
+    </section>
+
+    <!-- ============================ UNSERE GESCHICHTE ============================ -->
+    <section class="sec" id="story" data-nav="nav.story" aria-labelledby="story-title">
+      <header class="sec-head">
+        <p class="sec-eyebrow" data-i18n="story.eyebrow"></p>
+        <h2 class="sec-title" id="story-title" data-i18n="story.title"></h2>
+        <p class="sec-lead" data-i18n="story.lead"></p>
+      </header>
+
+      <div class="duo">
+        <article class="duo__person" data-drop>
+          <figure class="arch"><img src="../shared/img/jana.jpg" alt="" data-i18n-attr="alt:couple.bride" loading="lazy"></figure>
+          <p class="duo__role" data-i18n="story.jana.role"></p>
+          <h3 class="duo__name" data-i18n="couple.bride"></h3>
+          <p class="duo__text" data-i18n="story.jana.text"></p>
+        </article>
+        <article class="duo__person" data-drop>
+          <figure class="arch"><img src="../shared/img/claudio.jpg" alt="" data-i18n-attr="alt:couple.groom" loading="lazy"></figure>
+          <p class="duo__role" data-i18n="story.claudio.role"></p>
+          <h3 class="duo__name" data-i18n="couple.groom"></h3>
+          <p class="duo__text" data-i18n="story.claudio.text"></p>
+        </article>
+      </div>
+
+      <ol class="timeline">
+        <li class="moment" data-drop>
+          <figure class="photo moment__photo"><img src="../shared/img/story-1.jpg" alt="" data-i18n-attr="alt:story.1.alt" loading="lazy"></figure>
+          <div class="moment__text"><p class="moment__date" data-i18n="story.1.date"></p><h3 data-i18n="story.1.title"></h3><p data-i18n="story.1.text"></p></div>
+        </li>
+        <li class="moment" data-drop>
+          <figure class="photo moment__photo"><img src="../shared/img/story-2.jpg" alt="" data-i18n-attr="alt:story.2.alt" loading="lazy"></figure>
+          <div class="moment__text"><p class="moment__date" data-i18n="story.2.date"></p><h3 data-i18n="story.2.title"></h3><p data-i18n="story.2.text"></p></div>
+        </li>
+        <li class="moment" data-drop>
+          <figure class="photo moment__photo"><img src="../shared/img/story-3.jpg" alt="" data-i18n-attr="alt:story.3.alt" loading="lazy"></figure>
+          <div class="moment__text"><p class="moment__date" data-i18n="story.3.date"></p><h3 data-i18n="story.3.title"></h3><p data-i18n="story.3.text"></p></div>
+        </li>
+        <li class="moment" data-drop>
+          <figure class="photo moment__photo"><img src="../shared/img/story-4.jpg" alt="" data-i18n-attr="alt:story.4.alt" loading="lazy"></figure>
+          <div class="moment__text"><p class="moment__date" data-i18n="story.4.date"></p><h3 data-i18n="story.4.title"></h3><p data-i18n="story.4.text"></p></div>
+        </li>
+      </ol>
+      <p class="back"><a href="#einladung" data-i18n="w4.back"></a></p>
+    </section>
+
+    <!-- ============================ TRAUZEUGEN & FAMILIE ============================ -->
+    <section class="sec" id="party" data-nav="nav.party" aria-labelledby="party-title">
+      <header class="sec-head">
+        <p class="sec-eyebrow" data-i18n="party.eyebrow"></p>
+        <h2 class="sec-title" id="party-title" data-i18n="party.title"></h2>
+        <p class="sec-lead" data-i18n="party.lead"></p>
+      </header>
+      <div class="party">
+        <article class="party__item" data-drop>
+          <div class="party__mono" aria-hidden="true"><span data-i18n="party.1.initials"></span></div>
+          <p class="party__role" data-i18n="party.1.role"></p>
+          <h3 class="party__name" data-i18n="party.1.name"></h3>
+          <p class="party__text" data-i18n="party.1.text"></p>
+        </article>
+        <article class="party__item" data-drop>
+          <div class="party__mono" aria-hidden="true"><span data-i18n="party.2.initials"></span></div>
+          <p class="party__role" data-i18n="party.2.role"></p>
+          <h3 class="party__name" data-i18n="party.2.name"></h3>
+          <p class="party__text" data-i18n="party.2.text"></p>
+        </article>
+        <article class="party__item" data-drop>
+          <div class="party__mono" aria-hidden="true"><span data-i18n="party.3.initials"></span></div>
+          <p class="party__role" data-i18n="party.3.role"></p>
+          <h3 class="party__name" data-i18n="party.3.name"></h3>
+          <p class="party__text" data-i18n="party.3.text"></p>
+        </article>
+      </div>
+    </section>
+
+    <!-- ============================ GALERIE ============================ -->
+    <section class="sec" id="galerie" data-nav="nav.gallery" aria-labelledby="gallery-title">
+      <header class="sec-head">
+        <h2 class="sec-title" id="gallery-title" data-i18n="gallery.title"></h2>
+      </header>
+      <div class="album">
+        <div class="album__group" data-access="apero">
+          <h3 class="album__label" data-i18n="apero.tag"></h3>
+          <div data-gallery="events.apero.gallery"></div>
+        </div>
+        <div class="album__group" data-access="hochzeit">
+          <h3 class="album__label" data-i18n="hochzeit.tag"></h3>
+          <div data-gallery="events.hochzeit.gallery"></div>
+        </div>
+        <div class="album__group" data-access="ferien">
+          <h3 class="album__label" data-i18n="nav.ferien"></h3>
+          <div data-gallery="ferien.gallery"></div>
+        </div>
+      </div>
+      <p class="back"><a href="#einladung" data-i18n="w4.back"></a></p>
+    </section>
+
+    <!-- ============================ WUNSCHLISTE ============================ -->
+    <section class="sec" id="wunschliste" data-nav="nav.wunschliste" data-access="wunschliste" aria-labelledby="wish-title">
+      <header class="sec-head">
+        <p class="sec-eyebrow" data-i18n="wish.eyebrow"></p>
+        <h2 class="sec-title" id="wish-title" data-i18n="wish.title"></h2>
+        <p class="sec-lead" data-i18n="wish.lead"></p>
+      </header>
+      <div class="wish" data-wishlist></div>
+      <p class="back"><a href="#einladung" data-i18n="w4.back"></a></p>
+    </section>
+
+    <!-- ============================ AN-/ABMELDUNG ============================ -->
+    <section class="sec" id="rsvp" data-nav="nav.rsvp" aria-labelledby="rsvp-title">
+      <header class="sec-head">
+        <p class="sec-eyebrow" data-i18n="rsvp.eyebrow"></p>
+        <h2 class="sec-title" id="rsvp-title" data-i18n="rsvp.title"></h2>
+        <p class="sec-lead" data-i18n="rsvp.lead"></p>
+      </header>
+      <div class="wl-rsvp" id="rsvp-forms" data-rsvp></div>
+      <p class="back"><a href="#einladung" data-i18n="w4.back"></a></p>
+    </section>
+
+    <!-- ============================ IN LIEBE + COUNTDOWN ============================ -->
+    <section class="love" id="countdown" aria-labelledby="love-names">
+      <p class="love__pre" data-i18n="w4.withlove"></p>
+      <p class="love__names" id="love-names"><span data-i18n="couple.bride"></span> <span class="love__amp" data-i18n="couple.amp"></span> <span data-i18n="couple.groom"></span></p>
+      <p class="love__date" data-fdate="date" data-fdate-style="long"></p>
+      <svg class="love__art" viewBox="0 0 120 70" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"><circle cx="48" cy="42" r="20"/><circle cx="72" cy="42" r="20"/><path d="M42 21l6-8 6 8M45 17h6"/><path d="M18 30c-6-6-6-14 0-18M14 22c-5 0-8-3-8-7M102 30c6-6 6-14 0-18M106 22c5 0 8-3 8-7"/><path d="M60 10c-2-3-6-2-6 1 0 3 6 6 6 6s6-3 6-6c0-3-4-4-6-1z" fill="currentColor"/></svg>
+      <h2 class="love__cd-title" data-i18n="w4.cd.title"></h2>
+      <div class="cd" role="group" data-i18n-attr="aria-label:cd.label">
+        <div class="cd__cell"><b id="cd-days">--</b><span data-i18n="cd.days"></span></div>
+        <span class="cd__sep" aria-hidden="true">:</span>
+        <div class="cd__cell"><b id="cd-hours">--</b><span data-i18n="cd.hours"></span></div>
+        <span class="cd__sep" aria-hidden="true">:</span>
+        <div class="cd__cell"><b id="cd-mins">--</b><span data-i18n="cd.mins"></span></div>
+        <span class="cd__sep" aria-hidden="true">:</span>
+        <div class="cd__cell"><b id="cd-secs">--</b><span data-i18n="cd.secs"></span></div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ============================ FOOTER ============================ -->
+  <footer class="w4-foot">
+    <div class="w4-foot__bg" aria-hidden="true"><img src="../shared/img/gallery-01.jpg" alt="" loading="lazy"></div>
+    <div class="w4-foot__in">
+      <p class="w4-foot__mono" aria-hidden="true"><span data-i18n="w4.mono"></span></p>
+      <p class="w4-foot__contact" data-i18n="w4.contact"></p>
+      <p class="w4-foot__mail"><a class="wl-ltr" id="w4Mail" href="#" data-c="mail.to"></a></p>
+      <p class="w4-foot__links">
+        <a class="w4-foot__top" href="#top" data-i18n="w4.top"></a>
+        <a href="#" data-logout data-i18n="nav.logout"></a>
+      </p>
+      <p class="w4-foot__fine"><span data-i18n="footer.hash"></span> · <span data-i18n="footer.made"></span> <span data-i18n="footer.photos"></span></p>
+    </div>
+  </footer>
+
+  <script src="../shared/content.js"></script>
+  <script src="../shared/i18n.js"></script>
+  <script src="../shared/responses.js"></script>
+  <script src="../shared/access.js"></script>
+  <script src="../shared/gallery.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>

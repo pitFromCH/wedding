@@ -16,3 +16,6 @@ release/
 # NAS-Betrieb: Secrets und Zertifikate nie ins Repo (nur unter src/test/resources ein Test-Zertifikat)
 deploy/nas/secrets/
 deploy/nas/tls/
+
+# Prototyp-Referenzvideo (gekaufte Etsy-Vorlage, nur lokal)
+bootstrap/wedding4/sample.mp4
