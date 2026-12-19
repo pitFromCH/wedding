@@ -1,6 +1,7 @@
 # Betrieb auf der Synology-NAS (Anleitung: docs/betrieb.md).
 # App direkt per HTTPS auf Port 8086 (https://<host>:8086/produktion), Vorschau-Gate an,
-# MariaDB 10.11 nur im Compose-Netz. Der Platzhalter auf Port 8085 laeuft unabhaengig davon weiter.
+# MariaDB 10.11 nur im Compose-Netz. https://<host>:8086/ zeigt den Platzhalter aus der App
+# (Story 1.6, ohne Gate). Der alte Platzhalter-Container auf Port 8085 laeuft bis zum Go-live parallel.
 #
 # Vorher in diesem Ordner anlegen (nie ins Repo, siehe .gitignore):
 #   .env                         WEDDING_VERSION=<Version aus build-release>, DB_USERNAME=<Name>

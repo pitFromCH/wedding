@@ -9,6 +9,7 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.file.Files;
+import java.nio.file.Path;
 import java.security.KeyStore;
 import java.security.cert.Certificate;
 import java.security.cert.CertificateFactory;
@@ -23,7 +24,8 @@ import org.springframework.context.annotation.Import;
 /**
  * HTTPS direkt in der App aus PEM-Dateien (Story 1.5, Test-Zertifikat fuer localhost und
  * 127.0.0.1 unter {@code src/test/resources/tls}): der App-Port spricht nur HTTPS, Health
- * bleibt auf dem internen Management-Port per HTTP (Docker-Healthcheck).
+ * bleibt auf dem internen Management-Port per HTTP (Docker-Healthcheck). Der Platzhalter unter
+ * {@code /} (Story 1.6) laeuft ueber denselben TLS-Connector.
  */
 @SpringBootTest(
         webEnvironment = WebEnvironment.RANDOM_PORT,
@@ -50,6 +52,18 @@ class TlsIT {
 
         assertThat(antwort.statusCode()).isEqualTo(200);
         assertThat(antwort.body()).contains("action=\"/produktion/login\"");
+        assertThat(antwort.headers().firstValue("Strict-Transport-Security")).isEmpty();
+    }
+
+    @Test
+    void platzhalterUnterWurzelPerHttps() throws Exception {
+        HttpClient client = HttpClient.newBuilder().sslContext(vertrautTestzertifikat()).build();
+        HttpResponse<String> antwort = client.send(
+                HttpRequest.newBuilder(URI.create("https://127.0.0.1:" + port + "/")).build(),
+                HttpResponse.BodyHandlers.ofString());
+
+        assertThat(antwort.statusCode()).isEqualTo(200);
+        assertThat(antwort.body()).isEqualTo(Files.readString(Path.of("platzhalter", "index.html")));
         assertThat(antwort.headers().firstValue("Strict-Transport-Security")).isEmpty();
     }
 

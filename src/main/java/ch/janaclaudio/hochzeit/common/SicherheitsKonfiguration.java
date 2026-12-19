@@ -110,8 +110,8 @@ public class SicherheitsKonfiguration {
     /**
      * Abgelaufene Session: Das Formular traegt noch ein CSRF-Token, die Session dazu fehlt aber
      * ({@link MissingCsrfTokenException}). Login fuehrt dann zurueck auf {@code /login}, Logout auf
-     * {@code /login?abgemeldet} statt auf die 403-Seite. Ohne {@code _csrf}-Parameter und in allen
-     * anderen Faellen bleibt es bei 403.
+     * {@code /login?abgemeldet}, das Vorschau-Formular auf {@code /vorschau} statt auf die 403-Seite.
+     * Ohne {@code _csrf}-Parameter und in allen anderen Faellen bleibt es bei 403.
      */
     static class AbgelaufenesFormular implements AccessDeniedHandler {
 
@@ -137,6 +137,7 @@ public class SicherheitsKonfiguration {
             return switch (pfad) {
                 case LOGIN -> LOGIN;
                 case LOGOUT -> LOGIN_ABGEMELDET;
+                case VorschauFilter.PFAD -> VorschauFilter.PFAD;
                 default -> null;
             };
         }

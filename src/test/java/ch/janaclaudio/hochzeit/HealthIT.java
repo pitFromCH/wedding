@@ -20,7 +20,8 @@ import org.testcontainers.mariadb.MariaDBContainer;
 /**
  * Health laeuft nur auf dem separaten Management-Port, ohne Details und ohne Kontextpfad;
  * auf dem App-Port existiert {@code /actuator/health} nicht (Story 1.2). Gestartet mit dem
- * Vorschau-Kontextpfad {@code /produktion}: der Docker-Healthcheck bleibt unveraendert.
+ * Vorschau-Kontextpfad {@code /produktion}: der Docker-Healthcheck bleibt unveraendert;
+ * {@code /actuator/health} ausserhalb des Kontextpfads ist der Platzhalter (Story 1.6).
  */
 @SpringBootTest(
         webEnvironment = WebEnvironment.RANDOM_PORT,
@@ -64,7 +65,11 @@ class HealthIT {
     void healthAufAppPortGibtEs404() throws Exception {
         assertThat(appPort).isNotEqualTo(managementPort);
         assertThat(get(appPort, "/produktion/actuator/health").statusCode()).isEqualTo(404);
-        assertThat(get(appPort, "/actuator/health").statusCode()).isEqualTo(404);
+        // Ausserhalb des Kontextpfads antwortet der Platzhalter (Story 1.6), nie Health.
+        HttpResponse<String> wurzel = get(appPort, "/actuator/health");
+        assertThat(wurzel.statusCode()).isEqualTo(200);
+        assertThat(wurzel.headers().firstValue("Content-Type")).hasValue("text/html;charset=UTF-8");
+        assertThat(wurzel.body()).doesNotContain("\"status\"");
     }
 
     private HttpResponse<String> get(int port, String pfad) throws IOException, InterruptedException {

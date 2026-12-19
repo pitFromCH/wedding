@@ -1,15 +1,17 @@
 # Betrieb auf der NAS
 
-Anleitung für den Betrieb der Hochzeits-App auf der Synology-NAS (DS925+). Stand: Story 1.5.
+Anleitung für den Betrieb der Hochzeits-App auf der Synology-NAS (DS925+). Stand: Story 1.6.
 
 ## Aufbau
 
 | Was | Adresse | Läuft wie |
 |-----|---------|-----------|
-| Platzhalter (bisherige Seite) | `http://janaundclaudio.andreses.ch:8085/` | unverändert, eigener Container unter `platzhalter/` |
+| Platzhalter | `https://janaundclaudio.andreses.ch:8086/` | in der App (Story 1.6), ohne Gate, ohne Session |
 | Hochzeits-App (Vorschau) | `https://janaundclaudio.andreses.ch:8086/produktion` | `deploy/nas/compose.yaml`: App + MariaDB 10.11 |
+| Platzhalter (bisherige Adresse) | `http://janaundclaudio.andreses.ch:8085/` | unverändert, eigener Container unter `platzhalter/`, läuft bis Go-live parallel |
 
 - **Kein Reverse-Proxy:** Weder DSM-Reverse-Proxy noch nginx stehen vor der App. Die App spricht auf Port 8086 selbst HTTPS (Spring Boot, Zertifikat aus PEM-Dateien). Am DSM ändert sich nichts.
+- **Platzhalter unter `/`:** Solange der Kontextpfad nicht `/` ist, liefert die App auf demselben Port (und per HTTPS) unter `/` den unveränderten Platzhalter aus `platzhalter/index.html` und `platzhalter/img/` aus (beim Build ins Image übernommen, die `*.tar` daneben nie). Alles ausserhalb von `/produktion` zeigt den Platzhalter (wie bisher nginx: existierende Datei, sonst `index.html`), nur GET/HEAD, andere Methoden 405. Ohne Spring, Gate, Session und Cookie; Header wie bisher nginx (`X-Content-Type-Options`, `Referrer-Policy`, kein `Server`, `index.html` `no-cache`, Bilder 7 Tage), **keine** strikte CSP (der Platzhalter nutzt Inline-Code und Google Fonts). Mit `APP_CONTEXT_PATH=/` gibt es diesen Bereich nicht. Den Platzhalter ändern: `platzhalter/index.html` bzw. `platzhalter/img/` anpassen und ein neues Release bauen.
 - **Vorschau-Gate:** Bis zum Go-live verlangt die App vor jeder Seite ein gemeinsames Vorschau-Passwort (Seite `/produktion/vorschau`). Danach gilt ein signiertes Cookie 30 Tage lang. Dahinter funktionieren Login, Rollen und Abmelden wie ohne Gate.
 - **Ports:** Nur `8086` ist publiziert (öffentlich, HTTPS). MariaDB hat keinen publizierten Port. Health (`/actuator/health`) läuft auf dem internen Management-Port `8081` im Container und ist nicht publiziert (Docker-Healthcheck).
 - **Weitergeleitete Header:** Im Profil `nas` gilt `server.forward-headers-strategy: none`. Da kein Proxy vorgeschaltet ist, wertet die App `X-Forwarded-*` von Clients nie aus.
@@ -17,13 +19,13 @@ Anleitung für den Betrieb der Hochzeits-App auf der Synology-NAS (DS925+). Stan
 
 ## Router
 
-Portfreigabe im Router: TCP `8086` → NAS `8086`. Die Freigabe für `8085` (Platzhalter) bleibt, wie sie ist.
+Portfreigabe im Router: TCP `8086` → NAS `8086`. Die Freigabe für `8085` (alter Platzhalter-Container) bleibt bis zum Go-live, wie sie ist.
 
 ## Warum kein HSTS
 
 Die App sendet bewusst **keinen** `Strict-Transport-Security`-Header (auch Spring Security ist dafür abgeschaltet). HSTS gilt für den ganzen Host über **alle Ports**. Ein Browser, der HSTS von `janaundclaudio.andreses.ch:8086` bekommen hat, würde danach auch `http://janaundclaudio.andreses.ch:8085/` nur noch per HTTPS aufrufen, und der Platzhalter wäre für ihn kaputt. HSTS kommt erst in Frage, wenn auf diesem Host nichts mehr per HTTP läuft (Go-live, Epic 8).
 
-Die übrigen Security-Header setzt die App auf jeder Antwort selbst, auch auf Gate-, Fehler- und Asset-Antworten: CSP `default-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, kein `Server`-Header. Dynamische Seiten haben `Cache-Control: no-store`, Assets (mit Hash im Namen) 365 Tage.
+Die übrigen Security-Header setzt die App auf jeder Antwort unter `/produktion` selbst, auch auf Gate-, Fehler- und Asset-Antworten: CSP `default-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, kein `Server`-Header. Dynamische Seiten haben `Cache-Control: no-store`, Assets (mit Hash im Namen) 365 Tage.
 
 ## Ordner auf der NAS
 
@@ -79,7 +81,7 @@ chmod 700 /volume1/docker/wedding/tls && chmod 600 /volume1/docker/wedding/tls/*
 2. Image übertragen und laden: `docker load -i wedding-<version>-amd64.tar` (von `./build-release <version>`).
 3. Prüfen: `docker compose config` (zeigt Fehler, wenn `.env`-Werte fehlen; nur Port 8086 publiziert).
 4. Starten: `docker compose up -d`, dann `docker compose ps` (beide Container `healthy`) und `docker compose logs app`.
-5. Im Browser `https://janaundclaudio.andreses.ch:8086/produktion` → Vorschau-Passwort → Seite. Admin: `/produktion/login`.
+5. Im Browser `https://janaundclaudio.andreses.ch:8086/` → Platzhalter; `https://janaundclaudio.andreses.ch:8086/produktion` → Vorschau-Passwort → Seite. Admin: `/produktion/login`.
 
 ## Release einspielen
 
@@ -122,8 +124,8 @@ Das Vorschau-Login erlaubt pro Client-Adresse 5 Versuche, danach ist diese Adres
 
 ## Go-live (Epic 8)
 
-Ohne Code-Änderung umschaltbar: `APP_CONTEXT_PATH=/` und `VORSCHAU_AKTIV=false`, dann `docker compose up -d`. Was mit Port 8085 und `/produktion/**` (301-Umleitung) passiert und ob dann HSTS kommt, regelt Epic 8.
+Ohne Code-Änderung umschaltbar: `APP_CONTEXT_PATH=/` und `VORSCHAU_AKTIV=false`, dann `docker compose up -d`. Der Platzhalter in der App entfällt damit von selbst. Was mit Port 8085 und `/produktion/**` (301-Umleitung) passiert und ob dann HSTS kommt, regelt Epic 8.
 
 ## Lokal
 
-`compose.yaml` im Projektordner startet App, MariaDB und Mailpit auf `127.0.0.1` ohne TLS. Für die Vorschau wie auf der NAS in `.env`: `APP_CONTEXT_PATH=/produktion`, `VORSCHAU_AKTIV=true`, `VORSCHAU_PASSWORT`, `VORSCHAU_HMAC_SCHLUESSEL` (≥ 32 Zeichen), dann `docker compose up --build -d` und `http://127.0.0.1:8086/produktion/`. Das Vorschau-Cookie ist immer `Secure`. Über reines HTTP nehmen es nur Chrome und Firefox an, und nur auf `http://localhost` bzw. `http://127.0.0.1`; Safari nicht. Auf jeder anderen Adresse (LAN-IP, NAS mit `APP_TLS_AKTIV=false`) verwirft der Browser das Cookie und das Gate führt immer wieder zur Passwort-Seite. Das Gate braucht darum HTTPS, ausser lokal in Chrome/Firefox.
+`compose.yaml` im Projektordner startet App, MariaDB und Mailpit auf `127.0.0.1` ohne TLS. Für die Vorschau wie auf der NAS in `.env`: `APP_CONTEXT_PATH=/produktion`, `VORSCHAU_AKTIV=true`, `VORSCHAU_PASSWORT`, `VORSCHAU_HMAC_SCHLUESSEL` (≥ 32 Zeichen), dann `docker compose up --build -d` und `http://127.0.0.1:8086/produktion/` (App) bzw. `http://127.0.0.1:8086/` (Platzhalter). Das Vorschau-Cookie ist immer `Secure`. Über reines HTTP nehmen es nur Chrome und Firefox an, und nur auf `http://localhost` bzw. `http://127.0.0.1`; Safari nicht. Auf jeder anderen Adresse (LAN-IP, NAS mit `APP_TLS_AKTIV=false`) verwirft der Browser das Cookie und das Gate führt immer wieder zur Passwort-Seite. Das Gate braucht darum HTTPS, ausser lokal in Chrome/Firefox.

@@ -7,6 +7,8 @@
 # Admin-Login: http://127.0.0.1:8086/login (ADMIN_EMAIL/ADMIN_PASSWORT in .env)
 # Vorschau wie auf der NAS: in .env APP_CONTEXT_PATH=/produktion, VORSCHAU_AKTIV=true,
 # VORSCHAU_PASSWORT und VORSCHAU_HMAC_SCHLUESSEL (>= 32 Zeichen) -> http://127.0.0.1:8086/produktion/
+# (App mit Gate); http://127.0.0.1:8086/ und alles ausserhalb von /produktion zeigt dann den
+# unveraenderten Platzhalter aus platzhalter/ (Story 1.6). Mit Kontextpfad "/" gibt es ihn nicht.
 # Lokal immer ohne TLS (reines HTTP). Betrieb auf der NAS: deploy/nas/compose.yaml.
 name: wedding
 

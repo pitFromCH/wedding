@@ -8,6 +8,9 @@ WORKDIR /workspace
 COPY mvnw pom.xml ./
 COPY .mvn/ .mvn/
 COPY src/main/ src/main/
+# Platzhalter fuer / (pom.xml uebernimmt ihn nach classpath:platzhalter/), ohne die *.tar
+COPY platzhalter/index.html platzhalter/
+COPY platzhalter/img/ platzhalter/img/
 RUN --mount=type=cache,target=/root/.m2 \
     sh ./mvnw -B -q package -DskipTests \
  && cp target/hochzeit-*.jar app.jar \

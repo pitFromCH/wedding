@@ -123,6 +123,22 @@
     </dependencies>
 
     <build>
+        <resources>
+            <resource>
+                <directory>src/main/resources</directory>
+            </resource>
+            <!-- Platzhalter (Story 1.6): eine Quelle unter platzhalter/, unveraendert in den Classpath
+                 (classpath:platzhalter/...). Die *.tar daneben gehoeren nie in den Build. -->
+            <resource>
+                <directory>${project.basedir}/platzhalter</directory>
+                <targetPath>platzhalter</targetPath>
+                <filtering>false</filtering>
+                <includes>
+                    <include>index.html</include>
+                    <include>img/**</include>
+                </includes>
+            </resource>
+        </resources>
         <plugins>
             <plugin>
                 <groupId>org.springframework.boot</groupId>

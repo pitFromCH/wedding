@@ -4,6 +4,9 @@
 !mvnw
 !.mvn/
 !src/main/
+# Platzhalter unter / (Story 1.6): nur Seite und Bilder, nie die *.tar daneben
+!platzhalter/index.html
+!platzhalter/img/
 
 # Sicher draussen, auch falls oben jemand etwas lockert
 **/.env

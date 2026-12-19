@@ -192,6 +192,19 @@ class VorschauIT {
         assertThat(gesetzteCookies(antwort, VorschauCookie.NAME)).isEmpty();
     }
 
+    @Test
+    void abgelaufeneSessionFuehrtZurueckZurVorschau() throws Exception {
+        String altesToken = csrf(browser().get("/vorschau"));
+
+        // Neuer Browser ohne Session-Cookie (abgelaufen), Formular mit dem alten Token absenden.
+        HttpResponse<String> antwort = browser().post("/vorschau",
+                Map.of("passwort", GateTestKontext.PASSWORT, "ziel", "/admin", "_csrf", altesToken));
+
+        assertThat(antwort.statusCode()).isEqualTo(302);
+        assertThat(ort(antwort)).isEqualTo(KONTEXT + "/vorschau");
+        assertThat(gesetzteCookies(antwort, VorschauCookie.NAME)).as("Passwort wurde nicht geprueft").isEmpty();
+    }
+
     // ----------------------------------------------------- Ungueltiges Cookie
 
     @Test
