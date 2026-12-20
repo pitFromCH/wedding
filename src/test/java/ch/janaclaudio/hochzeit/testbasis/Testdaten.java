@@ -1,0 +1,22 @@
+package ch.janaclaudio.hochzeit.testbasis;
+
+import org.springframework.jdbc.core.JdbcTemplate;
+
+/** Gemeinsame Konstanten und Aufraeumen fuer ITs auf der Test-Basis. */
+public final class Testdaten {
+
+    public static final String ADMIN_EMAIL = "admin@example.ch";
+    public static final String ADMIN_PASSWORT = "Admin-Passwort-1";
+    public static final String ADMIN_EMAIL_PROPERTY = "zugang.admin.email=" + ADMIN_EMAIL;
+    public static final String ADMIN_PASSWORT_PROPERTY = "zugang.admin.passwort=" + ADMIN_PASSWORT;
+
+    private Testdaten() {
+    }
+
+    /** Loescht alle Haushalte und alle Konten ausser dem Admin-Konto aus der Konfiguration. */
+    public static void leereGaeste(JdbcTemplate jdbc) {
+        jdbc.update("DELETE FROM haushalt");
+        jdbc.update("DELETE FROM konto_rolle WHERE konto_id IN (SELECT id FROM konto WHERE email <> ?)", ADMIN_EMAIL);
+        jdbc.update("DELETE FROM konto WHERE email <> ?", ADMIN_EMAIL);
+    }
+}

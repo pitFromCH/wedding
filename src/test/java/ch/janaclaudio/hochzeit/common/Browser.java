@@ -19,9 +19,10 @@ import java.util.stream.Collectors;
 
 /**
  * Kleiner HTTP-Client fuer ITs mit eigenem Cookie-Speicher (folgt keinen Redirects): merkt sich
- * jedes {@code Set-Cookie}, loescht bei {@code Max-Age=0} und schickt die Cookies mit.
+ * jedes {@code Set-Cookie}, loescht bei {@code Max-Age=0} und schickt die Cookies mit. Oeffentlich,
+ * damit auch ITs der Fachbereiche ihn nutzen.
  */
-final class Browser {
+public final class Browser {
 
     private static final Pattern CSRF = Pattern.compile("name=\"_csrf\" value=\"([^\"]+)\"");
 
@@ -35,25 +36,31 @@ final class Browser {
         this.basis = basis;
     }
 
-    static Browser http(int port, String kontext) {
+    public static Browser http(int port, String kontext) {
         return new Browser(HttpClient.newHttpClient(), "http://127.0.0.1:" + port + kontext);
     }
 
-    void setzeCookie(String name, String wert) {
+    public void setzeCookie(String name, String wert) {
         cookies.put(name, wert);
     }
 
-    Optional<String> cookie(String name) {
+    public Optional<String> cookie(String name) {
         return Optional.ofNullable(cookies.get(name));
     }
 
-    HttpResponse<String> get(String pfad, String... header) throws IOException, InterruptedException {
+    public HttpResponse<String> get(String pfad, String... header) throws IOException, InterruptedException {
         return senden(anfrage(pfad, header).GET());
     }
 
-    HttpResponse<String> post(String pfad, Map<String, String> formular, String... header)
+    public HttpResponse<String> post(String pfad, Map<String, String> formular, String... header)
             throws IOException, InterruptedException {
-        String body = formular.entrySet().stream()
+        return post(pfad, List.copyOf(formular.entrySet()), header);
+    }
+
+    /** Formular mit mehrfachen Feldern (z. B. Checkboxen gleichen Namens), in der gegebenen Reihenfolge. */
+    public HttpResponse<String> post(String pfad, List<Map.Entry<String, String>> felder, String... header)
+            throws IOException, InterruptedException {
+        String body = felder.stream()
                 .map(e -> URLEncoder.encode(e.getKey(), StandardCharsets.UTF_8) + "="
                         + URLEncoder.encode(e.getValue(), StandardCharsets.UTF_8))
                 .collect(Collectors.joining("&"));
@@ -94,24 +101,24 @@ final class Browser {
 
     // ------------------------------------------------------------- Auswertung
 
-    static String csrf(HttpResponse<String> antwort) {
+    public static String csrf(HttpResponse<String> antwort) {
         Matcher m = CSRF.matcher(antwort.body());
         assertThat(m.find()).as("CSRF-Token im Formular").isTrue();
         return m.group(1);
     }
 
-    static String ort(HttpResponse<String> antwort) {
+    public static String ort(HttpResponse<String> antwort) {
         return antwort.headers().firstValue("Location").orElseThrow(() -> new AssertionError("Location fehlt"));
     }
 
     /** Vollstaendiges {@code Set-Cookie} fuer {@code name}. */
-    static String setCookie(HttpResponse<String> antwort, String name) {
+    public static String setCookie(HttpResponse<String> antwort, String name) {
         return gesetzteCookies(antwort, name).stream()
                 .findFirst()
                 .orElseThrow(() -> new AssertionError("Set-Cookie " + name + " fehlt"));
     }
 
-    static List<String> gesetzteCookies(HttpResponse<String> antwort, String name) {
+    public static List<String> gesetzteCookies(HttpResponse<String> antwort, String name) {
         return antwort.headers().allValues("Set-Cookie").stream().filter(c -> c.startsWith(name + "=")).toList();
     }
 }

@@ -1,6 +1,7 @@
 package ch.janaclaudio.hochzeit.zugang.service;
 
 import ch.janaclaudio.hochzeit.common.Rolle;
+import ch.janaclaudio.hochzeit.common.Sprache;
 import ch.janaclaudio.hochzeit.zugang.repository.Konto;
 import ch.janaclaudio.hochzeit.zugang.repository.KontoRepository;
 import java.nio.charset.StandardCharsets;
@@ -79,7 +80,7 @@ public class AdminKontoAnlage implements ApplicationRunner {
             throw new IllegalStateException("ADMIN_PASSWORT ist laenger als " + MAX_PASSWORT_BYTES + " Bytes");
         }
         konten.save(new Konto(email, passwortEncoder.encode(passwort), EnumSet.of(Rolle.ADMINISTRATOR),
-                uhr.instant()));
+                Sprache.DE, uhr.instant()));
         LOG.info("Admin-Konto angelegt");
     }
 }

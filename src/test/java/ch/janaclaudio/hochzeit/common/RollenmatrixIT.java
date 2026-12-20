@@ -8,12 +8,15 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import ch.janaclaudio.hochzeit.gaeste.service.GaesteVerwaltung;
+import ch.janaclaudio.hochzeit.gaeste.service.GastDaten;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -25,7 +28,9 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.access.hierarchicalroles.RoleHierarchy;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.GrantedAuthority;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.authority.AuthorityUtils;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
@@ -60,6 +65,11 @@ class RollenmatrixIT {
         OEFFENTLICH,
         /** Anonym zum Login, Gast ohne Rolle 403, ADMINISTRATOR 200. */
         ADMINISTRATOR,
+        /**
+         * Schreibende Admin-Route (POST mit CSRF, leeres Formular): anonym zum Login, Gast ohne Rolle
+         * 403, ADMINISTRATOR 2xx oder Redirect (Formular mit Fehlern bzw. Post/Redirect/Get).
+         */
+        ADMINISTRATOR_SCHREIBEND,
         /** Nur bei aktivem Vorschau-Gate vorhanden; hier (Gate aus) fuer alle 404. */
         NUR_MIT_GATE
     }
@@ -76,6 +86,10 @@ class RollenmatrixIT {
         ROUTEN.put("POST /vorschau", Zugriff.NUR_MIT_GATE);
         ROUTEN.put("GET /admin", Zugriff.ADMINISTRATOR);
         ROUTEN.put("GET /admin/gaeste", Zugriff.ADMINISTRATOR);
+        ROUTEN.put("GET /admin/gaeste/neu", Zugriff.ADMINISTRATOR);
+        ROUTEN.put("POST /admin/gaeste/neu", Zugriff.ADMINISTRATOR_SCHREIBEND);
+        ROUTEN.put("GET /admin/gaeste/{id:[0-9]+}", Zugriff.ADMINISTRATOR);
+        ROUTEN.put("POST /admin/gaeste/{id:[0-9]+}", Zugriff.ADMINISTRATOR_SCHREIBEND);
         ROUTEN.put("GET /admin/rueckmeldungen", Zugriff.ADMINISTRATOR);
         ROUTEN.put("GET /admin/wunschliste", Zugriff.ADMINISTRATOR);
         ROUTEN.put("GET /admin/fotos", Zugriff.ADMINISTRATOR);
@@ -95,6 +109,27 @@ class RollenmatrixIT {
     @Autowired
     private RoleHierarchy rollenHierarchie;
 
+    @Autowired
+    private GaesteVerwaltung gaeste;
+
+    /** ID eines echten Haushalts fuer Routen mit {@code {id}}. */
+    private static long gastId;
+
+    @BeforeEach
+    void echterGast() {
+        if (gastId != 0) {
+            return;
+        }
+        SecurityContextHolder.getContext().setAuthentication(UsernamePasswordAuthenticationToken.authenticated(
+                "admin@example.ch", null, AuthorityUtils.createAuthorityList("ROLE_ADMINISTRATOR")));
+        try {
+            gastId = gaeste.erfassen(new GastDaten("Muster", "Anna", "anna@example.ch", Set.of(Rolle.APERO),
+                    Sprache.DE)).id();
+        } finally {
+            SecurityContextHolder.clearContext();
+        }
+    }
+
     @Test
     void jedeRouteIstInDerMatrix() {
         assertThat(registrierteRouten()).containsExactlyInAnyOrderElementsOf(ROUTEN.keySet());
@@ -106,7 +141,8 @@ class RollenmatrixIT {
             var ergebnis = mvc.perform(anfrage(route.getKey()));
             switch (route.getValue()) {
                 case OEFFENTLICH -> ergebnis.andExpect(status().isOk());
-                case ADMINISTRATOR -> ergebnis.andExpect(status().isFound()).andExpect(redirectedUrl("/login"));
+                case ADMINISTRATOR, ADMINISTRATOR_SCHREIBEND ->
+                        ergebnis.andExpect(status().isFound()).andExpect(redirectedUrl("/login"));
                 case NUR_MIT_GATE -> ergebnis.andExpect(status().isNotFound());
             }
         }
@@ -118,7 +154,7 @@ class RollenmatrixIT {
             var ergebnis = mvc.perform(anfrage(route.getKey()).with(gastOhneRolle()));
             switch (route.getValue()) {
                 case OEFFENTLICH -> ergebnis.andExpect(status().isOk());
-                case ADMINISTRATOR -> ergebnis.andExpect(status().isForbidden());
+                case ADMINISTRATOR, ADMINISTRATOR_SCHREIBEND -> ergebnis.andExpect(status().isForbidden());
                 case NUR_MIT_GATE -> ergebnis.andExpect(status().isNotFound());
             }
         }
@@ -127,8 +163,13 @@ class RollenmatrixIT {
     @Test
     void matrixAdministrator() throws Exception {
         for (Map.Entry<String, Zugriff> route : ROUTEN.entrySet()) {
-            mvc.perform(anfrage(route.getKey()).with(administrator()))
-                    .andExpect(route.getValue() == Zugriff.NUR_MIT_GATE ? status().isNotFound() : status().isOk());
+            var ergebnis = mvc.perform(anfrage(route.getKey()).with(administrator()));
+            switch (route.getValue()) {
+                case OEFFENTLICH, ADMINISTRATOR -> ergebnis.andExpect(status().isOk());
+                case ADMINISTRATOR_SCHREIBEND -> assertThat(ergebnis.andReturn().getResponse().getStatus())
+                        .as(route.getKey()).isBetween(200, 399);
+                case NUR_MIT_GATE -> ergebnis.andExpect(status().isNotFound());
+            }
         }
     }
 
@@ -194,8 +235,9 @@ class RollenmatrixIT {
         return namen;
     }
 
+    /** Pfad der Route; {@code {id...}} wird durch die ID des echten Haushalts ersetzt. */
     private static String pfad(String route) {
-        return route.substring(route.indexOf(' ') + 1);
+        return route.substring(route.indexOf(' ') + 1).replaceAll("\\{id(:[^}]*)?}", String.valueOf(gastId));
     }
 
     /** Anfrage zur Route {@code METHODE pfad}; schreibende Methoden mit CSRF-Token. */

@@ -6,7 +6,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 
 /**
  * Admin-Bereich: Uebersicht und die Seiten der Sidebar als Platzhalter mit Empty State.
- * Folgestories ersetzen ihren Eintrag durch einen eigenen Controller.
+ * Folgestories ersetzen ihren Eintrag durch einen eigenen Controller ({@code /admin/gaeste}: gaeste.web).
  */
 @Controller
 public class AdminSeitenController {
@@ -16,11 +16,6 @@ public class AdminSeitenController {
     @GetMapping("/admin")
     String uebersicht(Model model) {
         return seite("uebersicht", model);
-    }
-
-    @GetMapping("/admin/gaeste")
-    String gaeste(Model model) {
-        return seite("gaeste", model);
     }
 
     @GetMapping("/admin/rueckmeldungen")

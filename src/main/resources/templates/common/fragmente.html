@@ -48,10 +48,12 @@
     </div>
 </div>
 
-<!--/* Sidebar-Eintrag mit Ziel; aktiv markiert, wenn name dem Layout-Parameter entspricht. */-->
-<li th:fragment="admin-eintrag(name, text, aktiv, ziel)" class="nav-item" th:classappend="${aktiv == name} ? 'active'">
+<!--/* Sidebar-Eintrag mit Ziel; aktiv markiert, wenn name dem Layout-Parameter entspricht.
+     zahl (optional, sonst null): Anzahl rechts neben dem Text, z. B. Haushalte bei "Gaeste". */-->
+<li th:fragment="admin-eintrag(name, text, aktiv, ziel, zahl)" class="nav-item" th:classappend="${aktiv == name} ? 'active'">
     <a class="nav-link" th:href="@{${ziel}}" th:attr="aria-current=${aktiv == name} ? 'page'">
         <span class="nav-link-title" th:text="${text}"></span>
+        <span th:if="${zahl != null}" class="badge admin-zahl" th:text="${zahl}"></span>
     </a>
 </li>
 

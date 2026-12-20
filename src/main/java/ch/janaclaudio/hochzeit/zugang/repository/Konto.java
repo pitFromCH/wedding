@@ -1,6 +1,7 @@
 package ch.janaclaudio.hochzeit.zugang.repository;
 
 import ch.janaclaudio.hochzeit.common.Rolle;
+import ch.janaclaudio.hochzeit.common.Sprache;
 import jakarta.persistence.CollectionTable;
 import jakarta.persistence.Column;
 import jakarta.persistence.ElementCollection;
@@ -14,6 +15,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.SequenceGenerator;
 import jakarta.persistence.Table;
+import jakarta.persistence.Version;
 import java.time.Instant;
 import java.util.Collections;
 import java.util.EnumSet;
@@ -24,8 +26,9 @@ import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
 /**
- * Konto (Bereich zugang): E-Mail-Adresse, optionaler Passwort-Hash und Rollen. Die E-Mail wird
- * immer normalisiert ({@link #normalisiereEmail(String)}) gespeichert.
+ * Konto (Bereich zugang): E-Mail-Adresse, optionaler Passwort-Hash, Rollen und Profilsprache
+ * (Sprache aller spaeteren Mails). Die E-Mail wird immer normalisiert
+ * ({@link #normalisiereEmail(String)}) gespeichert. {@code @Version} fuer optimistisches Sperren.
  */
 @Entity
 @Table(name = "konto")
@@ -53,14 +56,24 @@ public class Konto {
     @Column(name = "rolle", nullable = false, length = 30)
     private Set<Rolle> rollen = EnumSet.noneOf(Rolle.class);
 
+    @Enumerated(EnumType.STRING)
+    @JdbcTypeCode(SqlTypes.VARCHAR)
+    @Column(name = "sprache", nullable = false, length = 2)
+    private Sprache sprache;
+
+    @Version
+    @Column(name = "version", nullable = false)
+    private long version;
+
     protected Konto() {
         // fuer JPA
     }
 
-    public Konto(String email, String passwortHash, Set<Rolle> rollen, Instant erstelltAm) {
+    public Konto(String email, String passwortHash, Set<Rolle> rollen, Sprache sprache, Instant erstelltAm) {
         this.email = normalisiereEmail(Objects.requireNonNull(email, "email"));
         this.passwortHash = passwortHash;
-        this.rollen = rollen.isEmpty() ? EnumSet.noneOf(Rolle.class) : EnumSet.copyOf(rollen);
+        this.rollen = kopie(rollen);
+        this.sprache = Objects.requireNonNull(sprache, "sprache");
         this.erstelltAm = Objects.requireNonNull(erstelltAm, "erstelltAm");
     }
 
@@ -87,5 +100,35 @@ public class Konto {
 
     public Set<Rolle> getRollen() {
         return Collections.unmodifiableSet(rollen);
+    }
+
+    public Sprache getSprache() {
+        return sprache;
+    }
+
+    public long getVersion() {
+        return version;
+    }
+
+    /** Neue E-Mail, normalisiert gespeichert. */
+    public void aendereEmail(String neueEmail) {
+        this.email = normalisiereEmail(Objects.requireNonNull(neueEmail, "email"));
+    }
+
+    /** Ersetzt die Rollen. */
+    public void aendereRollen(Set<Rolle> neueRollen) {
+        Set<Rolle> kopie = kopie(neueRollen);
+        if (!kopie.equals(rollen)) {
+            rollen.clear();
+            rollen.addAll(kopie);
+        }
+    }
+
+    public void aendereSprache(Sprache neueSprache) {
+        this.sprache = Objects.requireNonNull(neueSprache, "sprache");
+    }
+
+    private static Set<Rolle> kopie(Set<Rolle> rollen) {
+        return rollen.isEmpty() ? EnumSet.noneOf(Rolle.class) : EnumSet.copyOf(rollen);
     }
 }

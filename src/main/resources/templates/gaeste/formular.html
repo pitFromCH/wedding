@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<!--/* Gast erfassen (id == null) oder bearbeiten, als eigene Seite ohne JavaScript. Fehler: Zusammenfassung
+     oben (Links auf die Felder) und Meldung am Feld; die Eingaben bleiben. Modell: formular (GastFormular),
+     id, rollenAuswahl, sprachen. */-->
+<html th:replace="~{common/layout-admin :: seite(~{::title}, ~{::main}, 'gaeste')}">
+<head>
+    <title th:text="|#{${id == null ? 'admin.gaeste.neu.titel' : 'admin.gaeste.bearbeiten.titel'}} · #{admin.marke}|"></title>
+</head>
+<body>
+<main id="inhalt">
+    <h1 class="admin-seitentitel"
+        th:text="#{${id == null ? 'admin.gaeste.neu.titel' : 'admin.gaeste.bearbeiten.titel'}}"></h1>
+
+    <form class="card admin-formular" method="post" novalidate th:object="${formular}"
+          th:action="${id == null} ? @{/admin/gaeste/neu} : @{/admin/gaeste/{id}(id=${id})}">
+        <div class="card-body">
+            <div class="alert alert-danger admin-fehler" role="alert" tabindex="-1" id="fehler"
+                 th:if="${#fields.hasErrors('*') or #fields.hasGlobalErrors()}">
+                <p class="admin-fehler__titel" th:text="#{admin.gaeste.fehler.zusammenfassung}"></p>
+                <ul class="admin-fehler__liste">
+                    <li th:each="fehler : ${#fields.globalErrors()}" th:text="${fehler}"></li>
+                    <li th:each="fehler : ${#fields.detailedErrors('*')}" th:unless="${fehler.global}">
+                        <a th:href="|#${fehler.fieldName}|" th:text="${fehler.message}"></a>
+                    </li>
+                </ul>
+            </div>
+
+            <input type="hidden" th:field="*{haushaltVersion}" th:if="${id != null}">
+            <input type="hidden" th:field="*{kontoVersion}" th:if="${id != null}">
+
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label class="form-label required" for="name" th:text="#{admin.gaeste.feld.name}"></label>
+                    <input class="form-control" type="text" th:field="*{name}" th:errorclass="is-invalid"
+                           maxlength="100" autocomplete="off"
+                           th:attr="aria-invalid=${#fields.hasErrors('name')} ? 'true',aria-describedby=${#fields.hasErrors('name')} ? 'name-fehler'">
+                    <div class="invalid-feedback" id="name-fehler" th:if="${#fields.hasErrors('name')}"
+                         th:errors="*{name}"></div>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label required" for="vorname" th:text="#{admin.gaeste.feld.vorname}"></label>
+                    <input class="form-control" type="text" th:field="*{vorname}" th:errorclass="is-invalid"
+                           maxlength="100" autocomplete="off"
+                           th:attr="aria-invalid=${#fields.hasErrors('vorname')} ? 'true',aria-describedby=${#fields.hasErrors('vorname')} ? 'vorname-fehler'">
+                    <div class="invalid-feedback" id="vorname-fehler" th:if="${#fields.hasErrors('vorname')}"
+                         th:errors="*{vorname}"></div>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label required" for="email" th:text="#{admin.gaeste.feld.email}"></label>
+                    <input class="form-control" type="email" th:field="*{email}" th:errorclass="is-invalid"
+                           maxlength="254" autocomplete="off"
+                           th:attr="aria-invalid=${#fields.hasErrors('email')} ? 'true',aria-describedby=${#fields.hasErrors('email')} ? 'email-fehler'">
+                    <div class="invalid-feedback" id="email-fehler" th:if="${#fields.hasErrors('email')}"
+                         th:errors="*{email}"></div>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label required" for="sprache" th:text="#{admin.gaeste.feld.sprache}"></label>
+                    <select class="form-select" th:field="*{sprache}" th:errorclass="is-invalid"
+                            th:attr="aria-invalid=${#fields.hasErrors('sprache')} ? 'true',aria-describedby=${#fields.hasErrors('sprache')} ? 'sprache-fehler sprache-hinweis' : 'sprache-hinweis'">
+                        <option th:each="s : ${sprachen}" th:value="${s.name()}"
+                                th:text="#{${'admin.sprache.name.' + s.name()}}"></option>
+                    </select>
+                    <div class="form-hint" id="sprache-hinweis" th:text="#{admin.gaeste.feld.sprache.hinweis}"></div>
+                    <div class="invalid-feedback" id="sprache-fehler" th:if="${#fields.hasErrors('sprache')}"
+                         th:errors="*{sprache}"></div>
+                </div>
+
+                <div class="col-12">
+                    <fieldset id="rollen" class="admin-rollenwahl"
+                              th:attr="aria-describedby=${#fields.hasErrors('rollen')} ? 'rollen-fehler'">
+                        <legend class="form-label required" th:text="#{admin.gaeste.feld.rollen}"></legend>
+                        <label class="form-check form-check-inline" th:each="rolle : ${rollenAuswahl}">
+                            <input class="form-check-input" type="checkbox" name="rollen"
+                                   th:id="|rolle-${rolle.name()}|" th:value="${rolle.name()}"
+                                   th:checked="${formular.rollen.contains(rolle)}"
+                                   th:classappend="${#fields.hasErrors('rollen')} ? 'is-invalid'">
+                            <span class="form-check-label" th:text="#{${'admin.rolle.name.' + rolle.name()}}"></span>
+                        </label>
+                        <div class="invalid-feedback d-block" id="rollen-fehler" th:if="${#fields.hasErrors('rollen')}"
+                             th:errors="*{rollen}"></div>
+                    </fieldset>
+                </div>
+
+                <div class="col-12">
+                    <label class="form-check" for="adminBestaetigt">
+                        <input class="form-check-input" type="checkbox" id="adminBestaetigt" name="adminBestaetigt"
+                               value="true" th:checked="${formular.adminBestaetigt}"
+                               th:classappend="${#fields.hasErrors('adminBestaetigt')} ? 'is-invalid'"
+                               th:attr="aria-invalid=${#fields.hasErrors('adminBestaetigt')} ? 'true',aria-describedby=${#fields.hasErrors('adminBestaetigt')} ? 'admin-fehler admin-hinweis' : 'admin-hinweis'">
+                        <span class="form-check-label" th:text="#{admin.gaeste.feld.admin-bestaetigt}"></span>
+                    </label>
+                    <div class="form-hint" id="admin-hinweis" th:text="#{admin.gaeste.feld.admin-hinweis}"></div>
+                    <div class="invalid-feedback d-block" id="admin-fehler" th:if="${#fields.hasErrors('adminBestaetigt')}"
+                         th:errors="*{adminBestaetigt}"></div>
+                </div>
+            </div>
+        </div>
+        <div class="card-footer admin-formular__aktionen">
+            <button class="btn btn-primary" type="submit" th:text="#{admin.gaeste.speichern}"></button>
+            <a class="btn" th:href="@{/admin/gaeste}" th:text="#{admin.gaeste.abbrechen}"></a>
+        </div>
+    </form>
+</main>
+</body>
+</html>

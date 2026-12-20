@@ -82,7 +82,8 @@ class LoginIT {
     @BeforeEach
     void gastOhneRolle() {
         if (konten.findByEmail(GAST_EMAIL).isEmpty()) {
-            konten.save(new Konto(GAST_EMAIL, passwortEncoder.encode(GAST_PASSWORT), Set.of(), Instant.now()));
+            konten.save(new Konto(GAST_EMAIL, passwortEncoder.encode(GAST_PASSWORT), Set.of(), Sprache.DE,
+                    Instant.now()));
         }
     }
 

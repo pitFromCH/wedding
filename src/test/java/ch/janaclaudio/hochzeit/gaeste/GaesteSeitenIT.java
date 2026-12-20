@@ -1,0 +1,408 @@
+package ch.janaclaudio.hochzeit.gaeste;
+
+import static ch.janaclaudio.hochzeit.common.Browser.csrf;
+import static ch.janaclaudio.hochzeit.common.Browser.ort;
+import static org.assertj.core.api.Assertions.assertThat;
+
+import ch.janaclaudio.hochzeit.common.Browser;
+import ch.janaclaudio.hochzeit.testbasis.MariaDbKontext;
+import ch.janaclaudio.hochzeit.testbasis.Testdaten;
+import java.io.IOException;
+import java.net.http.HttpResponse;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.context.SpringBootTest.WebEnvironment;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
+import org.springframework.context.annotation.Import;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.crypto.password.PasswordEncoder;
+
+/**
+ * Gaeste-Seiten ueber echtes HTTP unter {@code /produktion} (Story 2.1): Empty State, Formular mit
+ * Fehlern und Flash, Bearbeiten mit Konflikt, Liste mit Filter/Suche/Sortierung, Sidebar-Zahl, 404
+ * und Session-Ende nach Rollenaenderung.
+ */
+@SpringBootTest(
+        webEnvironment = WebEnvironment.RANDOM_PORT,
+        properties = {
+                "server.servlet.context-path=/produktion",
+                Testdaten.ADMIN_EMAIL_PROPERTY,
+                Testdaten.ADMIN_PASSWORT_PROPERTY})
+@Import(MariaDbKontext.class)
+@ExtendWith(OutputCaptureExtension.class)
+class GaesteSeitenIT {
+
+    private static final String KONTEXT = "/produktion";
+    private static final Pattern VERSION = Pattern.compile("name=\"(haushaltVersion|kontoVersion)\" value=\"(\\d+)\"");
+    private static final Pattern BEARBEITEN = Pattern.compile("href=\"/produktion/admin/gaeste/(\\d+)\"");
+
+    @Value("${local.server.port}")
+    private int port;
+
+    @Autowired
+    private JdbcTemplate jdbc;
+
+    @Autowired
+    private PasswordEncoder passwortEncoder;
+
+    private Browser admin;
+
+    @BeforeEach
+    void anmelden() throws Exception {
+        Testdaten.leereGaeste(jdbc);
+        admin = login(Testdaten.ADMIN_EMAIL, Testdaten.ADMIN_PASSWORT);
+    }
+
+    // -------------------------------------------------------------- Liste leer
+
+    @Test
+    void leereListeZeigtEmptyStateUndSidebarNull() throws Exception {
+        HttpResponse<String> liste = admin.get("/admin/gaeste");
+
+        assertThat(liste.statusCode()).isEqualTo(200);
+        assertThat(liste.body())
+                .contains("<title>Gäste · Jana &amp; Claudio · Admin</title>")
+                .contains("<h1 class=\"admin-seitentitel\">Gäste</h1>")
+                .contains("Noch keine Gäste. Importiere deine Gästeliste oder erfasse einen Gast.")
+                .contains("href=\"/produktion/admin/gaeste/neu\">+ Gast</a>")
+                .contains("<span class=\"badge admin-zahl\">0</span>")
+                .doesNotContain("nav-tabs", "??");
+        // Die Zahl steht auf allen Admin-Seiten.
+        assertThat(admin.get("/admin/fotos").body()).contains("<span class=\"badge admin-zahl\">0</span>");
+    }
+
+    // --------------------------------------------------------------- Erfassen
+
+    @Test
+    void gastErfassenMitFlashUndSidebarZahl(CapturedOutput ausgabe) throws Exception {
+        HttpResponse<String> formular = admin.get("/admin/gaeste/neu");
+        assertThat(formular.statusCode()).isEqualTo(200);
+        assertThat(formular.body())
+                .contains("<title>Gast erfassen · Jana &amp; Claudio · Admin</title>")
+                .contains("action=\"/produktion/admin/gaeste/neu\"")
+                .contains("Ja, voller Zugriff auf alles")
+                .contains("<option value=\"DE\" selected=\"selected\">Deutsch</option>")
+                .doesNotContain("haushaltVersion", "??");
+
+        HttpResponse<String> antwort = admin.post("/admin/gaeste/neu", gast(csrf(formular), "Muster", "Anna",
+                "Anna.Muster@Example.ch", "FR", "APERO", "HOCHZEIT"));
+        assertThat(antwort.statusCode()).isEqualTo(302);
+        assertThat(ort(antwort)).isEqualTo(KONTEXT + "/admin/gaeste");
+
+        String liste = admin.get("/admin/gaeste").body();
+        assertThat(liste)
+                .contains("Gast Anna Muster erfasst.")
+                .contains("role=\"status\"")
+                .containsPattern("<td class=\"admin-haushalt\">\\s*<a href=\"/produktion/admin/gaeste/\\d+\">Muster Anna</a>")
+                .contains("<td>anna.muster@example.ch</td>")
+                .contains("<td>FR</td>")
+                .containsPattern(rolle("Apéro", "A"))
+                .containsPattern(rolle("Hochzeit", "H"))
+                .contains("<span class=\"badge admin-chip\">Nicht eingeladen</span>")
+                .contains("aria-label=\"Aktionen für Muster Anna\"")
+                .contains(">Bearbeiten</a>")
+                .contains("<span class=\"badge admin-zahl\">1</span>")
+                .doesNotContain(Testdaten.ADMIN_EMAIL, "??");
+        assertThat(admin.get("/admin/gaeste").body()).as("Flash nur einmal").doesNotContain("erfasst.");
+        assertThat(ausgabe.getAll()).doesNotContainIgnoringCase("anna.muster@example.ch");
+    }
+
+    @Test
+    void fehlerBehaltenEingabenUndSpeichernNichts() throws Exception {
+        HttpResponse<String> formular = admin.get("/admin/gaeste/neu");
+
+        HttpResponse<String> antwort = admin.post("/admin/gaeste/neu",
+                gast(csrf(formular), " ", "Anna", "abc", "IT"));
+
+        assertThat(antwort.statusCode()).isEqualTo(200);
+        assertThat(antwort.body())
+                .contains("Bitte prüfe deine Eingaben:")
+                .contains("<a href=\"#name\">Gib einen Namen ein.</a>")
+                .contains("<a href=\"#email\">Gib eine gültige E-Mail-Adresse ein.</a>")
+                .contains("<a href=\"#rollen\">Wähle mindestens eine Rolle.</a>")
+                .contains("id=\"name-fehler\"")
+                .contains("aria-invalid=\"true\"")
+                .contains("value=\"Anna\"")
+                .contains("value=\"abc\"")
+                .contains("<option value=\"IT\" selected=\"selected\">Italienisch</option>")
+                .doesNotContain("??");
+        assertThat(anzahlHaushalte()).isZero();
+
+        // Manipulierte Werte: unbekannte Sprache und Rolle als Feldfehler, ohne technische Meldung.
+        HttpResponse<String> manipuliert = admin.post("/admin/gaeste/neu",
+                gast(csrf(formular), "Muster", "Anna", "anna@x.ch", "XX", "BRUNCH"));
+        assertThat(manipuliert.statusCode()).isEqualTo(200);
+        assertThat(manipuliert.body()).contains("Dieser Wert ist ungültig.").doesNotContain("Failed to convert");
+        assertThat(anzahlHaushalte()).isZero();
+    }
+
+    @Test
+    void doppelteEmailIstFeldfehler() throws Exception {
+        erfasse("Muster", "Anna", "anna@x.ch", "APERO");
+
+        HttpResponse<String> antwort = admin.post("/admin/gaeste/neu",
+                gast(csrf(admin.get("/admin/gaeste/neu")), "Andere", "Anna", "ANNA@X.CH", "DE", "APERO"));
+        assertThat(antwort.statusCode()).isEqualTo(200);
+        assertThat(antwort.body())
+                .contains("<a href=\"#email\">Diese E-Mail-Adresse ist schon vergeben.</a>")
+                .contains("value=\"Andere\"")
+                .contains("value=\"ANNA@X.CH\"");
+
+        HttpResponse<String> adminEmail = admin.post("/admin/gaeste/neu",
+                gast(csrf(admin.get("/admin/gaeste/neu")), "Admin", "Peter", "Admin@Example.ch", "DE", "APERO"));
+        assertThat(adminEmail.body()).contains("Diese E-Mail-Adresse ist schon vergeben.");
+        assertThat(anzahlHaushalte()).isEqualTo(1);
+    }
+
+    @Test
+    void administratorNurMitBestaetigung() throws Exception {
+        String token = csrf(admin.get("/admin/gaeste/neu"));
+
+        HttpResponse<String> ohne = admin.post("/admin/gaeste/neu",
+                gast(token, "Muster", "Anna", "anna@x.ch", "DE", "HOCHZEIT", "ADMINISTRATOR"));
+        assertThat(ohne.statusCode()).isEqualTo(200);
+        assertThat(ohne.body())
+                .contains("<a href=\"#adminBestaetigt\">Bestätige den vollen Zugriff, um die Rolle Administrator zu vergeben.</a>")
+                .contains("value=\"Muster\"");
+        assertThat(anzahlHaushalte()).isZero();
+
+        List<Map.Entry<String, String>> mit = gast(token, "Muster", "Anna", "anna@x.ch", "DE", "HOCHZEIT",
+                "ADMINISTRATOR");
+        mit.add(Map.entry("adminBestaetigt", "true"));
+        HttpResponse<String> bestaetigt = admin.post("/admin/gaeste/neu", mit);
+        assertThat(bestaetigt.statusCode()).isEqualTo(302);
+        assertThat(admin.get("/admin/gaeste").body()).containsPattern(rolle("Administrator", "AD"));
+
+        // Bestehende Vergabe: Bearbeiten ohne erneute Bestaetigung.
+        long id = ersteId();
+        HttpResponse<String> bearbeiten = admin.get("/admin/gaeste/" + id);
+        HttpResponse<String> gespeichert = admin.post("/admin/gaeste/" + id, mitVersionen(bearbeiten,
+                gast(csrf(bearbeiten), "Muster", "Anna", "anna@x.ch", "DE", "HOCHZEIT", "ADMINISTRATOR")));
+        assertThat(gespeichert.statusCode()).isEqualTo(302);
+    }
+
+    // -------------------------------------------------------------- Bearbeiten
+
+    @Test
+    void bearbeitenUndKonflikt() throws Exception {
+        erfasse("Muster", "Anna", "anna@x.ch", "APERO");
+        long id = ersteId();
+
+        HttpResponse<String> formular = admin.get("/admin/gaeste/" + id);
+        assertThat(formular.statusCode()).isEqualTo(200);
+        assertThat(formular.body())
+                .contains("<title>Gast bearbeiten · Jana &amp; Claudio · Admin</title>")
+                .contains("action=\"/produktion/admin/gaeste/" + id + "\"")
+                .contains("value=\"Muster\"", "value=\"anna@x.ch\"")
+                .contains("name=\"haushaltVersion\"", "name=\"kontoVersion\"")
+                .containsPattern("id=\"rolle-APERO\"\\s+value=\"APERO\"\\s+checked=\"checked\"");
+
+        HttpResponse<String> gespeichert = admin.post("/admin/gaeste/" + id, mitVersionen(formular,
+                gast(csrf(formular), "Muster-Meier", "Anna", "anna@x.ch", "EN", "APERO", "FERIEN")));
+        assertThat(gespeichert.statusCode()).isEqualTo(302);
+        String liste = admin.get("/admin/gaeste").body();
+        assertThat(liste)
+                .contains("Gast Anna Muster-Meier gespeichert.")
+                .contains("Muster-Meier Anna")
+                .contains("<td>EN</td>")
+                .containsPattern(rolle("Ferien", "F"));
+
+        // Dasselbe alte Formular noch einmal: veraltete Versionen, nichts wird gespeichert.
+        HttpResponse<String> konflikt = admin.post("/admin/gaeste/" + id, mitVersionen(formular,
+                gast(csrf(formular), "Alt", "Anna", "anna@x.ch", "DE", "APERO")));
+        assertThat(konflikt.statusCode()).isEqualTo(200);
+        assertThat(konflikt.body())
+                .contains("Jemand hat diesen Gast inzwischen geändert. Lade die Seite neu.")
+                .contains("value=\"Alt\"");
+        assertThat(jdbc.queryForObject("SELECT name FROM haushalt WHERE id = ?", String.class, id))
+                .isEqualTo("Muster-Meier");
+
+        // Ohne Versionen gilt das Formular ebenfalls als veraltet.
+        HttpResponse<String> ohneVersion = admin.post("/admin/gaeste/" + id,
+                gast(csrf(formular), "Alt", "Anna", "anna@x.ch", "DE", "APERO"));
+        assertThat(ohneVersion.body()).contains("Lade die Seite neu.");
+    }
+
+    @Test
+    void unbekannteIdGibt404() throws Exception {
+        assertThat(admin.get("/admin/gaeste/999999").statusCode()).isEqualTo(404);
+        String token = csrf(admin.get("/admin/gaeste/neu"));
+        HttpResponse<String> post = admin.post("/admin/gaeste/999999",
+                gast(token, "Muster", "Anna", "anna@x.ch", "DE", "APERO"));
+        assertThat(post.statusCode()).isEqualTo(404);
+        assertThat(admin.get("/admin/gaeste/abc").statusCode()).isEqualTo(404);
+    }
+
+    // ------------------------------------------------- Filter, Suche, Sortierung
+
+    @Test
+    void filterSucheUndSortierung() throws Exception {
+        erfasse("Muster", "Anna", "zora@x.ch", "APERO");
+        erfasse("Beispiel", "Beat", "beat@x.ch", "HOCHZEIT");
+
+        String standard = admin.get("/admin/gaeste").body();
+        assertThat(standard)
+                .contains("aria-sort=\"ascending\"")
+                .doesNotContain("aria-sort=\"descending\"")
+                .containsSubsequence("Beispiel Beat", "Muster Anna")
+                .contains("href=\"/produktion/admin/gaeste?sort=haushalt&amp;richtung=ab\"")
+                .contains("href=\"/produktion/admin/gaeste?filter=nicht-eingeladen\"")
+                .containsPattern("Alle</span>\\s*<span class=\"badge admin-zahl\">2</span>")
+                .containsPattern("Nicht eingeladen</span>\\s*<span class=\"badge admin-zahl\">2</span>")
+                .containsPattern("Gesperrt</span>\\s*<span class=\"badge admin-zahl\">0</span>")
+                .contains("▲");
+
+        String absteigend = admin.get("/admin/gaeste?sort=haushalt&richtung=ab").body();
+        assertThat(absteigend).contains("aria-sort=\"descending\"", "▼").containsSubsequence("Muster Anna", "Beispiel Beat");
+        assertThat(admin.get("/admin/gaeste?sort=email").body()).containsSubsequence("beat@x.ch", "zora@x.ch");
+
+        String gesucht = admin.get("/admin/gaeste?filter=nicht-eingeladen&q=MUS").body();
+        assertThat(gesucht)
+                .contains("Muster Anna")
+                .doesNotContain("Beispiel Beat")
+                .contains("value=\"MUS\"")
+                .contains("href=\"/produktion/admin/gaeste?q=MUS\"")
+                .containsPattern("class=\"nav-link active\"[^>]*href=\"/produktion/admin/gaeste\\?filter=nicht-eingeladen&amp;q=MUS\"")
+                .containsPattern("Alle</span>\\s*<span class=\"badge admin-zahl\">2</span>");
+
+        String gesperrt = admin.get("/admin/gaeste?filter=gesperrt").body();
+        assertThat(gesperrt)
+                .contains("Keine Haushalte in diesem Filter.")
+                .contains("href=\"/produktion/admin/gaeste\">Filter zurücksetzen</a>")
+                .doesNotContain("<tbody>");
+
+        String ungueltig = admin.get("/admin/gaeste?filter=quatsch&sort=quatsch&richtung=quatsch").body();
+        assertThat(ungueltig).contains("aria-sort=\"ascending\"").containsSubsequence("Beispiel Beat", "Muster Anna");
+    }
+
+    // ---------------------------------------------------------- Sessions
+
+    @Test
+    void rollenaenderungBeendetSessionsDesGasts() throws Exception {
+        erfasse("Muster", "Anna", "anna@x.ch", "APERO");
+        long id = ersteId();
+        jdbc.update("UPDATE konto SET passwort_hash = ? WHERE email = 'anna@x.ch'",
+                passwortEncoder.encode("Gast-Passwort-1"));
+        Browser gast = login("anna@x.ch", "Gast-Passwort-1");
+        assertThat(gast.get("/").body()).contains("action=\"/produktion/logout\"");
+
+        // Nur Name geaendert: Session bleibt.
+        speichere(id, "Muster-Neu", "APERO");
+        assertThat(gast.get("/").statusCode()).isEqualTo(200);
+        assertThat(gast.get("/").body()).contains("action=\"/produktion/logout\"");
+
+        // Rollen geaendert: Session beendet, naechster Aufruf fuehrt zum Login.
+        speichere(id, "Muster-Neu", "APERO", "HOCHZEIT");
+        HttpResponse<String> danach = gast.get("/");
+        assertThat(danach.statusCode()).isEqualTo(302);
+        assertThat(ort(danach)).isEqualTo(KONTEXT + "/login");
+        assertThat(admin.get("/admin/gaeste").statusCode()).as("Admin-Session bleibt").isEqualTo(200);
+    }
+
+    @Test
+    void emailUndRollenInEinemSpeichernBeendenSessionsDesGasts() throws Exception {
+        erfasse("Muster", "Anna", "anna@x.ch", "APERO");
+        long id = ersteId();
+        jdbc.update("UPDATE konto SET passwort_hash = ? WHERE email = 'anna@x.ch'",
+                passwortEncoder.encode("Gast-Passwort-1"));
+        Browser gast = login("anna@x.ch", "Gast-Passwort-1");
+        assertThat(gast.get("/").body()).contains("action=\"/produktion/logout\"");
+
+        HttpResponse<String> formular = admin.get("/admin/gaeste/" + id);
+        HttpResponse<String> antwort = admin.post("/admin/gaeste/" + id, mitVersionen(formular,
+                gast(csrf(formular), "Muster", "Anna", "anna.neu@x.ch", "DE", "APERO", "HOCHZEIT")));
+        assertThat(antwort.statusCode()).isEqualTo(302);
+
+        HttpResponse<String> danach = gast.get("/");
+        assertThat(danach.statusCode()).isEqualTo(302);
+        assertThat(ort(danach)).isEqualTo(KONTEXT + "/login");
+        assertThat(admin.get("/admin/gaeste").statusCode()).as("Admin-Session bleibt").isEqualTo(200);
+    }
+
+    @Test
+    void suchbegriffMitPlusWirdInLinksKodiert() throws Exception {
+        erfasse("Muster", "Anna", "anna+test@x.ch", "APERO");
+
+        String seite = admin.get("/admin/gaeste?q=anna%2Btest").body();
+        assertThat(seite)
+                .contains("value=\"anna+test\"")
+                .contains("href=\"/produktion/admin/gaeste?filter=nicht-eingeladen&amp;q=anna%2Btest\"")
+                .doesNotContain("q=anna+test");
+        // Der kodierte Link findet den Gast wieder (kein Leerzeichen statt "+").
+        assertThat(admin.get("/admin/gaeste?filter=nicht-eingeladen&q=anna%2Btest").body()).contains("Muster Anna");
+    }
+
+    // ----------------------------------------------------------------- Hilfen
+
+    private Browser login(String email, String passwort) throws IOException, InterruptedException {
+        Browser browser = Browser.http(port, KONTEXT);
+        HttpResponse<String> seite = browser.get("/login");
+        HttpResponse<String> antwort = browser.post("/login",
+                Map.of("email", email, "passwort", passwort, "_csrf", csrf(seite)));
+        assertThat(antwort.statusCode()).isEqualTo(302);
+        assertThat(ort(antwort)).doesNotContain("fehler");
+        return browser;
+    }
+
+    private void erfasse(String name, String vorname, String email, String... rollen) throws Exception {
+        HttpResponse<String> antwort = admin.post("/admin/gaeste/neu",
+                gast(csrf(admin.get("/admin/gaeste/neu")), name, vorname, email, "DE", rollen));
+        assertThat(antwort.statusCode()).isEqualTo(302);
+    }
+
+    private void speichere(long id, String name, String... rollen) throws Exception {
+        HttpResponse<String> formular = admin.get("/admin/gaeste/" + id);
+        HttpResponse<String> antwort = admin.post("/admin/gaeste/" + id, mitVersionen(formular,
+                gast(csrf(formular), name, "Anna", "anna@x.ch", "DE", rollen)));
+        assertThat(antwort.statusCode()).isEqualTo(302);
+    }
+
+    private long ersteId() throws Exception {
+        Matcher m = BEARBEITEN.matcher(admin.get("/admin/gaeste").body());
+        assertThat(m.find()).as("Bearbeiten-Link").isTrue();
+        return Long.parseLong(m.group(1));
+    }
+
+    /** Rollen-Badge mit vollem Namen als {@code title} und {@code aria-label}. */
+    private static String rolle(String name, String kurz) {
+        return "title=\"" + name + "\"\\s+aria-label=\"" + name + "\">" + kurz + "</span>";
+    }
+
+    private long anzahlHaushalte() {
+        return jdbc.queryForObject("SELECT COUNT(*) FROM haushalt", Long.class);
+    }
+
+    private static List<Map.Entry<String, String>> gast(String token, String name, String vorname, String email,
+            String sprache, String... rollen) {
+        List<Map.Entry<String, String>> felder = new ArrayList<>(List.of(
+                Map.entry("_csrf", token),
+                Map.entry("name", name),
+                Map.entry("vorname", vorname),
+                Map.entry("email", email),
+                Map.entry("sprache", sprache)));
+        for (String rolle : rollen) {
+            felder.add(Map.entry("rollen", rolle));
+        }
+        return felder;
+    }
+
+    /** Uebernimmt die versteckten Versionsfelder aus dem geladenen Formular. */
+    private static List<Map.Entry<String, String>> mitVersionen(HttpResponse<String> formular,
+            List<Map.Entry<String, String>> felder) {
+        Matcher m = VERSION.matcher(formular.body());
+        while (m.find()) {
+            felder.add(Map.entry(m.group(1), m.group(2)));
+        }
+        return felder;
+    }
+}

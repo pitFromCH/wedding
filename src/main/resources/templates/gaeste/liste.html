@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<!--/* Gaeste-Liste (Story 2.1): Tabs mit Trefferzahl (?filter=), Suche (?q=), Sortierung per Spaltenkopf
+     (?sort=&richtung=), keine Pagination. Modell: liste, filter, filterArten, suche, sortierung, spalten,
+     links (ListenLinks), optional meldung (Flash). */-->
+<html th:replace="~{common/layout-admin :: seite(~{::title}, ~{::main}, 'gaeste')}">
+<head>
+    <title th:text="|#{admin.nav.gaeste} · #{admin.marke}|"></title>
+</head>
+<body>
+<main id="inhalt">
+    <div class="admin-kopf">
+        <h1 class="admin-seitentitel" th:text="#{admin.nav.gaeste}"></h1>
+        <div class="admin-kopf__aktionen" th:if="${liste.alle() > 0}">
+            <a class="btn btn-primary" th:href="@{/admin/gaeste/neu}" th:text="#{admin.gaeste.aktion.neu}"></a>
+        </div>
+    </div>
+
+    <div class="alert alert-success admin-meldung" role="status" aria-live="polite"
+         th:if="${meldung != null}" th:text="${meldung}"></div>
+
+    <th:block th:if="${liste.alle() == 0}">
+        <div th:replace="~{common/fragmente :: leerzustand(#{admin.gaeste.leer}, #{admin.gaeste.aktion.neu}, '/admin/gaeste/neu')}"></div>
+    </th:block>
+
+    <th:block th:if="${liste.alle() > 0}">
+        <nav class="admin-tabs" th:aria-label="#{admin.gaeste.filter.navigation}">
+            <ul class="nav nav-tabs">
+                <li class="nav-item" th:each="f : ${filterArten}">
+                    <a class="nav-link" th:classappend="${f == filter} ? 'active'"
+                       th:href="@{${links.filter(f)}}"
+                       th:attr="aria-current=${f == filter} ? 'page'">
+                        <span th:text="#{${'admin.gaeste.filter.' + f.name()}}"></span>
+                        <span class="badge admin-zahl" th:text="${liste.anzahl(f)}"></span>
+                    </a>
+                </li>
+            </ul>
+        </nav>
+
+        <form class="admin-suche" method="get" role="search" th:action="@{/admin/gaeste}">
+            <input type="hidden" name="filter" th:value="${filter.parameter()}">
+            <input type="hidden" name="sort" th:value="${sortierung.parameter()}">
+            <input type="hidden" name="richtung" th:value="${links.richtung().parameter()}">
+            <label class="form-label visually-hidden" for="suche" th:text="#{admin.gaeste.suche.label}"></label>
+            <input class="form-control" type="search" id="suche" name="q" th:value="${suche}"
+                   th:placeholder="#{admin.gaeste.suche.platzhalter}">
+            <button class="btn" type="submit" th:text="#{admin.gaeste.suche.knopf}"></button>
+        </form>
+
+        <div class="card admin-leer" th:if="${liste.gaeste().isEmpty()}">
+            <div class="card-body empty">
+                <p class="empty-title" th:text="#{admin.gaeste.filter.leer}"></p>
+                <div class="empty-action">
+                    <a class="btn" th:href="@{/admin/gaeste}" th:text="#{admin.gaeste.filter.zuruecksetzen}"></a>
+                </div>
+            </div>
+        </div>
+
+        <div class="card admin-tabelle" th:unless="${liste.gaeste().isEmpty()}">
+            <div class="table-responsive">
+                <table class="table table-vcenter card-table">
+                    <caption class="visually-hidden" th:text="#{admin.nav.gaeste}"></caption>
+                    <thead>
+                    <tr>
+                        <th th:replace="~{gaeste/liste :: sortkopf(${spalten[0]})}"></th>
+                        <th th:replace="~{gaeste/liste :: sortkopf(${spalten[1]})}"></th>
+                        <th th:replace="~{gaeste/liste :: sortkopf(${spalten[2]})}"></th>
+                        <th scope="col" th:text="#{admin.gaeste.spalte.rollen}"></th>
+                        <th th:replace="~{gaeste/liste :: sortkopf(${spalten[3]})}"></th>
+                        <th scope="col"><span class="visually-hidden" th:text="#{admin.gaeste.spalte.aktionen}"></span></th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="gast : ${liste.gaeste()}">
+                        <td class="admin-haushalt">
+                            <a th:href="@{/admin/gaeste/{id}(id=${gast.id()})}" th:text="|${gast.name()} ${gast.vorname()}|"></a>
+                        </td>
+                        <td th:text="${gast.email()}"></td>
+                        <td th:text="${gast.sprache().name()}"></td>
+                        <td>
+                            <span class="admin-rollen" th:if="${!gast.rollen().isEmpty()}">
+                                <span class="badge admin-rolle" role="img" th:each="rolle : ${gast.rollen()}"
+                                      th:title="#{${'admin.rolle.name.' + rolle.name()}}"
+                                      th:aria-label="#{${'admin.rolle.name.' + rolle.name()}}"
+                                      th:text="#{${'admin.rolle.kurz.' + rolle.name()}}"></span>
+                            </span>
+                            <span th:if="${gast.rollen().isEmpty()}">–</span>
+                        </td>
+                        <td>
+                            <span class="badge admin-chip"
+                                  th:text="#{${'admin.gaeste.einladung.' + gast.einladung()}}"></span>
+                        </td>
+                        <td class="admin-aktionen">
+                            <div class="dropdown">
+                                <button class="btn btn-ghost-secondary btn-sm" type="button" data-bs-toggle="dropdown"
+                                        aria-expanded="false"
+                                        th:aria-label="#{admin.gaeste.aktionen.fuer(|${gast.name()} ${gast.vorname()}|)}">⋯</button>
+                                <div class="dropdown-menu dropdown-menu-end">
+                                    <a class="dropdown-item" th:href="@{/admin/gaeste/{id}(id=${gast.id()})}"
+                                       th:text="#{admin.gaeste.aktion.bearbeiten}"></a>
+                                </div>
+                            </div>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </th:block>
+</main>
+
+<!--/* Sortierbarer Spaltenkopf: Link mit Richtungswechsel, aria-sort und ▲/▼ nur an der aktiven Spalte. */-->
+<table>
+    <tr>
+        <th th:fragment="sortkopf(spalte)" scope="col" th:attr="aria-sort=${links.ariaSort(spalte)}">
+            <a class="admin-sortierung" th:href="@{${links.sortierung(spalte)}}">
+                <span th:text="#{${'admin.gaeste.spalte.' + spalte.parameter()}}"></span>
+                <span aria-hidden="true" th:if="${links.ariaSort(spalte) == 'ascending'}">▲</span>
+                <span aria-hidden="true" th:if="${links.ariaSort(spalte) == 'descending'}">▼</span>
+            </a>
+        </th>
+    </tr>
+</table>
+</body>
+</html>

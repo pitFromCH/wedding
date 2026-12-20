@@ -134,3 +134,135 @@ body.admin {
   --tblr-btn-active-border-color: var(--admin-primary-hover);
   border-radius: var(--admin-radius-md);
 }
+
+/* ---------- Sidebar-Zahl, Seitenkopf, Meldungen ---------- */
+.admin .admin-sidebar .nav-link .admin-zahl {
+  margin-inline-start: auto;
+}
+
+.admin-zahl {
+  font-weight: 600;
+  color: var(--admin-text-secondary);
+  background: var(--admin-neutral-soft);
+  border-radius: var(--admin-radius-full);
+}
+
+.admin-kopf {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: var(--admin-page-pad-y);
+}
+
+.admin-kopf .admin-seitentitel {
+  margin-bottom: 0;
+}
+
+.admin-meldung {
+  color: var(--admin-ok);
+  background: var(--admin-ok-soft);
+  border-color: var(--admin-ok-bar);
+}
+
+/* ---------- admin-guest-table: Tabs, Suche, Tabelle ---------- */
+.admin-tabs {
+  margin-bottom: 12px;
+}
+
+.admin-tabs .nav-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--admin-text-secondary);
+}
+
+.admin-tabs .nav-link.active {
+  color: var(--admin-primary);
+}
+
+.admin-suche {
+  display: flex;
+  gap: 8px;
+  max-width: 480px;
+  margin-bottom: 12px;
+}
+
+.admin-tabelle .table {
+  margin-bottom: 0;
+}
+
+.admin-sortierung {
+  color: inherit;
+  text-decoration: none;
+}
+
+.admin-sortierung:hover {
+  color: var(--admin-primary);
+}
+
+.admin-haushalt {
+  font-weight: 600;
+}
+
+.admin-rollen {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.admin-rolle {
+  min-width: 24px;
+  color: var(--admin-primary);
+  background: var(--admin-accent-soft);
+  border-radius: var(--admin-radius-sm);
+}
+
+.admin-chip {
+  color: var(--admin-text-secondary);
+  background: var(--admin-neutral-soft);
+  border-radius: var(--admin-radius-full);
+}
+
+.admin-aktionen {
+  width: 1%;
+  text-align: end;
+  white-space: nowrap;
+}
+
+/* ---------- Formular ---------- */
+.admin-formular {
+  max-width: 760px;
+}
+
+.admin-formular__aktionen {
+  display: flex;
+  gap: 8px;
+}
+
+.admin-fehler {
+  color: var(--admin-danger);
+  background: var(--admin-danger-soft);
+  border-color: var(--admin-danger);
+}
+
+.admin-fehler__titel {
+  margin-bottom: 4px;
+  font-weight: 600;
+}
+
+.admin-fehler__liste {
+  margin: 0;
+  padding-inline-start: 20px;
+}
+
+.admin-fehler__liste a {
+  color: inherit;
+}
+
+.admin-rollenwahl {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}

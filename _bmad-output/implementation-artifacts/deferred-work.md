@@ -25,3 +25,9 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-1-5-vorschau-gate-kontextpfad-security-header.md`
   summary: TLS-Neuladen testen (PEM-Paar im Ordner tauschen, neues Zertifikat im Handshake) und vor Ablauf des Zertifikats warnen (Log/Health unter z. B. 14 Tagen) → Story 8.4 (Sprint Change Proposal 2026-12-13).
   evidence: Review 2026-12-13: `reload-on-update` nur als Property geprüft; bis Story 8.4 wird alle 90 Tage von Hand ersetzt, ein vergessener Wechsel fällt erst den Gästen auf.
+- source_spec: `_bmad-output/implementation-artifacts/spec-2-1-gaeste-liste-und-gast-erfassen-bearbeiten.md`
+  summary: Bestehende ITs (MariaDbIT, PostgresIT, RollenmatrixIT, LoginIT, SeitenIT, HeaderIT, Gate-/Kontextpfad-ITs u. a.) auf die gemeinsame Test-Basis `testbasis/MariaDbKontext` bzw. `PostgresKontext` umstellen statt eigener `Datenbank`-Kopien.
+  evidence: Story 2.1 führt die Test-Basis nur für neue ITs ein (Spec: „bestehende ITs nicht auf die neue Test-Basis umbauen“); jede Kopie startet einen eigenen Container und Spring-Kontext.
+- source_spec: `_bmad-output/implementation-artifacts/spec-2-1-gaeste-liste-und-gast-erfassen-bearbeiten.md`
+  summary: Migrationstest-Muster einführen (Flyway bis Version N, Daten einfügen, weiter migrieren), damit Spalten-Defaults wie in V3 (`konto.sprache`, `konto.version`) auf bestehenden Daten geprüft werden.
+  evidence: MariaDbIT/PostgresIT starten mit leerem Schema; das Admin-Konto wird erst nach V3 mit expliziter Sprache angelegt, der Default selbst ist ungetestet. Spätestens vor der ersten Migration auf echten Daten (Go-live, Story 8.5).

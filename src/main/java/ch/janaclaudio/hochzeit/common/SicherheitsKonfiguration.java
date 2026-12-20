@@ -11,7 +11,11 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.hierarchicalroles.RoleHierarchy;
 import org.springframework.security.access.hierarchicalroles.RoleHierarchyImpl;
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.core.session.SessionRegistry;
+import org.springframework.security.core.session.SessionRegistryImpl;
+import org.springframework.security.web.session.HttpSessionEventPublisher;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.crypto.factory.PasswordEncoderFactories;
@@ -37,8 +41,14 @@ import org.springframework.security.web.firewall.RequestRejectedHandler;
  * {@code common} importiert keinen Fachbereich. Nicht aufgefuehrte Pfade sind offen, damit
  * unbekannte Adressen 404 bleiben; dass jede Controller-Route klassifiziert ist, prueft der
  * Rollenmatrix-Test.
+ *
+ * <p>Services pruefen zusaetzlich per {@code @PreAuthorize} ({@link EnableMethodSecurity}). Alle
+ * Sessions stehen in der {@link SessionRegistry} (Principal-Name = E-Mail), damit ein Bereich die
+ * Sessions eines Kontos beenden kann (z. B. nach einer Rollenaenderung); eine beendete Session
+ * fuehrt beim naechsten Aufruf zum Login.
  */
 @Configuration(proxyBeanMethods = false)
+@EnableMethodSecurity
 public class SicherheitsKonfiguration {
 
     static final String LOGIN = "/login";
@@ -49,7 +59,7 @@ public class SicherheitsKonfiguration {
     static final String CSRF_PARAMETER = "_csrf";
 
     @Bean
-    SecurityFilterChain sicherheitsKette(HttpSecurity http) throws Exception {
+    SecurityFilterChain sicherheitsKette(HttpSecurity http, SessionRegistry sessionRegistry) throws Exception {
         http
                 .authorizeHttpRequests(regeln -> regeln
                         .dispatcherTypeMatchers(DispatcherType.ERROR, DispatcherType.FORWARD).permitAll()
@@ -69,6 +79,10 @@ public class SicherheitsKonfiguration {
                         .logoutUrl(LOGOUT)
                         .logoutSuccessUrl(LOGIN_ABGEMELDET)
                         .permitAll())
+                .sessionManagement(session -> session
+                        .maximumSessions(-1)
+                        .sessionRegistry(sessionRegistry)
+                        .expiredUrl(LOGIN))
                 .exceptionHandling(fehler -> fehler.accessDeniedHandler(new AbgelaufenesFormular()))
                 // nosniff und Cache-Control no-store (nur wenn die Antwort keins setzt, Assets behalten
                 // ihre 365 Tage) sind Standard. Kein HSTS: Es gaelte fuer alle Ports des Hosts und
@@ -78,6 +92,18 @@ public class SicherheitsKonfiguration {
                         .referrerPolicy(referrer -> referrer.policy(ReferrerPolicy.STRICT_ORIGIN_WHEN_CROSS_ORIGIN))
                         .httpStrictTransportSecurity(hsts -> hsts.disable()));
         return http.build();
+    }
+
+    /** Sessions im Arbeitsspeicher (eine App-Instanz). */
+    @Bean
+    SessionRegistry sessionRegistry() {
+        return new SessionRegistryImpl();
+    }
+
+    /** Meldet Session-Ende an die {@link SessionRegistry} (als Servlet-Listener registriert). */
+    @Bean
+    static HttpSessionEventPublisher sessionEreignisse() {
+        return new HttpSessionEventPublisher();
     }
 
     /** ADMINISTRATOR steht ueber allen anderen Rollen, erzeugt aus {@link Rolle#values()}. */
