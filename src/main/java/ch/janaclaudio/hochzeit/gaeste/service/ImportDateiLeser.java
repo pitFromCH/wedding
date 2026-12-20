@@ -1,5 +1,6 @@
 package ch.janaclaudio.hochzeit.gaeste.service;
 
+import ch.janaclaudio.hochzeit.common.Rolle;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
@@ -9,6 +10,7 @@ import java.nio.charset.CharacterCodingException;
 import java.nio.charset.Charset;
 import java.nio.charset.CodingErrorAction;
 import java.nio.charset.StandardCharsets;
+import java.text.Normalizer;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.EnumMap;
@@ -35,9 +37,10 @@ import org.dhatim.fastexcel.reader.Row;
  * (mehrere MB, viele Abhaengigkeiten); {@code org.apache.commons:commons-csv} ist der verbreitete,
  * kleine CSV-Leser ohne weitere Abhaengigkeiten. Beide stehen unter der Apache-2.0-Lizenz.
  *
- * <p><b>Regeln:</b> Spalten werden ueber die Kopfzeile erkannt (Gross-/Kleinschreibung und
- * Leerraum zaehlen nicht, Reihenfolge frei, weitere Spalten werden ignoriert, „Email“ gilt als
- * „E-Mail“). CSV: Trennzeichen {@code ;} oder {@code ,} aus der Kopfzeile, Kodierung UTF-8 (mit
+ * <p><b>Regeln:</b> Pflichtspalten sind Name, Vorname, E-Mail, Sprache und die vier Ankreuz-Spalten
+ * Apéro, Hochzeit, Ferien, Wunschliste. Sie werden ueber die Kopfzeile erkannt (Gross-/Kleinschreibung,
+ * Leerraum und Akzente zaehlen nicht, Reihenfolge frei, weitere Spalten wie „Administrator“ werden
+ * ignoriert, „Email“ gilt als „E-Mail“). CSV: Trennzeichen {@code ;} oder {@code ,} aus der Kopfzeile, Kodierung UTF-8 (mit
  * oder ohne BOM), sonst Windows-1252. XLSX: erstes Blatt. Leere Zeilen werden uebersprungen;
  * Zeilennummern zaehlen wie in der Datei (Kopfzeile = 1).
  */
@@ -54,15 +57,21 @@ public final class ImportDateiLeser {
 
     /** Pflichtspalten mit den erkannten (normalisierten) Kopf-Bezeichnungen. */
     enum Spalte {
-        NAME("name"),
-        VORNAME("vorname"),
-        EMAIL("e-mail", "email"),
-        ROLLEN("rollen"),
-        SPRACHE("sprache");
+        NAME(null, "name"),
+        VORNAME(null, "vorname"),
+        EMAIL(null, "e-mail", "email"),
+        SPRACHE(null, "sprache"),
+        APERO(Rolle.APERO, "apero"),
+        HOCHZEIT(Rolle.HOCHZEIT, "hochzeit"),
+        FERIEN(Rolle.FERIEN, "ferien"),
+        WUNSCHLISTE(Rolle.WUNSCHLISTE, "wunschliste");
 
+        /** Rolle einer Ankreuz-Spalte, sonst {@code null}. */
+        private final Rolle rolle;
         private final List<String> bezeichnungen;
 
-        Spalte(String... bezeichnungen) {
+        Spalte(Rolle rolle, String... bezeichnungen) {
+            this.rolle = rolle;
             this.bezeichnungen = List.of(bezeichnungen);
         }
 
@@ -76,8 +85,14 @@ public final class ImportDateiLeser {
      * Eine nicht leere Datenzeile mit den Werten der Pflichtspalten (getrimmt, nie {@code null}).
      *
      * @param zeile Zeilennummer wie in der Datei (Kopfzeile = 1)
+     * @param kreuze Inhalt der Ankreuz-Spalte je Rolle (APERO, HOCHZEIT, FERIEN, WUNSCHLISTE)
      */
-    record Rohzeile(int zeile, String name, String vorname, String email, String rollen, String sprache) {
+    record Rohzeile(int zeile, String name, String vorname, String email, String sprache,
+            Map<Rolle, String> kreuze) {
+
+        Rohzeile {
+            kreuze = Map.copyOf(kreuze);
+        }
 
         @Override
         public String toString() {
@@ -243,11 +258,17 @@ public final class ImportDateiLeser {
                 kopf = kopf(zeile.zellen());
                 continue;
             }
+            Map<Rolle, String> kreuze = new EnumMap<>(Rolle.class);
+            for (Spalte spalte : Spalte.values()) {
+                if (spalte.rolle != null) {
+                    kreuze.put(spalte.rolle, wert(zeile, kopf, spalte));
+                }
+            }
             Rohzeile roh = new Rohzeile(zeile.nummer(), wert(zeile, kopf, Spalte.NAME),
                     wert(zeile, kopf, Spalte.VORNAME), wert(zeile, kopf, Spalte.EMAIL),
-                    wert(zeile, kopf, Spalte.ROLLEN), wert(zeile, kopf, Spalte.SPRACHE));
-            if (Stream.of(roh.name(), roh.vorname(), roh.email(), roh.rollen(), roh.sprache())
-                    .allMatch(String::isEmpty)) {
+                    wert(zeile, kopf, Spalte.SPRACHE), kreuze);
+            if (Stream.concat(Stream.of(roh.name(), roh.vorname(), roh.email(), roh.sprache()),
+                    kreuze.values().stream()).allMatch(String::isEmpty)) {
                 continue;
             }
             if (rohzeilen.size() == MAX_ZEILEN) {
@@ -279,11 +300,13 @@ public final class ImportDateiLeser {
         return wert == null ? "" : wert.strip();
     }
 
-    /** Ohne Leerraum (auch geschuetzte Leerzeichen und BOM), klein geschrieben. */
+    /** Ohne Leerraum (auch geschuetzte Leerzeichen und BOM) und Akzente, klein geschrieben. */
     static String normalisiereKopf(String kopf) {
         if (kopf == null) {
             return "";
         }
-        return kopf.replaceAll("[\\s\\u00A0\\uFEFF]+", "").toLowerCase(Locale.ROOT);
+        String ohneLeerraum = kopf.replaceAll("[\\s\\u00A0\\uFEFF]+", "");
+        return Normalizer.normalize(ohneLeerraum, Normalizer.Form.NFD).replaceAll("\\p{M}", "")
+                .toLowerCase(Locale.ROOT);
     }
 }

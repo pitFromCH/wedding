@@ -1,4 +1,4 @@
-﻿  e-mail ,NAME, Vorname ,Notiz,rollen,SPRACHE
-"anna@example.ch",Muster,Anna,"egal, mit Komma","apero,hochzeit",it
+﻿  e-mail ,NAME, Vorname ,Notiz,apero,HOCHZEIT,Ferien, Wunsch liste ,SPRACHE
+"anna@example.ch",Muster,Anna,"egal, mit Komma",x,ja,,,it
 
-"ben@example.ch",Beispiel,Ben,,Ferien,EN
+"ben@example.ch",Beispiel,Ben,,,,1,,EN

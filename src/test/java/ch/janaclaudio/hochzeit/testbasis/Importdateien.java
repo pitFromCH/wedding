@@ -14,7 +14,7 @@ import org.dhatim.fastexcel.Worksheet;
 public final class Importdateien {
 
     /** Kopfzeile in der Reihenfolge der Spezifikation. */
-    public static final String[] KOPF = {"Name", "Vorname", "E-Mail", "Rollen", "Sprache"};
+    public static final String[] KOPF = {"Name", "Vorname", "E-Mail", "Sprache", "Apéro", "Hochzeit", "Ferien", "Wunschliste"};
 
     private Importdateien() {
     }

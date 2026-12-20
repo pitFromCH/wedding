@@ -8,28 +8,29 @@ import jakarta.validation.Validator;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
-import java.text.Normalizer;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.EnumMap;
 import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.Optional;
 import java.util.Set;
 import java.util.function.Predicate;
 
 /**
  * Prueft Rohzeilen wie das Gast-Formular und sammelt pro Zeile alle Gruende. Name, Vorname und
- * E-Mail laufen ueber Bean Validation mit denselben Grenzen wie {@code GastFormular}; Rollen und
- * Sprache werden ohne Ruecksicht auf Gross-/Kleinschreibung (Rollen auch ohne Akzente) erkannt.
+ * E-Mail laufen ueber Bean Validation mit denselben Grenzen wie {@code GastFormular}; Rollen kommen
+ * aus den Ankreuz-Spalten, die Sprache wird ohne Ruecksicht auf Gross-/Kleinschreibung erkannt.
  * ADMINISTRATOR wird im Import nie vergeben.
  */
 final class ImportPruefung {
 
     private static final List<String> FELDER = List.of("name", "vorname", "email");
     private static final List<Class<?>> REGELN = List.of(NotBlank.class, Email.class, Size.class);
+    /** Werte einer Ankreuz-Spalte, die als angekreuzt gelten (klein geschrieben). */
+    private static final Set<String> ANGEKREUZT = Set.of("x", "ja", "1");
 
     /** Pflichtfelder mit den Regeln von {@code GastFormular}. */
     record Felder(
@@ -59,8 +60,10 @@ final class ImportPruefung {
     }
 
     private ImportZeile pruefe(Rohzeile unbereinigt, Map<String, Integer> ersteZeile) {
+        Map<Rolle, String> kreuze = new EnumMap<>(Rolle.class);
+        unbereinigt.kreuze().forEach((rolle, wert) -> kreuze.put(rolle, text(wert)));
         Rohzeile roh = new Rohzeile(unbereinigt.zeile(), text(unbereinigt.name()), text(unbereinigt.vorname()),
-                text(unbereinigt.email()), text(unbereinigt.rollen()), text(unbereinigt.sprache()));
+                text(unbereinigt.email()), text(unbereinigt.sprache()), kreuze);
         List<ImportFehler> fehler = new ArrayList<>(felder(roh));
 
         String email = normalisiereEmail(roh.email());
@@ -74,16 +77,15 @@ final class ImportPruefung {
             }
         }
 
-        Set<Rolle> rollen = EnumSet.noneOf(Rolle.class);
-        rollen(roh.rollen(), rollen, fehler);
+        Set<Rolle> rollen = rollen(roh.kreuze(), fehler);
 
         Sprache sprache = sprache(roh.sprache());
         if (sprache == null) {
             fehler.add(ImportFehler.von("sprache", roh.sprache()));
         }
         List<Rolle> geordnet = GaesteVerwaltung.ROLLEN_REIHENFOLGE.stream().filter(rollen::contains).toList();
-        return new ImportZeile(roh.zeile(), roh.name(), roh.vorname(), roh.email(), roh.rollen(), geordnet,
-                roh.sprache(), sprache, fehler);
+        return new ImportZeile(roh.zeile(), roh.name(), roh.vorname(), roh.email(), geordnet, roh.sprache(),
+                sprache, fehler);
     }
 
     /** Name, Vorname, E-Mail; Gruende in fester Reihenfolge (Feld, dann Regel). */
@@ -111,40 +113,28 @@ final class ImportPruefung {
         return "zu-lang";
     }
 
-    /** Kommagetrennt; leere Teile zaehlen nicht, mindestens eine Rolle, ADMINISTRATOR nie. */
-    private static void rollen(String text, Set<Rolle> rollen, List<ImportFehler> fehler) {
-        boolean admin = false;
-        for (String teil : text.split(",")) {
-            String name = teil.strip();
-            if (name.isEmpty()) {
+    /**
+     * Ankreuz-Spalten in Anzeigereihenfolge: leer = nein, {@code x}/{@code ja}/{@code 1} (ohne
+     * Gross-/Kleinschreibung) = ja, sonst ein Grund je Spalte; ohne Kreuz „Rolle fehlt“.
+     * ADMINISTRATOR hat keine Spalte und wird im Import nie vergeben.
+     */
+    private static Set<Rolle> rollen(Map<Rolle, String> kreuze, List<ImportFehler> fehler) {
+        Set<Rolle> rollen = EnumSet.noneOf(Rolle.class);
+        for (Rolle rolle : GaesteVerwaltung.ROLLEN_REIHENFOLGE) {
+            String wert = kreuze.getOrDefault(rolle, "");
+            if (wert.isEmpty()) {
                 continue;
             }
-            Optional<Rolle> rolle = rolle(name);
-            if (rolle.isEmpty()) {
-                fehler.add(ImportFehler.von("rolle.unbekannt", name));
-            } else if (rolle.get() == Rolle.ADMINISTRATOR) {
-                admin = true;
+            if (ANGEKREUZT.contains(wert.toLowerCase(Locale.ROOT))) {
+                rollen.add(rolle);
             } else {
-                rollen.add(rolle.get());
+                fehler.add(ImportFehler.von("rolle.unklar." + rolle.name(), wert));
             }
         }
-        if (admin) {
-            fehler.add(ImportFehler.von("rolle.administrator"));
-        } else if (rollen.isEmpty() && fehler.stream().noneMatch(f -> f.schluessel().endsWith("rolle.unbekannt"))) {
+        if (rollen.isEmpty()) {
             fehler.add(ImportFehler.von("rolle.leer"));
         }
-    }
-
-    /** „Apéro“, „apero“ und „APERO“ ergeben {@link Rolle#APERO}. */
-    static Optional<Rolle> rolle(String text) {
-        String ohneAkzente = Normalizer.normalize(text.strip(), Normalizer.Form.NFD).replaceAll("\\p{M}", "");
-        String name = ohneAkzente.toUpperCase(Locale.ROOT);
-        for (Rolle rolle : Rolle.values()) {
-            if (rolle.name().equals(name)) {
-                return Optional.of(rolle);
-            }
-        }
-        return Optional.empty();
+        return rollen;
     }
 
     /** DE/FR/IT/EN ohne Gross-/Kleinschreibung, leer ergibt DE; sonst {@code null}. */

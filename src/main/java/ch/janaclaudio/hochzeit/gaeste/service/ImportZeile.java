@@ -13,14 +13,13 @@ import java.util.List;
  * @param name getrimmt, leer wenn die Zelle leer ist
  * @param vorname getrimmt
  * @param email getrimmt, wie in der Datei geschrieben
- * @param rollenText Rollen wie in der Datei (fuer die Anzeige bei Fehlern)
- * @param rollen erkannte Rollen in Anzeigereihenfolge
+ * @param rollen angekreuzte Rollen in Anzeigereihenfolge
  * @param spracheText Sprache wie in der Datei
  * @param sprache erkannte Sprache, {@code null} wenn ungueltig
  * @param fehler alle Gruende, leer bei einer gueltigen Zeile
  */
-public record ImportZeile(int zeile, String name, String vorname, String email, String rollenText,
-        List<Rolle> rollen, String spracheText, Sprache sprache, List<ImportFehler> fehler) implements Serializable {
+public record ImportZeile(int zeile, String name, String vorname, String email, List<Rolle> rollen,
+        String spracheText, Sprache sprache, List<ImportFehler> fehler) implements Serializable {
 
     public ImportZeile {
         rollen = List.copyOf(rollen);

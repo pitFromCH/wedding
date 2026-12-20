@@ -11,6 +11,7 @@ import jakarta.validation.Validation;
 import jakarta.validation.Validator;
 import jakarta.validation.ValidatorFactory;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Test;
@@ -34,8 +35,20 @@ class ImportPruefungTest {
         return new ImportPruefung(VALIDATOR, vergeben::contains).pruefen("gaeste.xlsx", List.of(zeilen));
     }
 
-    private static Rohzeile zeile(int nr, String email, String rollen, String sprache) {
-        return new Rohzeile(nr, "Muster", "Anna", email, rollen, sprache);
+    /** Zeile mit den Ankreuz-Werten Apéro, Hochzeit, Ferien, Wunschliste. */
+    private static Rohzeile zeile(int nr, String email, String sprache, String apero, String hochzeit,
+            String ferien, String wunschliste) {
+        return new Rohzeile(nr, "Muster", "Anna", email, sprache, kreuze(apero, hochzeit, ferien, wunschliste));
+    }
+
+    /** Zeile mit Kreuz nur bei Hochzeit. */
+    private static Rohzeile hochzeit(int nr, String email, String sprache) {
+        return zeile(nr, email, sprache, "", "x", "", "");
+    }
+
+    private static Map<Rolle, String> kreuze(String apero, String hochzeit, String ferien, String wunschliste) {
+        return Map.of(Rolle.APERO, apero, Rolle.HOCHZEIT, hochzeit, Rolle.FERIEN, ferien,
+                Rolle.WUNSCHLISTE, wunschliste);
     }
 
     private static List<String> gruende(ImportZeile zeile) {
@@ -45,9 +58,8 @@ class ImportPruefungTest {
     }
 
     @Test
-    void gueltigeZeileMitRollenOhneAkzenteUndSprache() {
-        ImportZeile zeile = pruefe(zeile(2, "Anna@Example.ch", "Hochzeit, apéro ,WUNSCHLISTE,", "fr"))
-                .zeilen().getFirst();
+    void gueltigeZeileMitKreuzenUndSprache() {
+        ImportZeile zeile = pruefe(zeile(2, "Anna@Example.ch", "fr", " JA ", "X", "", "1")).zeilen().getFirst();
 
         assertThat(zeile.gueltig()).isTrue();
         assertThat(zeile.rollen()).containsExactly(Rolle.APERO, Rolle.HOCHZEIT, Rolle.WUNSCHLISTE);
@@ -59,32 +71,42 @@ class ImportPruefungTest {
 
     @Test
     void leereSpracheErgibtDeutsch() {
-        assertThat(pruefe(zeile(2, "a@b.ch", "Ferien", "")).zeilen().getFirst().sprache()).isEqualTo(Sprache.DE);
+        assertThat(pruefe(hochzeit(2, "a@b.ch", "")).zeilen().getFirst().sprache()).isEqualTo(Sprache.DE);
         assertThat(ImportPruefung.sprache(" en ")).isEqualTo(Sprache.EN);
         assertThat(ImportPruefung.sprache("Deutsch")).isNull();
     }
 
     @Test
-    void rolleOhneAkzente() {
-        assertThat(ImportPruefung.rolle("Apéro")).contains(Rolle.APERO);
-        assertThat(ImportPruefung.rolle("ÀPÉRO")).contains(Rolle.APERO);
-        assertThat(ImportPruefung.rolle("Brunch")).isEmpty();
+    void ankreuzen() {
+        ImportVorschau vorschau = pruefe(
+                zeile(2, "a@x.ch", "", "ja", "X", "1", ""),
+                zeile(3, "b@x.ch", "", "", "x", "vielleicht", ""),
+                zeile(4, "c@x.ch", "", "", "", "", ""),
+                zeile(5, "d@x.ch", "", "nein", "", "", "-"));
+
+        assertThat(vorschau.zeilen().getFirst().rollen()).containsExactly(Rolle.APERO, Rolle.HOCHZEIT, Rolle.FERIEN);
+        assertThat(vorschau.zeilen()).extracting(ImportPruefungTest::gruende).containsExactly(
+                List.of(),
+                List.of("rolle.unklar.FERIEN[vielleicht]"),
+                List.of("rolle.leer[]"),
+                List.of("rolle.unklar.APERO[nein]", "rolle.unklar.WUNSCHLISTE[-]", "rolle.leer[]"));
+        assertThat(vorschau.zeilen().get(1).rollen()).containsExactly(Rolle.HOCHZEIT);
     }
 
     @Test
     void alleGruendeProZeileInFesterReihenfolge() {
-        Rohzeile roh = new Rohzeile(5, "", "x".repeat(101), "keine-mail", "Brunch, Hochzeit, Party", "ES");
+        Rohzeile roh = new Rohzeile(5, "", "x".repeat(101), "keine-mail", "ES", kreuze("?", "x", "", ""));
 
         ImportZeile zeile = pruefe(roh).zeilen().getFirst();
 
         assertThat(zeile.gueltig()).isFalse();
         assertThat(gruende(zeile)).containsExactly("name.leer[]", "vorname.zu-lang[]", "email.ungueltig[]",
-                "rolle.unbekannt[Brunch]", "rolle.unbekannt[Party]", "sprache[ES]");
+                "rolle.unklar.APERO[?]", "sprache[ES]");
     }
 
     @Test
     void fehlendeWerte() {
-        ImportZeile zeile = pruefe(new Rohzeile(2, "Muster", "", "", "", "")).zeilen().getFirst();
+        ImportZeile zeile = pruefe(new Rohzeile(2, "Muster", "", "", "", kreuze("", "", "", ""))).zeilen().getFirst();
 
         assertThat(gruende(zeile)).containsExactly("vorname.leer[]", "email.leer[]", "rolle.leer[]");
     }
@@ -93,24 +115,16 @@ class ImportPruefungTest {
     void zuLangeEmail() {
         String lang = "a".repeat(64) + "@" + "b".repeat(63) + "." + "c".repeat(63) + "." + "d".repeat(63) + ".ch";
 
-        assertThat(gruende(pruefe(zeile(2, lang, "Ferien", "")).zeilen().getFirst())).contains("email.zu-lang[]");
-    }
-
-    @Test
-    void administratorNurEinzeln() {
-        assertThat(gruende(pruefe(zeile(2, "a@b.ch", "Hochzeit, Administrator", "DE")).zeilen().getFirst()))
-                .containsExactly("rolle.administrator[]");
-        assertThat(gruende(pruefe(zeile(2, "a@b.ch", "administrator", "DE")).zeilen().getFirst()))
-                .containsExactly("rolle.administrator[]");
+        assertThat(gruende(pruefe(hochzeit(2, lang, "")).zeilen().getFirst())).contains("email.zu-lang[]");
     }
 
     @Test
     void doppeltInDerDateiUndSchonErfasst() {
         ImportVorschau vorschau = pruefe(
-                zeile(2, "anna@example.ch", "Hochzeit", ""),
-                zeile(3, " ADMIN@example.CH ", "Hochzeit", ""),
-                zeile(6, "Anna@Example.ch", "Hochzeit", ""),
-                zeile(7, "anna@example.ch ", "Hochzeit", ""));
+                hochzeit(2, "anna@example.ch", ""),
+                hochzeit(3, " ADMIN@example.CH ", ""),
+                hochzeit(6, "Anna@Example.ch", ""),
+                hochzeit(7, "anna@example.ch ", ""));
 
         assertThat(vorschau.zeilen()).extracting(ImportPruefungTest::gruende).containsExactly(
                 List.of(),
@@ -126,10 +140,10 @@ class ImportPruefungTest {
     @Test
     void anzahlProSpracheNurGueltigeZeilen() {
         ImportVorschau vorschau = pruefe(
-                zeile(2, "a@x.ch", "Hochzeit", "fr"),
-                zeile(3, "b@x.ch", "Hochzeit", ""),
-                zeile(4, "c@x.ch", "Hochzeit", "DE"),
-                zeile(5, "d@x.ch", "Brunch", "IT"));
+                hochzeit(2, "a@x.ch", "fr"),
+                hochzeit(3, "b@x.ch", ""),
+                hochzeit(4, "c@x.ch", "DE"),
+                zeile(5, "d@x.ch", "IT", "", "", "", ""));
 
         assertThat(vorschau.anzahlProSprache())
                 .containsExactly(entry(Sprache.DE, 2L), entry(Sprache.FR, 1L), entry(Sprache.IT, 0L),
@@ -139,7 +153,7 @@ class ImportPruefungTest {
 
     @Test
     void ungueltigeZeileHatKeineGastdaten() {
-        ImportZeile zeile = pruefe(zeile(2, "", "Hochzeit", "")).zeilen().getFirst();
+        ImportZeile zeile = pruefe(hochzeit(2, "", "")).zeilen().getFirst();
 
         assertThatThrownBy(zeile::daten).isInstanceOf(IllegalStateException.class);
     }

@@ -640,13 +640,16 @@ class GaesteSeitenIT {
     @Test
     void importXlsxGemischtMitFilterNurFehler() throws Exception {
         MockHttpSession session = new MockHttpSession();
-        byte[] mappe = Importdateien.xlsx(Importdateien.KOPF,
-                new String[] {"Muster", "Anna", "anna@example.ch", "Apéro, Hochzeit", "DE"},
-                new String[] {"Beispiel", "Ben", "ben@example.ch", "BRUNCH", "DE"},
-                new String[] {"Ohne", "Mail", "", "Hochzeit", "FR"},
-                new String[] {"Weiss", "Lea", "lea@example.ch", "Hochzeit, Administrator", "fr"},
-                new String[] {"Muster", "Andi", "ANNA@example.ch", "Hochzeit", "IT"},
-                new String[] {"Klein", "Kai", "kai@example.ch", "ferien", ""});
+        // Mit Spalte „Administrator“: wird ignoriert.
+        byte[] mappe = Importdateien.xlsx(
+                new String[] {"Name", "Vorname", "E-Mail", "Sprache", "Apéro", "Hochzeit", "Ferien", "Wunschliste",
+                        "Administrator"},
+                new String[] {"Muster", "Anna", "anna@example.ch", "DE", "x", "x", "", "", ""},
+                new String[] {"Beispiel", "Ben", "ben@example.ch", "DE", "", "", "", "", "x"},
+                new String[] {"Ohne", "Mail", "", "FR", "", "x", "", "", ""},
+                new String[] {"Weiss", "Lea", "lea@example.ch", "fr", "", "x", "vielleicht", "", ""},
+                new String[] {"Muster", "Andi", "ANNA@example.ch", "IT", "", "x", "", "", ""},
+                new String[] {"Klein", "Kai", "kai@example.ch", "", "", "", "X", "", "x"});
 
         mvc.perform(hochladen(session, "Gäste.xlsx", mappe)).andExpect(redirectedUrl(IMPORT + "/vorschau"));
 
@@ -656,11 +659,12 @@ class GaesteSeitenIT {
                 .containsPattern(kachel("2", "übernehmbar"))
                 .containsPattern(kachel("4", "Fehler"))
                 .contains("admin-kachel--fehler")
-                .contains("Rolle ‚BRUNCH‘ unbekannt")
+                .contains("Rolle fehlt")
                 .contains("E-Mail fehlt")
-                .contains("Administrator nur einzeln vergeben")
+                .contains("Ferien: ‚vielleicht‘ unklar")
                 .contains("E-Mail doppelt (Zeile 2)")
-                .contains("<span>BRUNCH</span>")
+                .containsPattern(rolle("Ferien", "F"))
+                .doesNotContain("aria-label=\"Administrator\"")
                 .contains("2 Gäste übernehmen")
                 .contains("<td class=\"admin-importzeile__nummer\">7</td>")
                 .containsPattern("<a class=\"nav-link active\" href=\"/admin/gaeste/import/vorschau\"\\s+aria-current=\"page\">");
@@ -680,15 +684,17 @@ class GaesteSeitenIT {
                 .andExpect(flash().attribute("meldung", "2 Gäste importiert, 4 übersprungen."));
         assertThat(jdbc.queryForList("SELECT vorname FROM haushalt ORDER BY vorname", String.class))
                 .containsExactly("Anna", "Kai");
+        assertThat(jdbc.queryForList(
+                "SELECT DISTINCT rolle FROM konto_rolle r JOIN haushalt h ON h.konto_id = r.konto_id", String.class)).containsExactlyInAnyOrder("APERO", "HOCHZEIT", "FERIEN");
     }
 
     @Test
     void importEinzahlUndNachtraeglichDoppelt() throws Exception {
         MockHttpSession session = new MockHttpSession();
         mvc.perform(hochladen(session, "a.csv", Importdateien.csv(Importdateien.KOPF,
-                new String[] {"Muster", "Anna", "anna@x.ch", "Hochzeit", "DE"},
-                new String[] {"Beispiel", "Ben", "ben@x.ch", "Hochzeit", "DE"},
-                new String[] {"Ohne", "Rolle", "ohne@x.ch", "", "DE"})));
+                new String[] {"Muster", "Anna", "anna@x.ch", "DE", "", "x", "", ""},
+                new String[] {"Beispiel", "Ben", "ben@x.ch", "DE", "", "x", "", ""},
+                new String[] {"Ohne", "Rolle", "ohne@x.ch", "DE", "", "", "", ""})));
         assertThat(mvc.perform(get(IMPORT + "/vorschau").session(session).with(administrator()))
                 .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8))
                 .contains("2 Gäste übernehmen")
@@ -704,13 +710,14 @@ class GaesteSeitenIT {
     @Test
     void importUnlesbareDateienFuehrenZuSchritt1() throws Exception {
         String lesemeldung = "Diese Datei können wir nicht lesen. Erlaubt sind .xlsx und .csv mit den Spalten "
-                + "Name, Vorname, E-Mail, Rollen, Sprache.";
+                + "Name, Vorname, E-Mail, Sprache, Apéro, Hochzeit, Ferien und Wunschliste.";
         Map<String, byte[]> dateien = new LinkedHashMap<>();
         dateien.put("gaeste.pdf", "%PDF-1.4".getBytes(StandardCharsets.UTF_8));
         dateien.put("kaputt.xlsx", Importdateien.datei("kaputt.xlsx"));
         dateien.put("ohne-sprache.csv", Importdateien.datei("ohne-sprache.csv"));
         dateien.put("leer.csv", new byte[0]);
         dateien.put("nur-kopf.csv", Importdateien.datei("nur-kopf.csv"));
+        dateien.put("altes-format.csv", Importdateien.datei("altes-format.csv"));
 
         for (Map.Entry<String, byte[]> datei : dateien.entrySet()) {
             MockHttpSession session = new MockHttpSession();
@@ -737,7 +744,7 @@ class GaesteSeitenIT {
         String[][] zeilen = new String[502][];
         zeilen[0] = Importdateien.KOPF;
         for (int i = 1; i < zeilen.length; i++) {
-            zeilen[i] = new String[] {"Name", "Vorname", "gast" + i + "@x.ch", "Hochzeit", "DE"};
+            zeilen[i] = new String[] {"Name", "Vorname", "gast" + i + "@x.ch", "DE", "", "x", "", ""};
         }
         mvc.perform(hochladen(new MockHttpSession(), "viele.csv", Importdateien.csv(zeilen)))
                 .andExpect(redirectedUrl(IMPORT))
@@ -755,7 +762,7 @@ class GaesteSeitenIT {
                 .andExpect(flash().attributeCount(0));
 
         mvc.perform(hochladen(session, "a.csv", Importdateien.csv(Importdateien.KOPF,
-                new String[] {"Muster", "Anna", "anna@x.ch", "Hochzeit", "DE"})));
+                new String[] {"Muster", "Anna", "anna@x.ch", "DE", "", "x", "", ""})));
         assertThat(session.getAttribute(VORSCHAU_ATTRIBUT)).isNotNull();
 
         // „Zurueck“ (Schritt 1) verwirft die Vorschau.
@@ -774,7 +781,7 @@ class GaesteSeitenIT {
         assertThat(schritt1.body()).contains("action=\"/produktion/admin/gaeste/import\"");
 
         HttpResponse<String> hochgeladen = admin.postDatei("/admin/gaeste/import", "datei", "gaeste.xlsx",
-                Importdateien.xlsx(Importdateien.KOPF, new String[] {"Muster", "Anna", "anna@x.ch", "Apéro", "fr"}),
+                Importdateien.xlsx(Importdateien.KOPF, new String[] {"Muster", "Anna", "anna@x.ch", "fr", "x", "", "", ""}),
                 Map.of("_csrf", csrf(schritt1)));
         assertThat(hochgeladen.statusCode()).isEqualTo(302);
         assertThat(ort(hochgeladen)).isEqualTo(KONTEXT + "/admin/gaeste/import/vorschau");

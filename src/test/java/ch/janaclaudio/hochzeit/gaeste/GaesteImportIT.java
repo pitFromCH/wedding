@@ -89,16 +89,16 @@ abstract class GaesteImportIT {
     @Test
     void xlsxGemischt() {
         ImportVorschau vorschau = pruefe("gaeste.xlsx", xlsx(KOPF,
-                new String[] {"Muster", "Anna", "anna@example.ch", "Apéro", "DE"},
-                new String[] {"Beispiel", "Ben", "ben@example.ch", "BRUNCH", "DE"},
-                new String[] {"Ohne", "Mail", "", "Hochzeit", "FR"},
-                new String[] {"Weiss", "Lea", "lea@example.ch", "Hochzeit", "fr"},
-                new String[] {"Muster", "Andi", "ANNA@example.ch", "Hochzeit", "IT"}));
+                new String[] {"Muster", "Anna", "anna@example.ch", "DE", "x", "", "", ""},
+                new String[] {"Beispiel", "Ben", "ben@example.ch", "DE", "", "", "", ""},
+                new String[] {"Ohne", "Mail", "", "FR", "", "x", "", ""},
+                new String[] {"Weiss", "Lea", "lea@example.ch", "fr", "", "x", "", ""},
+                new String[] {"Muster", "Andi", "ANNA@example.ch", "IT", "", "x", "", ""}));
 
         assertThat(vorschau.anzahlGueltig()).isEqualTo(2);
         assertThat(vorschau.fehlerZeilen()).extracting(ImportZeile::zeile).containsExactly(3, 4, 6);
         assertThat(vorschau.fehlerZeilen()).flatExtracting(ImportZeile::fehler).containsExactly(
-                new ImportFehler("admin.gaeste.import.grund.rolle.unbekannt", List.of("BRUNCH")),
+                new ImportFehler("admin.gaeste.import.grund.rolle.leer", List.of()),
                 new ImportFehler("admin.gaeste.import.grund.email.leer", List.of()),
                 new ImportFehler("admin.gaeste.import.grund.email.doppelt", List.of("2")));
 
@@ -122,10 +122,22 @@ abstract class GaesteImportIT {
     @Test
     void adminAdresseGiltAlsErfasst() {
         ImportVorschau vorschau = pruefe("a.xlsx", xlsx(KOPF,
-                new String[] {"Admin", "Peter", Testdaten.ADMIN_EMAIL.toUpperCase(), "Hochzeit", ""}));
+                new String[] {"Admin", "Peter", Testdaten.ADMIN_EMAIL.toUpperCase(), "", "", "x", "", ""}));
 
         assertThat(vorschau.zeilen().getFirst().fehler())
                 .containsExactly(new ImportFehler("admin.gaeste.import.grund.email.erfasst", List.of()));
+    }
+
+    @Test
+    void administratorSpalteWirdIgnoriert() {
+        ImportVorschau vorschau = pruefe("a.xlsx", xlsx(
+                new String[] {"Name", "Vorname", "E-Mail", "Sprache", "Apéro", "Hochzeit", "Ferien", "Wunschliste",
+                        "Administrator"},
+                new String[] {"Muster", "Anna", "anna@example.ch", "", "", "x", "", "", "x"}));
+
+        assertThat(importer.uebernehmen(vorschau)).isEqualTo(new ImportErgebnis(1, 0));
+        assertThat(jdbc.queryForList("SELECT r.rolle FROM konto_rolle r JOIN konto k ON k.id = r.konto_id "
+                + "WHERE k.email = 'anna@example.ch'", String.class)).containsExactly("HOCHZEIT");
     }
 
     @Test
@@ -141,10 +153,10 @@ abstract class GaesteImportIT {
 
     @Test
     void fehlerBeimAnlegenRolltAllesZurueck() {
-        ImportZeile gut = new ImportZeile(2, "Muster", "Anna", "anna@example.ch", "Hochzeit", List.of(Rolle.HOCHZEIT),
-                "", Sprache.DE, List.of());
-        ImportZeile zuLang = new ImportZeile(3, "x".repeat(101), "Ben", "ben@example.ch", "Hochzeit",
-                List.of(Rolle.HOCHZEIT), "", Sprache.DE, List.of());
+        ImportZeile gut = new ImportZeile(2, "Muster", "Anna", "anna@example.ch", List.of(Rolle.HOCHZEIT), "",
+                Sprache.DE, List.of());
+        ImportZeile zuLang = new ImportZeile(3, "x".repeat(101), "Ben", "ben@example.ch", List.of(Rolle.HOCHZEIT), "",
+                Sprache.DE, List.of());
 
         assertThatThrownBy(() -> importer.uebernehmen(new ImportVorschau("a.csv", List.of(gut, zuLang))))
                 .isInstanceOf(DataIntegrityViolationException.class);

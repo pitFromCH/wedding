@@ -1,4 +1,4 @@
-Name;Vorname;E-Mail;Rollen;Sprache
-Müller;Jürg;juerg.mueller@example.ch;Apéro, Hochzeit;DE
-Géraud;Zoë;zoe.geraud@example.ch;Hochzeit;fr
-Schär;Bärbel;baerbel@example.ch;Wunschliste;
+Name;Vorname;E-Mail;Sprache;Apéro;Hochzeit;Ferien;Wunschliste
+Müller;Jürg;juerg.mueller@example.ch;DE;x;x;;
+Géraud;Zoë;zoe.geraud@example.ch;fr;;X;;
+Schär;Bärbel;baerbel@example.ch;;;;;x

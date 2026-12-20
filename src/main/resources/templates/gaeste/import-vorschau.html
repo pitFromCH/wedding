@@ -82,14 +82,13 @@
                         <td th:text="${zeile.vorname().isEmpty()} ? '–' : ${zeile.vorname()}"></td>
                         <td th:text="${zeile.email().isEmpty()} ? '–' : ${zeile.email()}"></td>
                         <td>
-                            <span class="admin-rollen" th:if="${zeile.gueltig()}">
+                            <span class="admin-rollen" th:if="${!zeile.rollen().isEmpty()}">
                                 <span class="badge admin-rolle" role="img" th:each="rolle : ${zeile.rollen()}"
                                       th:title="#{${'admin.rolle.name.' + rolle.name()}}"
                                       th:aria-label="#{${'admin.rolle.name.' + rolle.name()}}"
                                       th:text="#{${'admin.rolle.kurz.' + rolle.name()}}"></span>
                             </span>
-                            <span th:unless="${zeile.gueltig()}"
-                                  th:text="${zeile.rollenText().isEmpty()} ? '–' : ${zeile.rollenText()}"></span>
+                            <span th:if="${zeile.rollen().isEmpty()}">–</span>
                         </td>
                         <td th:text="${zeile.sprache() != null} ? ${zeile.sprache().name()} : ${zeile.spracheText()}"></td>
                         <td>

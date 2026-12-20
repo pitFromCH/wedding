@@ -7,6 +7,7 @@ import static ch.janaclaudio.hochzeit.testbasis.Importdateien.xlsx;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import ch.janaclaudio.hochzeit.common.Rolle;
 import ch.janaclaudio.hochzeit.gaeste.service.ImportDateiLeser.Rohzeile;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
@@ -15,6 +16,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
 
 /** Lesen von {@code .xlsx} und {@code .csv} (Story 2.3): Kopf, Kodierung, Trennzeichen, Grenzen. */
@@ -24,6 +26,12 @@ class ImportDateiLeserTest {
         return ImportDateiLeser.lesen(name, new ByteArrayInputStream(inhalt));
     }
 
+    /** Inhalt der Ankreuz-Spalten Apéro, Hochzeit, Ferien, Wunschliste. */
+    private static Map<Rolle, String> kreuze(String apero, String hochzeit, String ferien, String wunschliste) {
+        return Map.of(Rolle.APERO, apero, Rolle.HOCHZEIT, hochzeit, Rolle.FERIEN, ferien,
+                Rolle.WUNSCHLISTE, wunschliste);
+    }
+
     // ------------------------------------------------------------------- CSV
 
     @Test
@@ -31,9 +39,9 @@ class ImportDateiLeserTest {
         List<Rohzeile> zeilen = lies("gaeste.csv", datei("excel-windows-1252.csv"));
 
         assertThat(zeilen).containsExactly(
-                new Rohzeile(2, "Müller", "Jürg", "juerg.mueller@example.ch", "Apéro, Hochzeit", "DE"),
-                new Rohzeile(3, "Géraud", "Zoë", "zoe.geraud@example.ch", "Hochzeit", "fr"),
-                new Rohzeile(4, "Schär", "Bärbel", "baerbel@example.ch", "Wunschliste", ""));
+                new Rohzeile(2, "Müller", "Jürg", "juerg.mueller@example.ch", "DE", kreuze("x", "x", "", "")),
+                new Rohzeile(3, "Géraud", "Zoë", "zoe.geraud@example.ch", "fr", kreuze("", "X", "", "")),
+                new Rohzeile(4, "Schär", "Bärbel", "baerbel@example.ch", "", kreuze("", "", "", "x")));
     }
 
     @Test
@@ -41,14 +49,14 @@ class ImportDateiLeserTest {
         List<Rohzeile> zeilen = lies("liste.CSV", datei("utf8-bom-komma.csv"));
 
         assertThat(zeilen).containsExactly(
-                new Rohzeile(2, "Muster", "Anna", "anna@example.ch", "apero,hochzeit", "it"),
-                new Rohzeile(4, "Beispiel", "Ben", "ben@example.ch", "Ferien", "EN"));
+                new Rohzeile(2, "Muster", "Anna", "anna@example.ch", "it", kreuze("x", "ja", "", "")),
+                new Rohzeile(4, "Beispiel", "Ben", "ben@example.ch", "EN", kreuze("", "", "1", "")));
     }
 
     @Test
     void csvUtf8OhneBomUndKopfEmail() {
         assertThat(lies("a.csv", datei("utf8-ohne-bom.csv")))
-                .containsExactly(new Rohzeile(2, "Weiss", "Léa", "lea@example.ch", "Apéro", "FR"));
+                .containsExactly(new Rohzeile(2, "Weiss", "Léa", "lea@example.ch", "FR", kreuze("x", "", "", "")));
     }
 
     @Test
@@ -74,25 +82,30 @@ class ImportDateiLeserTest {
         assertThat(ImportDateiLeser.Spalte.zu("EMAIL")).contains(ImportDateiLeser.Spalte.EMAIL);
         assertThat(ImportDateiLeser.Spalte.zu("\uFEFFName")).contains(ImportDateiLeser.Spalte.NAME);
         assertThat(ImportDateiLeser.Spalte.zu("Vor\u00A0name")).contains(ImportDateiLeser.Spalte.VORNAME);
+        assertThat(ImportDateiLeser.Spalte.zu("Apéro")).contains(ImportDateiLeser.Spalte.APERO);
+        assertThat(ImportDateiLeser.Spalte.zu(" APERO ")).contains(ImportDateiLeser.Spalte.APERO);
+        assertThat(ImportDateiLeser.Spalte.zu("Wunsch liste")).contains(ImportDateiLeser.Spalte.WUNSCHLISTE);
+        assertThat(ImportDateiLeser.Spalte.zu("Administrator")).isEmpty();
+        assertThat(ImportDateiLeser.Spalte.zu("Rollen")).isEmpty();
         assertThat(ImportDateiLeser.Spalte.zu("Mail")).isEmpty();
         assertThat(ImportDateiLeser.Spalte.zu(null)).isEmpty();
     }
 
     @Test
     void fehlendeWerteAmZeilenendeSindLeer() {
-        List<Rohzeile> zeilen = lies("a.csv", "Name;Vorname;E-Mail;Rollen;Sprache\nMuster;Anna\n"
+        List<Rohzeile> zeilen = lies("a.csv", ("Name;Vorname;E-Mail;Sprache;Apéro;Hochzeit;Ferien;Wunschliste\nMuster;Anna\n")
                 .getBytes(StandardCharsets.UTF_8));
 
-        assertThat(zeilen).containsExactly(new Rohzeile(2, "Muster", "Anna", "", "", ""));
+        assertThat(zeilen).containsExactly(new Rohzeile(2, "Muster", "Anna", "", "", kreuze("", "", "", "")));
     }
 
     @Test
     void zellenMitZeilenumbruchVerschiebenDieZeilennummernNicht() {
-        String text = "Name;Vorname;E-Mail;Rollen;Sprache\r\n"
-                + "\"Muster\r\nMeier\";Anna;anna@x.ch;\"Apéro,\nHochzeit\";DE\r\n"
+        String text = "Name;Vorname;E-Mail;Sprache;Apéro;Hochzeit;Ferien;Wunschliste;Notiz\r\n"
+                + "\"Muster\r\nMeier\";Anna;anna@x.ch;DE;x;;;;\"Zeile 1\nZeile 2\"\r\n"
                 + "\r\n"
-                + "Beispiel;Ben;ben@x.ch;Ferien;EN\r\n"
-                + "Klein;Kai;kai@x.ch;Ferien;\n";
+                + "Beispiel;Ben;ben@x.ch;EN;;;x;;\r\n"
+                + "Klein;Kai;kai@x.ch;;;;x;;\n";
 
         List<Rohzeile> zeilen = lies("a.csv", text.getBytes(StandardCharsets.UTF_8));
 
@@ -102,8 +115,8 @@ class ImportDateiLeserTest {
 
     @Test
     void zeileNurMitFremdenSpaltenGiltAlsLeer() {
-        List<Rohzeile> zeilen = lies("a.csv", "Notiz;Name;Vorname;E-Mail;Rollen;Sprache\nnur Notiz;;;;;\nx;M;A;a@b.ch;H;\n"
-                .getBytes(StandardCharsets.UTF_8));
+        List<Rohzeile> zeilen = lies("a.csv", ("Notiz;Name;Vorname;E-Mail;Sprache;Apéro;Hochzeit;Ferien;Wunschliste\n"
+                + "nur Notiz;;;;;;;;\nx;M;A;a@b.ch;;;x;;\n").getBytes(StandardCharsets.UTF_8));
 
         assertThat(zeilen).extracting(Rohzeile::zeile).containsExactly(3);
     }
@@ -113,14 +126,15 @@ class ImportDateiLeserTest {
     @Test
     void xlsxErstesBlattMitZeilennummernWieInDerDatei() {
         byte[] mappe = xlsx(
-                new String[] {"Sprache", "Rollen", "Notiz", "e-mail", "Vorname", "Name"},
-                new String[] {"fr", "Apéro", "x", " anna@example.ch ", "Anna", "Muster"},
+                new String[] {"Sprache", "Wunschliste", "Hochzeit", "Notiz", "e-mail", "Vorname", "Name", "Ferien",
+                        "Apero", "Administrator"},
+                new String[] {"fr", null, "", "x", " anna@example.ch ", "Anna", "Muster", null, "X", "x"},
                 null,
-                new String[] {"", "Hochzeit", null, "ben@example.ch", "Ben", "Beispiel"});
+                new String[] {"", "ja", "1", null, "ben@example.ch", "Ben", "Beispiel", "", ""});
 
         assertThat(lies("Gäste.XLSX", mappe)).containsExactly(
-                new Rohzeile(2, "Muster", "Anna", "anna@example.ch", "Apéro", "fr"),
-                new Rohzeile(4, "Beispiel", "Ben", "ben@example.ch", "Hochzeit", ""));
+                new Rohzeile(2, "Muster", "Anna", "anna@example.ch", "fr", kreuze("X", "", "", "")),
+                new Rohzeile(4, "Beispiel", "Ben", "ben@example.ch", "", kreuze("", "1", "", "ja")));
     }
 
     // ------------------------------------------------------------- Unlesbar
@@ -157,8 +171,20 @@ class ImportDateiLeserTest {
         assertThatThrownBy(() -> lies("a.csv", datei("ohne-sprache.csv")))
                 .isInstanceOf(ImportUnlesbarException.class)
                 .hasMessage("Pflichtspalte fehlt");
-        assertThatThrownBy(() -> lies("a.xlsx", xlsx(new String[] {"Name", "Vorname", "Mail", "Rollen", "Sprache"},
-                new String[] {"M", "A", "a@b.ch", "Apéro", "DE"}))).isInstanceOf(ImportUnlesbarException.class);
+        assertThatThrownBy(() -> lies("a.xlsx", xlsx(
+                new String[] {"Name", "Vorname", "Mail", "Sprache", "Apéro", "Hochzeit", "Ferien", "Wunschliste"},
+                new String[] {"M", "A", "a@b.ch", "DE", "x", "", "", ""}))).isInstanceOf(ImportUnlesbarException.class);
+    }
+
+    @Test
+    void altesFormatOderFehlendeRollenspalteIstUnlesbar() {
+        assertThatThrownBy(() -> lies("a.csv", datei("altes-format.csv")))
+                .isInstanceOf(ImportUnlesbarException.class)
+                .hasMessage("Pflichtspalte fehlt");
+        assertThatThrownBy(() -> lies("a.xlsx", xlsx(
+                new String[] {"Name", "Vorname", "E-Mail", "Sprache", "Apéro", "Hochzeit", "Wunschliste", "Rollen"},
+                new String[] {"M", "A", "a@b.ch", "DE", "x", "", "", "Ferien"})))
+                .isInstanceOf(ImportUnlesbarException.class);
     }
 
     @Test
@@ -186,7 +212,7 @@ class ImportDateiLeserTest {
     void hoechstensEinMegabyte() {
         byte[] genau = new byte[ImportDateiLeser.MAX_BYTES];
         Arrays.fill(genau, (byte) '\n');
-        byte[] kopf = "Name;Vorname;E-Mail;Rollen;Sprache\nM;A;a@b.ch;Apéro;DE\n".getBytes(StandardCharsets.UTF_8);
+        byte[] kopf = ("Name;Vorname;E-Mail;Sprache;Apéro;Hochzeit;Ferien;Wunschliste\nM;A;a@b.ch;DE;x;;;\n").getBytes(StandardCharsets.UTF_8);
         System.arraycopy(kopf, 0, genau, 0, kopf.length);
 
         assertThat(lies("a.csv", genau)).hasSize(1);
@@ -199,7 +225,7 @@ class ImportDateiLeserTest {
         List<String[]> zeilen = new ArrayList<>();
         zeilen.add(KOPF);
         for (int i = 1; i <= anzahl; i++) {
-            zeilen.add(new String[] {"Name" + i, "Vorname", "gast" + i + "@example.ch", "Hochzeit", "DE"});
+            zeilen.add(new String[] {"Name" + i, "Vorname", "gast" + i + "@example.ch", "DE", "", "x", "", ""});
         }
         return zeilen.toArray(String[][]::new);
     }
