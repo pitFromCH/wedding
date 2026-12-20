@@ -29,7 +29,7 @@
 # - Dev moves story to 'review', then runs code-review (fresh context, different LLM recommended)
 # - Retrospective appends its action items to action_items; the status view surfaces open ones
 generated: 12-07-2026 17:32
-last_updated: 12-20-2026 18:45
+last_updated: 12-20-2026 18:55
 project: wedding
 project_key: NOKEY
 tracking_system: file-system
@@ -48,7 +48,7 @@ development_status:
   2-1-gäste-liste-und-gast-erfassen-bearbeiten: done
   2-2-gast-löschen-sowie-konto-sperren-und-reaktivieren: done
   2-3-gästeliste-aus-excel-oder-csv-importieren: done
-  epic-2-retrospective: optional
+  epic-2-retrospective: done
 
   epic-3: backlog
   3-1-versand-outbox-und-persönlicher-link-für-einen-einzelnen-gas: backlog
@@ -116,7 +116,7 @@ action_items:
     action: "S1: @Version auf Konto + Flyway-Versionsspalte, spaetestens mit Story
       2.2"
     owner: "Dev"
-    status: open
+    status: done
     ref: "_bmad-output/implementation-artifacts/epic-1-retro-2026-12-19.md"
   - id: "epic-1-retro-item-3-doku-nachfuehren-epic-1-context-md-tls-i"
     epic: 1
@@ -137,7 +137,7 @@ action_items:
     action: "Gemeinsame Test-Basis (Container-Konfiguration, Browser-Helfer) vor neuen
       ITs in Epic 2"
     owner: "Dev"
-    status: open
+    status: done
     ref: "_bmad-output/implementation-artifacts/epic-1-retro-2026-12-19.md"
   - id: "epic-1-retro-item-6-produktionskombination-testen-nas-profil"
     epic: 1
@@ -153,3 +153,53 @@ action_items:
     owner: "Peter"
     status: done
     ref: "_bmad-output/implementation-artifacts/epic-1-retro-2026-12-19.md"
+  - id: "epic-2-retro-item-8-abgelaufene-admin-session-admin-post-ohn"
+    epic: 2
+    action: "Abgelaufene Admin-Session: Admin-POST ohne gueltiges CSRF-Token per Redirect
+      auf /login statt nackter 403-Seite, mit IT (X1); vor Epic 3"
+    owner: "Dev"
+    status: open
+    ref: "_bmad-output/implementation-artifacts/epic-2-retro-2026-12-20.md"
+  - id: "epic-2-retro-item-9-grenz-tests-sperren-dann-bearbeiten-blei"
+    epic: 2
+    action: "Grenz-Tests: sperren dann bearbeiten bleibt gesperrt; Import-Vorschau,
+      Gast loeschen, uebernehmen bleibt uebersprungen (X2, X3)"
+    owner: "Dev"
+    status: open
+    ref: "_bmad-output/implementation-artifacts/epic-2-retro-2026-12-20.md"
+  - id: "epic-2-retro-item-10-gaesteseitenit-919-zeilen-nach-liste-for"
+    epic: 2
+    action: "GaesteSeitenIT (919 Zeilen) nach Liste/Formular, Aktionen, Import aufteilen,
+      Helfer nach testbasis; vor ersten Epic-3-Seitentests"
+    owner: "Dev"
+    status: open
+    ref: "_bmad-output/implementation-artifacts/epic-2-retro-2026-12-20.md"
+  - id: "epic-2-retro-item-11-epics-md-story-2-3-nachfuehren-rollen-al"
+    epic: 2
+    action: "epics.md Story 2.3 nachfuehren: Rollen als Ankreuz-Spalten (x/ja/1),
+      ADMINISTRATOR nicht importierbar"
+    owner: "PM / Peter"
+    status: open
+    ref: "_bmad-output/implementation-artifacts/epic-2-retro-2026-12-20.md"
+  - id: "epic-2-retro-item-12-epic-3-vorbereiten-konflikt-login-meldun"
+    epic: 2
+    action: "Epic 3 vorbereiten: Konflikt Login-Meldung gesperrt (FR-5 vs. generisch
+      aus 2.2) entscheiden; Einladungen schliessen Gesperrte aus"
+    owner: "PM / Architect"
+    status: open
+    ref: "_bmad-output/implementation-artifacts/epic-2-retro-2026-12-20.md"
+  - id: "epic-2-retro-item-13-testschulden-aus-deferred-work-einplanen"
+    epic: 2
+    action: "Testschulden aus deferred-work einplanen: Migration-auf-Daten V3/V4,
+      alte ITs auf testbasis, Import-Robustheit (NBSP/gemeinsame Normalisierung, Zeilenumbruch
+      im Namen, Meldung ohne Vorschau)"
+    owner: "Dev / SM"
+    status: open
+    ref: "_bmad-output/implementation-artifacts/epic-2-retro-2026-12-20.md"
+  - id: "epic-2-retro-item-14-prozess-eingabeformat-ui-vor-spec-freeze"
+    epic: 2
+    action: "Prozess: Eingabeformat/UI vor Spec-Freeze an einem Beispiel mit Peter
+      pruefen; Browser-Check immer mit docker compose up --build -d"
+    owner: "Peter / SM"
+    status: open
+    ref: "_bmad-output/implementation-artifacts/epic-2-retro-2026-12-20.md"
