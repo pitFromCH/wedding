@@ -26,3 +26,6 @@
 *.ttf   binary
 *.eot   binary
 *.xlsx  binary
+
+# Import-Testdateien byte-genau (Kodierung, BOM, CRLF wie aus Excel)
+src/test/resources/import/** binary

@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<!--/* Gaeste-Import Schritt 2 (Story 2.3): Vorschau aus der Session mit Kacheln (uebernehmbar, Fehler, Anzahl pro Sprache
+     der gueltigen Zeilen), Tabs Alle / Nur Fehler (?filter=fehler), allen Zeilen mit Grund-Chips und dem Knopf fuer
+     Schritt 3. „Zurueck“ fuehrt zu Schritt 1 und verwirft die Vorschau. Modell: vorschau (ImportVorschau), nurFehler,
+     zeilen (gefiltert). */-->
+<html th:replace="~{common/layout-admin :: seite(~{::title}, ~{::main}, 'gaeste')}">
+<head>
+    <title th:text="|#{admin.gaeste.import.vorschau.titel} · #{admin.gaeste.import.titel} · #{admin.marke}|"></title>
+</head>
+<body>
+<main id="inhalt">
+    <h1 class="admin-seitentitel" th:text="#{admin.gaeste.import.titel}"></h1>
+
+    <ol th:replace="~{gaeste/import :: stepper(2)}"></ol>
+
+    <section class="admin-import-vorschau" aria-labelledby="vorschau-titel">
+        <h2 class="admin-abschnitt" id="vorschau-titel" th:text="#{admin.gaeste.import.vorschau.titel}"></h2>
+        <p class="admin-import__datei" th:if="${vorschau.dateiname() != null}"
+           th:text="#{admin.gaeste.import.vorschau.datei(${vorschau.dateiname()})}"></p>
+
+        <ul class="admin-kacheln" th:aria-label="#{admin.gaeste.import.kacheln}">
+            <li class="card admin-kachel admin-kachel--gueltig">
+                <span class="admin-kachel__zahl" th:text="${vorschau.anzahlGueltig()}"></span>
+                <span class="admin-kachel__text" th:text="#{admin.gaeste.import.kachel.gueltig}"></span>
+            </li>
+            <li class="card admin-kachel" th:classappend="${vorschau.anzahlFehler() > 0} ? 'admin-kachel--fehler'">
+                <span class="admin-kachel__zahl" th:text="${vorschau.anzahlFehler()}"></span>
+                <span class="admin-kachel__text" th:text="#{admin.gaeste.import.kachel.fehler}"></span>
+            </li>
+            <li class="card admin-kachel" th:each="eintrag : ${vorschau.anzahlProSprache()}">
+                <span class="admin-kachel__zahl" th:text="${eintrag.value}"></span>
+                <span class="admin-kachel__text" th:text="#{${'admin.sprache.name.' + eintrag.key.name()}}"></span>
+            </li>
+        </ul>
+
+        <nav class="admin-tabs" th:aria-label="#{admin.gaeste.filter.navigation}">
+            <ul class="nav nav-tabs">
+                <li class="nav-item">
+                    <a class="nav-link" th:classappend="${!nurFehler} ? 'active'"
+                       th:href="@{/admin/gaeste/import/vorschau}"
+                       th:attr="aria-current=${!nurFehler} ? 'page'">
+                        <span th:text="#{admin.gaeste.import.filter.alle}"></span>
+                        <span class="badge admin-zahl" th:text="${vorschau.zeilen().size()}"></span>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" th:classappend="${nurFehler} ? 'active'"
+                       th:href="@{/admin/gaeste/import/vorschau(filter='fehler')}"
+                       th:attr="aria-current=${nurFehler} ? 'page'">
+                        <span th:text="#{admin.gaeste.import.filter.fehler}"></span>
+                        <span class="badge admin-zahl" th:text="${vorschau.anzahlFehler()}"></span>
+                    </a>
+                </li>
+            </ul>
+        </nav>
+
+        <div class="card admin-leer" th:if="${zeilen.isEmpty()}">
+            <div class="card-body empty">
+                <p class="empty-title" th:text="#{admin.gaeste.import.filter.leer}"></p>
+            </div>
+        </div>
+
+        <div class="card admin-tabelle" th:unless="${zeilen.isEmpty()}">
+            <div class="table-responsive">
+                <table class="table table-vcenter card-table">
+                    <caption class="visually-hidden" th:text="#{admin.gaeste.import.vorschau.titel}"></caption>
+                    <thead>
+                    <tr>
+                        <th scope="col" th:text="#{admin.gaeste.import.spalte.zeile}"></th>
+                        <th scope="col" th:text="#{admin.gaeste.feld.name}"></th>
+                        <th scope="col" th:text="#{admin.gaeste.feld.vorname}"></th>
+                        <th scope="col" th:text="#{admin.gaeste.feld.email}"></th>
+                        <th scope="col" th:text="#{admin.gaeste.feld.rollen}"></th>
+                        <th scope="col" th:text="#{admin.gaeste.feld.sprache}"></th>
+                        <th scope="col" th:text="#{admin.gaeste.import.spalte.status}"></th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="zeile : ${zeilen}" th:classappend="${!zeile.gueltig()} ? 'admin-importzeile--fehler'">
+                        <td class="admin-importzeile__nummer" th:text="${zeile.zeile()}"></td>
+                        <td th:text="${zeile.name().isEmpty()} ? '–' : ${zeile.name()}"></td>
+                        <td th:text="${zeile.vorname().isEmpty()} ? '–' : ${zeile.vorname()}"></td>
+                        <td th:text="${zeile.email().isEmpty()} ? '–' : ${zeile.email()}"></td>
+                        <td>
+                            <span class="admin-rollen" th:if="${zeile.gueltig()}">
+                                <span class="badge admin-rolle" role="img" th:each="rolle : ${zeile.rollen()}"
+                                      th:title="#{${'admin.rolle.name.' + rolle.name()}}"
+                                      th:aria-label="#{${'admin.rolle.name.' + rolle.name()}}"
+                                      th:text="#{${'admin.rolle.kurz.' + rolle.name()}}"></span>
+                            </span>
+                            <span th:unless="${zeile.gueltig()}"
+                                  th:text="${zeile.rollenText().isEmpty()} ? '–' : ${zeile.rollenText()}"></span>
+                        </td>
+                        <td th:text="${zeile.sprache() != null} ? ${zeile.sprache().name()} : ${zeile.spracheText()}"></td>
+                        <td>
+                            <span class="badge admin-chip admin-chip--ok" th:if="${zeile.gueltig()}"
+                                  th:text="#{admin.gaeste.import.ok}"></span>
+                            <span class="admin-gruende" th:unless="${zeile.gueltig()}">
+                                <span class="badge admin-chip admin-chip--fehler" th:each="grund : ${zeile.fehler()}"
+                                      th:text="${#messages.msgWithParams(grund.schluessel(), grund.argumenteAlsArray())}"></span>
+                            </span>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+
+    <form class="admin-import__abschluss" method="post" th:action="@{/admin/gaeste/import/uebernehmen}">
+        <a class="btn" th:href="@{/admin/gaeste/import}" th:text="#{admin.gaeste.import.zurueck}"></a>
+        <button class="btn btn-primary" type="submit" th:if="${vorschau.anzahlGueltig() > 0}"
+                th:text="#{admin.gaeste.import.uebernehmen(${vorschau.anzahlGueltig()})}"></button>
+        <button class="btn btn-primary" type="submit" disabled th:if="${vorschau.anzahlGueltig() == 0}"
+                th:text="#{admin.gaeste.import.keine-gueltigen}"></button>
+    </form>
+</main>
+</body>
+</html>

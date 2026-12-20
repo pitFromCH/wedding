@@ -3,13 +3,30 @@ package ch.janaclaudio.hochzeit.gaeste;
 import static ch.janaclaudio.hochzeit.common.Browser.csrf;
 import static ch.janaclaudio.hochzeit.common.Browser.ort;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.allOf;
+import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.flash;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import ch.janaclaudio.hochzeit.common.Browser;
+import ch.janaclaudio.hochzeit.gaeste.service.ImportDateiLeser;
+import ch.janaclaudio.hochzeit.testbasis.Importdateien;
 import ch.janaclaudio.hochzeit.testbasis.MariaDbKontext;
 import ch.janaclaudio.hochzeit.testbasis.Testdaten;
 import java.io.IOException;
 import java.net.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.regex.Matcher;
@@ -23,15 +40,25 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.SpringBootTest.WebEnvironment;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.mock.web.MockHttpSession;
+import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
+import org.springframework.test.web.servlet.RequestBuilder;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
 /**
  * Gaeste-Seiten ueber echtes HTTP unter {@code /produktion} (Story 2.1): Empty State, Formular mit
  * Fehlern und Flash, Bearbeiten mit Konflikt, Liste mit Filter/Suche/Sortierung, Sidebar-Zahl, 404
  * und Session-Ende nach Rollenaenderung. Story 2.2: Sperren, Reaktivieren und Loeschen mit
- * Bestaetigungsseite, Chip, Tab-Zahl und Session-Ende nach dem Sperren.
+ * Bestaetigungsseite, Chip, Tab-Zahl und Session-Ende nach dem Sperren. Story 2.3: Import mit
+ * Vorschau in der Session (Multipart ueber MockMvc, ohne Kontextpfad), Filter, deaktiviertem Knopf,
+ * Flash und Redirects; ueber echtes HTTP der Ablauf mit CSRF im Multipart-Formular und die
+ * 1-MB-Grenze der Multipart-Konfiguration.
  */
 @SpringBootTest(
         webEnvironment = WebEnvironment.RANDOM_PORT,
@@ -40,10 +67,14 @@ import org.springframework.security.crypto.password.PasswordEncoder;
                 Testdaten.ADMIN_EMAIL_PROPERTY,
                 Testdaten.ADMIN_PASSWORT_PROPERTY})
 @Import(MariaDbKontext.class)
+@AutoConfigureMockMvc
 @ExtendWith(OutputCaptureExtension.class)
 class GaesteSeitenIT {
 
     private static final String KONTEXT = "/produktion";
+    /** Import-Pfad fuer MockMvc (ohne Kontextpfad). */
+    private static final String IMPORT = "/admin/gaeste/import";
+    private static final String VORSCHAU_ATTRIBUT = "ch.janaclaudio.hochzeit.gaeste.web.GaesteImportController.vorschau";
     private static final Pattern VERSION = Pattern.compile("name=\"(haushaltVersion|kontoVersion)\" value=\"(\\d+)\"");
     private static final Pattern BEARBEITEN = Pattern.compile("href=\"/produktion/admin/gaeste/(\\d+)\"");
 
@@ -55,6 +86,9 @@ class GaesteSeitenIT {
 
     @Autowired
     private PasswordEncoder passwortEncoder;
+
+    @Autowired
+    private MockMvc mvc;
 
     private Browser admin;
 
@@ -516,6 +550,292 @@ class GaesteSeitenIT {
     }
 
     // ----------------------------------------------------------------- Hilfen
+
+    // ---------------------------------------------------------------- Import (Story 2.3)
+
+    @Test
+    void importSchritt1UndKnopfInDerListe() throws Exception {
+        assertThat(admin.get("/admin/gaeste").body())
+                .contains("href=\"/produktion/admin/gaeste/import\">Importieren</a>");
+
+        mvc.perform(get(IMPORT).with(administrator()))
+                .andExpect(status().isOk())
+                .andExpect(content().string(allOf(
+                        containsString("<title>Gäste importieren · Jana &amp; Claudio · Admin</title>"),
+                        containsString("enctype=\"multipart/form-data\""),
+                        containsString("action=\"/admin/gaeste/import\""),
+                        containsString("name=\"_csrf\""),
+                        containsString("type=\"file\" id=\"datei\" name=\"datei\" accept=\".xlsx,.csv\""),
+                        containsString("aria-current=\"step\""),
+                        containsString("Datei wählen"),
+                        containsString("Vorschau prüfen"),
+                        containsString("Übernehmen"),
+                        not(containsString("role=\"alert\"")),
+                        not(containsString("??")))));
+    }
+
+    @Test
+    void importCsvAusExcelVorschauUndUebernehmen(CapturedOutput ausgabe) throws Exception {
+        MockHttpSession session = new MockHttpSession();
+
+        mvc.perform(hochladen(session, "gaeste.csv", Importdateien.datei("excel-windows-1252.csv")))
+                .andExpect(status().isFound())
+                .andExpect(redirectedUrl(IMPORT + "/vorschau"));
+        assertThat(anzahlHaushalte()).as("vor dem Uebernehmen nichts gespeichert").isZero();
+
+        String vorschau = mvc.perform(get(IMPORT + "/vorschau").session(session).with(administrator()))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+        assertThat(vorschau)
+                .contains("<title>Vorschau · Gäste importieren · Jana &amp; Claudio · Admin</title>")
+                .contains("Datei: gaeste.csv")
+                .containsPattern(kachel("3", "übernehmbar"))
+                .containsPattern(kachel("0", "Fehler"))
+                .containsPattern(kachel("2", "Deutsch"))
+                .containsPattern(kachel("1", "Französisch"))
+                .contains("<td>Müller</td>", "<td>Jürg</td>", "<td>Zoë</td>", "<td>Bärbel</td>")
+                .containsPattern(rolle("Apéro", "A"))
+                .contains("3 Gäste übernehmen")
+                .contains("action=\"/admin/gaeste/import/uebernehmen\"")
+                .contains("href=\"/admin/gaeste/import\">Zurück</a>")
+                .doesNotContain("admin-importzeile--fehler", "disabled", "??");
+
+        MvcResult uebernommen = mvc.perform(post(IMPORT + "/uebernehmen").session(session)
+                        .with(administrator()).with(csrf()))
+                .andExpect(status().isFound())
+                .andExpect(redirectedUrl("/admin/gaeste"))
+                .andExpect(flash().attribute("meldung", "3 Gäste importiert, 0 übersprungen."))
+                .andReturn();
+        assertThat(session.getAttribute(VORSCHAU_ATTRIBUT)).isNull();
+        assertThat(anzahlHaushalte()).isEqualTo(3);
+        assertThat(jdbc.queryForList("SELECT DISTINCT einladungsstatus FROM haushalt", String.class))
+                .containsExactly("NICHT_EINGELADEN");
+
+        String liste = mvc.perform(get("/admin/gaeste").session(session).with(administrator())
+                        .flashAttrs(uebernommen.getFlashMap()))
+                .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+        assertThat(liste)
+                .contains("3 Gäste importiert, 0 übersprungen.")
+                .contains("<span class=\"badge admin-zahl\">3</span>")
+                .contains("Nicht eingeladen");
+        assertThat(ausgabe.getAll()).doesNotContain("juerg.mueller", "Müller", "Géraud");
+
+        // Ein zweites Uebernehmen (Doppelklick) findet keine Vorschau mehr.
+        mvc.perform(post(IMPORT + "/uebernehmen").session(session).with(administrator()).with(csrf()))
+                .andExpect(redirectedUrl(IMPORT));
+        assertThat(anzahlHaushalte()).isEqualTo(3);
+
+        // Zweiter Import derselben Datei: alle Adressen schon erfasst, Knopf deaktiviert.
+        mvc.perform(hochladen(session, "gaeste.csv", Importdateien.datei("excel-windows-1252.csv")));
+        String zweiter = mvc.perform(get(IMPORT + "/vorschau").session(session).with(administrator()))
+                .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+        assertThat(zweiter)
+                .containsPattern(kachel("0", "übernehmbar"))
+                .containsPattern(kachel("3", "Fehler"))
+                .contains("E-Mail schon erfasst")
+                .containsPattern("<button class=\"btn btn-primary\" type=\"submit\" disabled[^>]*>Keine gültigen Zeilen</button>")
+                .doesNotContain("übernehmen</button>");
+    }
+
+    @Test
+    void importXlsxGemischtMitFilterNurFehler() throws Exception {
+        MockHttpSession session = new MockHttpSession();
+        byte[] mappe = Importdateien.xlsx(Importdateien.KOPF,
+                new String[] {"Muster", "Anna", "anna@example.ch", "Apéro, Hochzeit", "DE"},
+                new String[] {"Beispiel", "Ben", "ben@example.ch", "BRUNCH", "DE"},
+                new String[] {"Ohne", "Mail", "", "Hochzeit", "FR"},
+                new String[] {"Weiss", "Lea", "lea@example.ch", "Hochzeit, Administrator", "fr"},
+                new String[] {"Muster", "Andi", "ANNA@example.ch", "Hochzeit", "IT"},
+                new String[] {"Klein", "Kai", "kai@example.ch", "ferien", ""});
+
+        mvc.perform(hochladen(session, "Gäste.xlsx", mappe)).andExpect(redirectedUrl(IMPORT + "/vorschau"));
+
+        String alle = mvc.perform(get(IMPORT + "/vorschau").session(session).with(administrator()))
+                .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+        assertThat(alle)
+                .containsPattern(kachel("2", "übernehmbar"))
+                .containsPattern(kachel("4", "Fehler"))
+                .contains("admin-kachel--fehler")
+                .contains("Rolle ‚BRUNCH‘ unbekannt")
+                .contains("E-Mail fehlt")
+                .contains("Administrator nur einzeln vergeben")
+                .contains("E-Mail doppelt (Zeile 2)")
+                .contains("<span>BRUNCH</span>")
+                .contains("2 Gäste übernehmen")
+                .contains("<td class=\"admin-importzeile__nummer\">7</td>")
+                .containsPattern("<a class=\"nav-link active\" href=\"/admin/gaeste/import/vorschau\"\\s+aria-current=\"page\">");
+        assertThat(zaehle(alle, "admin-importzeile--fehler")).isEqualTo(4);
+
+        String fehler = mvc.perform(get(IMPORT + "/vorschau").param("filter", "fehler").session(session)
+                        .with(administrator()))
+                .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+        assertThat(fehler)
+                .containsPattern("<a class=\"nav-link active\" href=\"/admin/gaeste/import/vorschau\\?filter=fehler\"\\s+aria-current=\"page\">")
+                .doesNotContain("<td>Kai</td>")
+                .contains("<td>Ben</td>")
+                .contains("2 Gäste übernehmen");
+        assertThat(zaehle(fehler, "admin-importzeile--fehler")).isEqualTo(4);
+
+        mvc.perform(post(IMPORT + "/uebernehmen").session(session).with(administrator()).with(csrf()))
+                .andExpect(flash().attribute("meldung", "2 Gäste importiert, 4 übersprungen."));
+        assertThat(jdbc.queryForList("SELECT vorname FROM haushalt ORDER BY vorname", String.class))
+                .containsExactly("Anna", "Kai");
+    }
+
+    @Test
+    void importEinzahlUndNachtraeglichDoppelt() throws Exception {
+        MockHttpSession session = new MockHttpSession();
+        mvc.perform(hochladen(session, "a.csv", Importdateien.csv(Importdateien.KOPF,
+                new String[] {"Muster", "Anna", "anna@x.ch", "Hochzeit", "DE"},
+                new String[] {"Beispiel", "Ben", "ben@x.ch", "Hochzeit", "DE"},
+                new String[] {"Ohne", "Rolle", "ohne@x.ch", "", "DE"})));
+        assertThat(mvc.perform(get(IMPORT + "/vorschau").session(session).with(administrator()))
+                .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8))
+                .contains("2 Gäste übernehmen")
+                .contains("Rolle fehlt");
+
+        erfasse("Beispiel", "Ben", "BEN@x.ch", "FERIEN");
+
+        mvc.perform(post(IMPORT + "/uebernehmen").session(session).with(administrator()).with(csrf()))
+                .andExpect(flash().attribute("meldung", "1 Gast importiert, 2 übersprungen."));
+        assertThat(anzahlHaushalte()).isEqualTo(2);
+    }
+
+    @Test
+    void importUnlesbareDateienFuehrenZuSchritt1() throws Exception {
+        String lesemeldung = "Diese Datei können wir nicht lesen. Erlaubt sind .xlsx und .csv mit den Spalten "
+                + "Name, Vorname, E-Mail, Rollen, Sprache.";
+        Map<String, byte[]> dateien = new LinkedHashMap<>();
+        dateien.put("gaeste.pdf", "%PDF-1.4".getBytes(StandardCharsets.UTF_8));
+        dateien.put("kaputt.xlsx", Importdateien.datei("kaputt.xlsx"));
+        dateien.put("ohne-sprache.csv", Importdateien.datei("ohne-sprache.csv"));
+        dateien.put("leer.csv", new byte[0]);
+        dateien.put("nur-kopf.csv", Importdateien.datei("nur-kopf.csv"));
+
+        for (Map.Entry<String, byte[]> datei : dateien.entrySet()) {
+            MockHttpSession session = new MockHttpSession();
+            MvcResult ergebnis = mvc.perform(hochladen(session, datei.getKey(), datei.getValue()))
+                    .andExpect(status().isFound())
+                    .andExpect(redirectedUrl(IMPORT))
+                    .andExpect(flash().attribute("fehler", lesemeldung))
+                    .andReturn();
+            assertThat(session.getAttribute(VORSCHAU_ATTRIBUT)).as(datei.getKey()).isNull();
+            mvc.perform(get(IMPORT).session(session).with(administrator()).flashAttrs(ergebnis.getFlashMap()))
+                    .andExpect(content().string(allOf(containsString("role=\"alert\""),
+                            containsString(lesemeldung), containsString("aria-invalid=\"true\""))));
+        }
+
+        // Ohne Datei-Teil
+        mvc.perform(multipart(IMPORT).with(administrator()).with(csrf()))
+                .andExpect(redirectedUrl(IMPORT))
+                .andExpect(flash().attribute("fehler", lesemeldung));
+        assertThat(anzahlHaushalte()).isZero();
+    }
+
+    @Test
+    void importZuVieleZeilen() throws Exception {
+        String[][] zeilen = new String[502][];
+        zeilen[0] = Importdateien.KOPF;
+        for (int i = 1; i < zeilen.length; i++) {
+            zeilen[i] = new String[] {"Name", "Vorname", "gast" + i + "@x.ch", "Hochzeit", "DE"};
+        }
+        mvc.perform(hochladen(new MockHttpSession(), "viele.csv", Importdateien.csv(zeilen)))
+                .andExpect(redirectedUrl(IMPORT))
+                .andExpect(flash().attribute("fehler",
+                        "Diese Datei ist zu gross. Erlaubt sind höchstens 1 MB und 500 Zeilen."));
+    }
+
+    @Test
+    void importOhneVorschauUndZurueck() throws Exception {
+        MockHttpSession session = new MockHttpSession();
+        mvc.perform(get(IMPORT + "/vorschau").session(session).with(administrator()))
+                .andExpect(status().isFound()).andExpect(redirectedUrl(IMPORT));
+        mvc.perform(post(IMPORT + "/uebernehmen").session(session).with(administrator()).with(csrf()))
+                .andExpect(status().isFound()).andExpect(redirectedUrl(IMPORT))
+                .andExpect(flash().attributeCount(0));
+
+        mvc.perform(hochladen(session, "a.csv", Importdateien.csv(Importdateien.KOPF,
+                new String[] {"Muster", "Anna", "anna@x.ch", "Hochzeit", "DE"})));
+        assertThat(session.getAttribute(VORSCHAU_ATTRIBUT)).isNotNull();
+
+        // „Zurueck“ (Schritt 1) verwirft die Vorschau.
+        mvc.perform(get(IMPORT).session(session).with(administrator())).andExpect(status().isOk());
+        assertThat(session.getAttribute(VORSCHAU_ATTRIBUT)).isNull();
+        mvc.perform(get(IMPORT + "/vorschau").session(session).with(administrator()))
+                .andExpect(redirectedUrl(IMPORT));
+        mvc.perform(post(IMPORT + "/uebernehmen").session(session).with(administrator()).with(csrf()))
+                .andExpect(redirectedUrl(IMPORT));
+        assertThat(anzahlHaushalte()).isZero();
+    }
+
+    @Test
+    void importUeberHttpMitCsrfImFormular() throws Exception {
+        HttpResponse<String> schritt1 = admin.get("/admin/gaeste/import");
+        assertThat(schritt1.body()).contains("action=\"/produktion/admin/gaeste/import\"");
+
+        HttpResponse<String> hochgeladen = admin.postDatei("/admin/gaeste/import", "datei", "gaeste.xlsx",
+                Importdateien.xlsx(Importdateien.KOPF, new String[] {"Muster", "Anna", "anna@x.ch", "Apéro", "fr"}),
+                Map.of("_csrf", csrf(schritt1)));
+        assertThat(hochgeladen.statusCode()).isEqualTo(302);
+        assertThat(ort(hochgeladen)).isEqualTo(KONTEXT + "/admin/gaeste/import/vorschau");
+
+        HttpResponse<String> vorschau = admin.get("/admin/gaeste/import/vorschau");
+        assertThat(vorschau.body()).contains("1 Gast übernehmen").contains("<td>Anna</td>");
+        HttpResponse<String> uebernommen = admin.post("/admin/gaeste/import/uebernehmen",
+                Map.of("_csrf", csrf(vorschau)));
+        assertThat(ort(uebernommen)).isEqualTo(KONTEXT + "/admin/gaeste");
+        assertThat(admin.get("/admin/gaeste").body())
+                .contains("1 Gast importiert, 0 übersprungen.")
+                .contains("<span class=\"badge admin-zahl\">1</span>");
+    }
+
+    @Test
+    void importUeberEinMegabyteFuehrtZuSchritt1() throws Exception {
+        pruefeZuGross(ImportDateiLeser.MAX_BYTES + 1024);
+    }
+
+    /** Ueber {@code max-request-size} (2 MB): Tomcat liest den Rest (max-swallow-size) und antwortet mit 302. */
+    @Test
+    void importUeberZweiMegabyteFuehrtZuSchritt1() throws Exception {
+        pruefeZuGross(3 * 1024 * 1024);
+    }
+
+    private void pruefeZuGross(int bytes) throws Exception {
+        HttpResponse<String> schritt1 = admin.get("/admin/gaeste/import");
+        byte[] gross = new byte[bytes];
+        Arrays.fill(gross, (byte) '\n');
+
+        HttpResponse<String> antwort = admin.postDatei("/admin/gaeste/import", "datei", "gross.csv", gross,
+                Map.of("_csrf", csrf(schritt1)));
+
+        assertThat(antwort.statusCode()).isEqualTo(302);
+        assertThat(ort(antwort)).isEqualTo(KONTEXT + "/admin/gaeste/import");
+        assertThat(admin.get("/admin/gaeste/import").body())
+                .contains("Diese Datei ist zu gross. Erlaubt sind höchstens 1 MB und 500 Zeilen.");
+        assertThat(anzahlHaushalte()).isZero();
+    }
+
+    private RequestBuilder hochladen(MockHttpSession session, String dateiname, byte[] inhalt) {
+        return multipart(IMPORT)
+                .file(new MockMultipartFile("datei", dateiname, "application/octet-stream", inhalt))
+                .session(session)
+                .with(administrator())
+                .with(csrf());
+    }
+
+    private static RequestPostProcessor administrator() {
+        return user(Testdaten.ADMIN_EMAIL).roles("ADMINISTRATOR");
+    }
+
+    /** Kachel mit Zahl und Text. */
+    private static String kachel(String zahl, String text) {
+        return "<span class=\"admin-kachel__zahl\">" + zahl + "</span>\\s*<span class=\"admin-kachel__text\">"
+                + text + "</span>";
+    }
+
+    private static int zaehle(String text, String teil) {
+        return text.split(Pattern.quote(teil), -1).length - 1;
+    }
 
     private Browser login(String email, String passwort) throws IOException, InterruptedException {
         Browser browser = Browser.http(port, KONTEXT);

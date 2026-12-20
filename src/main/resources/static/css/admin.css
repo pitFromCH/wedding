@@ -296,3 +296,205 @@ body.admin {
   --tblr-btn-hover-bg: var(--admin-danger);
   --tblr-btn-hover-border-color: var(--admin-danger);
 }
+
+/* ---------- Gäste-Import (Stepper, Ablagezone, Kacheln, Fehlerzeilen) ---------- */
+.admin-stepper {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  margin: 0 0 var(--admin-page-pad-y);
+  padding: 0;
+  list-style: none;
+}
+
+.admin-schritt {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--admin-muted);
+}
+
+.admin-schritt__nummer {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  font-weight: 600;
+  border: 1px solid var(--admin-line);
+  border-radius: var(--admin-radius-full);
+  background: var(--admin-surface);
+}
+
+.admin-schritt--aktiv {
+  font-weight: 600;
+  color: var(--admin-primary);
+}
+
+.admin-schritt--aktiv .admin-schritt__nummer {
+  color: var(--admin-on-primary);
+  background: var(--admin-primary);
+  border-color: var(--admin-primary);
+}
+
+.admin-schritt--erledigt {
+  color: var(--admin-text-secondary);
+}
+
+.admin-schritt--erledigt .admin-schritt__nummer {
+  color: var(--admin-primary);
+  background: var(--admin-accent-soft);
+  border-color: var(--admin-accent-soft);
+}
+
+.admin-import {
+  max-width: 760px;
+}
+
+/* Die Ablagezone ist das Datei-Feld selbst (Klick und Drag & Drop ohne JavaScript). */
+.admin-ablage {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+}
+
+.admin-ablage__titel {
+  font-size: var(--admin-section-title-size);
+  font-weight: 600;
+  color: var(--admin-text);
+}
+
+.admin-ablage__hinweis,
+.admin-import__spalten,
+.admin-import__hinweis,
+.admin-import__datei {
+  color: var(--admin-text-secondary);
+}
+
+.admin-ablage__eingabe {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 140px;
+  margin-top: 8px;
+  padding: 48px 24px;
+  color: var(--admin-text-secondary);
+  background: var(--admin-row-selected);
+  border: 2px dashed var(--admin-accent);
+  border-radius: var(--admin-radius-lg);
+  cursor: pointer;
+}
+
+.admin-ablage__eingabe:hover,
+.admin-ablage__eingabe:focus-visible {
+  border-color: var(--admin-primary);
+}
+
+.admin-ablage__eingabe[aria-invalid="true"] {
+  border-color: var(--admin-danger);
+}
+
+.admin-ablage__eingabe::file-selector-button {
+  margin-inline-end: 12px;
+  padding: 6px 14px;
+  font-weight: 600;
+  color: var(--admin-on-primary);
+  background: var(--admin-primary);
+  border: 0;
+  border-radius: var(--admin-radius-md);
+  cursor: pointer;
+}
+
+.admin-import__spalten {
+  margin: 16px 0 4px;
+}
+
+.admin-import__hinweis {
+  margin: 0;
+}
+
+.admin-abschnitt {
+  margin-bottom: 4px;
+  font-size: var(--admin-section-title-size);
+  font-weight: 700;
+}
+
+.admin-kacheln {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 12px 0 var(--admin-page-pad-y);
+  padding: 0;
+  list-style: none;
+}
+
+.admin .admin-kachel {
+  display: flex;
+  flex-direction: column;
+  min-width: 120px;
+  padding: 12px 16px;
+}
+
+.admin-kachel__zahl {
+  font-size: var(--admin-page-title-size);
+  font-weight: 700;
+  color: var(--admin-text);
+}
+
+.admin-kachel__text {
+  color: var(--admin-text-secondary);
+}
+
+.admin .admin-kachel--gueltig {
+  border-color: var(--admin-ok-bar);
+}
+
+.admin-kachel--gueltig .admin-kachel__zahl {
+  color: var(--admin-ok);
+}
+
+.admin .admin-kachel--fehler {
+  border-color: var(--admin-danger);
+}
+
+.admin-kachel--fehler .admin-kachel__zahl {
+  color: var(--admin-danger);
+}
+
+.admin-importzeile--fehler > td {
+  background: var(--admin-row-error);
+}
+
+.admin-importzeile--fehler > td:first-child {
+  box-shadow: inset 3px 0 0 var(--admin-danger);
+}
+
+.admin-importzeile__nummer {
+  width: 1%;
+  color: var(--admin-muted);
+  white-space: nowrap;
+}
+
+.admin-gruende {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.admin-chip--ok {
+  color: var(--admin-ok);
+  background: var(--admin-ok-soft);
+}
+
+.admin-chip--fehler {
+  color: var(--admin-danger);
+  background: var(--admin-danger-soft);
+}
+
+.admin-import__abschluss {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: var(--admin-page-pad-y);
+}

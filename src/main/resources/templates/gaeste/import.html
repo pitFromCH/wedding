@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<!--/* Gaeste-Import Schritt 1 (Story 2.3): Datei waehlen, ohne JavaScript. Die Ablagezone ist ein grosses, gestyltes
+     <input type="file"> (Klick oder Drag & Drop); eine falsche Endung meldet der Server. Modell: optional fehler (Flash). */-->
+<html th:replace="~{common/layout-admin :: seite(~{::title}, ~{::main}, 'gaeste')}">
+<head>
+    <title th:text="|#{admin.gaeste.import.titel} · #{admin.marke}|"></title>
+</head>
+<body>
+<main id="inhalt">
+    <h1 class="admin-seitentitel" th:text="#{admin.gaeste.import.titel}"></h1>
+
+    <ol th:replace="~{gaeste/import :: stepper(1)}"></ol>
+
+    <div class="alert alert-danger admin-fehler" role="alert" th:if="${fehler != null}" th:text="${fehler}"></div>
+
+    <form class="card admin-import" method="post" enctype="multipart/form-data" th:action="@{/admin/gaeste/import}">
+        <div class="card-body">
+            <label class="admin-ablage" for="datei">
+                <span class="admin-ablage__titel" th:text="#{admin.gaeste.import.ablage}"></span>
+                <span class="admin-ablage__hinweis" id="datei-hinweis" th:text="#{admin.gaeste.import.ablage.hinweis}"></span>
+                <input class="admin-ablage__eingabe" type="file" id="datei" name="datei" accept=".xlsx,.csv" required
+                       aria-describedby="datei-hinweis datei-spalten"
+                       th:attr="aria-invalid=${fehler != null} ? 'true'">
+            </label>
+            <p class="admin-import__spalten" id="datei-spalten" th:text="#{admin.gaeste.import.spalten}"></p>
+            <p class="admin-import__hinweis" th:text="#{admin.gaeste.import.hinweis}"></p>
+        </div>
+        <div class="card-footer admin-formular__aktionen">
+            <button class="btn btn-primary" type="submit" th:text="#{admin.gaeste.import.weiter}"></button>
+            <a class="btn" th:href="@{/admin/gaeste}" th:text="#{admin.gaeste.abbrechen}"></a>
+        </div>
+    </form>
+</main>
+
+<!--/* Stepper der drei Schritte; aktiv = 1, 2 oder 3. Erledigte Schritte sind markiert, der aktive traegt aria-current. */-->
+<ol th:fragment="stepper(aktiv)" class="admin-stepper" th:aria-label="#{admin.gaeste.import.stepper}">
+    <li class="admin-schritt" th:each="nr : ${#numbers.sequence(1, 3)}"
+        th:classappend="${nr == aktiv ? 'admin-schritt--aktiv' : (nr < aktiv ? 'admin-schritt--erledigt' : '')}"
+        th:attr="aria-current=${nr == aktiv} ? 'step'">
+        <span class="admin-schritt__nummer" aria-hidden="true" th:text="${nr}"></span>
+        <span class="visually-hidden" th:text="#{admin.gaeste.import.schritt.nummer(${nr})}"></span>
+        <span class="admin-schritt__text" th:text="#{${'admin.gaeste.import.schritt.' + nr}}"></span>
+    </li>
+</ol>
+</body>
+</html>

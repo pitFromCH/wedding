@@ -26,6 +26,7 @@ import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.access.AccessDeniedHandler;
 import org.springframework.security.web.access.AccessDeniedHandlerImpl;
 import org.springframework.security.web.authentication.SavedRequestAwareAuthenticationSuccessHandler;
+import org.springframework.security.web.csrf.CsrfFilter;
 import org.springframework.security.web.csrf.MissingCsrfTokenException;
 import org.springframework.security.web.firewall.HttpStatusRequestRejectedHandler;
 import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter.ReferrerPolicy;
@@ -84,6 +85,8 @@ public class SicherheitsKonfiguration {
                         .sessionRegistry(sessionRegistry)
                         .expiredUrl(LOGIN))
                 .exceptionHandling(fehler -> fehler.accessDeniedHandler(new AbgelaufenesFormular()))
+                // Zu grosse Uploads vor dem CSRF-Filter abfangen (sonst Tomcats 413-Seite).
+                .addFilterBefore(new UploadGrenzeFilter(), CsrfFilter.class)
                 // nosniff und Cache-Control no-store (nur wenn die Antwort keins setzt, Assets behalten
                 // ihre 365 Tage) sind Standard. Kein HSTS: Es gaelte fuer alle Ports des Hosts und
                 // braeche den Platzhalter per HTTP auf :8085 (docs/betrieb.md).

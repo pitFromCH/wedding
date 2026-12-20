@@ -22,6 +22,8 @@
         <archunit.version>1.5.1</archunit.version>
         <jacoco.version>0.8.16</jacoco.version>
         <jacoco.minimum.line>0.80</jacoco.minimum.line>
+        <fastexcel.version>0.20.4</fastexcel.version>
+        <commons-csv.version>1.14.1</commons-csv.version>
     </properties>
 
     <dependencies>
@@ -50,6 +52,19 @@
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-security</artifactId>
+        </dependency>
+        <!-- Gaeste-Import (Story 2.3): .xlsx lesen (Streaming, Apache-2.0) und .csv lesen (Apache-2.0).
+             Begruendung im Javadoc von ImportDateiLeser. commons-compress kommt transitiv; die Version
+             verwaltet Spring Boot. -->
+        <dependency>
+            <groupId>org.dhatim</groupId>
+            <artifactId>fastexcel-reader</artifactId>
+            <version>${fastexcel.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>org.apache.commons</groupId>
+            <artifactId>commons-csv</artifactId>
+            <version>${commons-csv.version}</version>
         </dependency>
         <dependency>
             <groupId>org.thymeleaf.extras</groupId>
@@ -117,6 +132,13 @@
         <dependency>
             <groupId>org.testcontainers</groupId>
             <artifactId>testcontainers-postgresql</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <!-- Test-Dateien (.xlsx) fuer den Gaeste-Import erzeugen -->
+        <dependency>
+            <groupId>org.dhatim</groupId>
+            <artifactId>fastexcel</artifactId>
+            <version>${fastexcel.version}</version>
             <scope>test</scope>
         </dependency>
         <dependency>

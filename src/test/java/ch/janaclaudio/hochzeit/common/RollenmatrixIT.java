@@ -70,6 +70,11 @@ class RollenmatrixIT {
          * 403, ADMINISTRATOR 2xx oder Redirect (Formular mit Fehlern bzw. Post/Redirect/Get).
          */
         ADMINISTRATOR_SCHREIBEND,
+        /**
+         * Lesende Admin-Route, die ohne Zustand in der Session weiterleitet (z. B. Import-Vorschau
+         * ohne Vorschau): anonym zum Login, Gast ohne Rolle 403, ADMINISTRATOR 2xx oder Redirect.
+         */
+        ADMINISTRATOR_MIT_UMLEITUNG,
         /** Nur bei aktivem Vorschau-Gate vorhanden; hier (Gate aus) fuer alle 404. */
         NUR_MIT_GATE
     }
@@ -96,6 +101,10 @@ class RollenmatrixIT {
         ROUTEN.put("POST /admin/gaeste/{id:[0-9]+}/reaktivieren", Zugriff.ADMINISTRATOR_SCHREIBEND);
         ROUTEN.put("GET /admin/gaeste/{id:[0-9]+}/loeschen", Zugriff.ADMINISTRATOR);
         ROUTEN.put("POST /admin/gaeste/{id:[0-9]+}/loeschen", Zugriff.ADMINISTRATOR_SCHREIBEND);
+        ROUTEN.put("GET /admin/gaeste/import", Zugriff.ADMINISTRATOR);
+        ROUTEN.put("POST /admin/gaeste/import", Zugriff.ADMINISTRATOR_SCHREIBEND);
+        ROUTEN.put("GET /admin/gaeste/import/vorschau", Zugriff.ADMINISTRATOR_MIT_UMLEITUNG);
+        ROUTEN.put("POST /admin/gaeste/import/uebernehmen", Zugriff.ADMINISTRATOR_SCHREIBEND);
         ROUTEN.put("GET /admin/rueckmeldungen", Zugriff.ADMINISTRATOR);
         ROUTEN.put("GET /admin/wunschliste", Zugriff.ADMINISTRATOR);
         ROUTEN.put("GET /admin/fotos", Zugriff.ADMINISTRATOR);
@@ -156,7 +165,7 @@ class RollenmatrixIT {
             var ergebnis = mvc.perform(anfrage(route.getKey()));
             switch (route.getValue()) {
                 case OEFFENTLICH -> ergebnis.andExpect(status().isOk());
-                case ADMINISTRATOR, ADMINISTRATOR_SCHREIBEND ->
+                case ADMINISTRATOR, ADMINISTRATOR_SCHREIBEND, ADMINISTRATOR_MIT_UMLEITUNG ->
                         ergebnis.andExpect(status().isFound()).andExpect(redirectedUrl("/login"));
                 case NUR_MIT_GATE -> ergebnis.andExpect(status().isNotFound());
             }
@@ -169,7 +178,8 @@ class RollenmatrixIT {
             var ergebnis = mvc.perform(anfrage(route.getKey()).with(gastOhneRolle()));
             switch (route.getValue()) {
                 case OEFFENTLICH -> ergebnis.andExpect(status().isOk());
-                case ADMINISTRATOR, ADMINISTRATOR_SCHREIBEND -> ergebnis.andExpect(status().isForbidden());
+                case ADMINISTRATOR, ADMINISTRATOR_SCHREIBEND, ADMINISTRATOR_MIT_UMLEITUNG ->
+                        ergebnis.andExpect(status().isForbidden());
                 case NUR_MIT_GATE -> ergebnis.andExpect(status().isNotFound());
             }
         }
@@ -181,8 +191,9 @@ class RollenmatrixIT {
             var ergebnis = mvc.perform(anfrage(route.getKey()).with(administrator()));
             switch (route.getValue()) {
                 case OEFFENTLICH, ADMINISTRATOR -> ergebnis.andExpect(status().isOk());
-                case ADMINISTRATOR_SCHREIBEND -> assertThat(ergebnis.andReturn().getResponse().getStatus())
-                        .as(route.getKey()).isBetween(200, 399);
+                case ADMINISTRATOR_SCHREIBEND, ADMINISTRATOR_MIT_UMLEITUNG ->
+                        assertThat(ergebnis.andReturn().getResponse().getStatus())
+                                .as(route.getKey()).isBetween(200, 399);
                 case NUR_MIT_GATE -> ergebnis.andExpect(status().isNotFound());
             }
         }

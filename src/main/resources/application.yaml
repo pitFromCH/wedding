@@ -25,6 +25,15 @@ spring:
   flyway:
     locations: classpath:db/migration
     validate-migration-naming: true
+  # Gaeste-Import (Story 2.3): Datei hoechstens 1 MB, Anfrage hoechstens 2 MB. Darueber fuehrt
+  # UploadGrenzeFilter (common) eingeloggte Benutzer zurueck zur Seite mit der Grenzen-Meldung.
+  servlet:
+    multipart:
+      max-file-size: 1MB
+      max-request-size: 2MB
+      # Teile bis 2 MB nur im Speicher: Tomcat schreibt hochgeladene Gaestelisten (Personendaten)
+      # nie als Temp-Datei auf die Platte (Standard 0 B = immer auf die Platte).
+      file-size-threshold: 2MB
   # Gaestetexte in messages(_fr|_it|_en).properties, Admin-Texte (nur DE) in admin.properties.
   # Unbekannte Sprache faellt auf die Basis (DE) zurueck, nie auf die Systemsprache des Servers.
   messages:
@@ -74,6 +83,11 @@ app:
     ordner: ${APP_TLS_ORDNER:/data/tls}
 
 server:
+  # Zu grosse Uploads liest Tomcat bis zu dieser Groesse zu Ende, statt die Verbindung zu schliessen;
+  # sonst saehe der Browser ueber 2 MB (Standard) einen Verbindungsabbruch statt des 302 mit der
+  # Grenzen-Meldung (UploadGrenzeFilter).
+  tomcat:
+    max-swallow-size: 20MB
   servlet:
     context-path: ${APP_CONTEXT_PATH:/}
     # Sessions im Speicher (eine Instanz), nur per Cookie (nie ;jsessionid in URLs).

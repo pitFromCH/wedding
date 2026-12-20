@@ -2,6 +2,7 @@ package ch.janaclaudio.hochzeit.common;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.net.URI;
 import java.net.URLEncoder;
@@ -67,6 +68,29 @@ public final class Browser {
         return senden(anfrage(pfad, header)
                 .header("Content-Type", "application/x-www-form-urlencoded")
                 .POST(HttpRequest.BodyPublishers.ofString(body)));
+    }
+
+    /**
+     * Multipart-Formular ({@code multipart/form-data}) wie aus dem Browser: zuerst die Datei, danach
+     * die Textfelder (Thymeleaf setzt das versteckte CSRF-Feld ans Ende des Formulars).
+     */
+    public HttpResponse<String> postDatei(String pfad, String dateiFeld, String dateiname, byte[] inhalt,
+            Map<String, String> felder) throws IOException, InterruptedException {
+        String grenze = "----Grenze" + System.nanoTime();
+        ByteArrayOutputStream body = new ByteArrayOutputStream();
+        body.writeBytes(("--" + grenze + "\r\nContent-Disposition: form-data; name=\"" + dateiFeld
+                + "\"; filename=\"" + dateiname + "\"\r\nContent-Type: application/octet-stream\r\n\r\n")
+                .getBytes(StandardCharsets.UTF_8));
+        body.writeBytes(inhalt);
+        body.writeBytes("\r\n".getBytes(StandardCharsets.UTF_8));
+        for (Map.Entry<String, String> feld : felder.entrySet()) {
+            body.writeBytes(("--" + grenze + "\r\nContent-Disposition: form-data; name=\"" + feld.getKey()
+                    + "\"\r\n\r\n" + feld.getValue() + "\r\n").getBytes(StandardCharsets.UTF_8));
+        }
+        body.writeBytes(("--" + grenze + "--\r\n").getBytes(StandardCharsets.UTF_8));
+        return senden(anfrage(pfad)
+                .header("Content-Type", "multipart/form-data; boundary=" + grenze)
+                .POST(HttpRequest.BodyPublishers.ofByteArray(body.toByteArray())));
     }
 
     private HttpRequest.Builder anfrage(String pfad, String... header) {
