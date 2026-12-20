@@ -31,3 +31,7 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-2-1-gaeste-liste-und-gast-erfassen-bearbeiten.md`
   summary: Migrationstest-Muster einführen (Flyway bis Version N, Daten einfügen, weiter migrieren), damit Spalten-Defaults wie in V3 (`konto.sprache`, `konto.version`) auf bestehenden Daten geprüft werden.
   evidence: MariaDbIT/PostgresIT starten mit leerem Schema; das Admin-Konto wird erst nach V3 mit expliziter Sprache angelegt, der Default selbst ist ungetestet. Spätestens vor der ersten Migration auf echten Daten (Go-live, Story 8.5).
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-2-2-gast-loeschen-sowie-konto-sperren-und-reaktivieren.md`
+  summary: Migrationstest mit Bestandsdaten für V4 (`gesperrt`, `fehlversuche`): bis V3 migrieren, Konto einfügen, auf V4 migrieren, Defaults prüfen.
+  evidence: MariaDbIT/PostgresIT laufen gegen eine leere `konto`-Tabelle; das Admin-Konto wird erst nach Flyway per JPA angelegt, die DEFAULT-Klauseln greifen nie. Gleiches Muster wie der zurückgestellte V3-Fund aus Story 2.1.

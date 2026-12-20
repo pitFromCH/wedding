@@ -90,6 +90,12 @@ class RollenmatrixIT {
         ROUTEN.put("POST /admin/gaeste/neu", Zugriff.ADMINISTRATOR_SCHREIBEND);
         ROUTEN.put("GET /admin/gaeste/{id:[0-9]+}", Zugriff.ADMINISTRATOR);
         ROUTEN.put("POST /admin/gaeste/{id:[0-9]+}", Zugriff.ADMINISTRATOR_SCHREIBEND);
+        ROUTEN.put("GET /admin/gaeste/{id:[0-9]+}/sperren", Zugriff.ADMINISTRATOR);
+        ROUTEN.put("POST /admin/gaeste/{id:[0-9]+}/sperren", Zugriff.ADMINISTRATOR_SCHREIBEND);
+        ROUTEN.put("GET /admin/gaeste/{id:[0-9]+}/reaktivieren", Zugriff.ADMINISTRATOR);
+        ROUTEN.put("POST /admin/gaeste/{id:[0-9]+}/reaktivieren", Zugriff.ADMINISTRATOR_SCHREIBEND);
+        ROUTEN.put("GET /admin/gaeste/{id:[0-9]+}/loeschen", Zugriff.ADMINISTRATOR);
+        ROUTEN.put("POST /admin/gaeste/{id:[0-9]+}/loeschen", Zugriff.ADMINISTRATOR_SCHREIBEND);
         ROUTEN.put("GET /admin/rueckmeldungen", Zugriff.ADMINISTRATOR);
         ROUTEN.put("GET /admin/wunschliste", Zugriff.ADMINISTRATOR);
         ROUTEN.put("GET /admin/fotos", Zugriff.ADMINISTRATOR);
@@ -115,16 +121,25 @@ class RollenmatrixIT {
     /** ID eines echten Haushalts fuer Routen mit {@code {id}}. */
     private static long gastId;
 
+    /** Zaehler fuer Wegwerf-Gaeste (eindeutige E-Mail). */
+    private static int wegwerfGaeste;
+
     @BeforeEach
     void echterGast() {
-        if (gastId != 0) {
-            return;
+        if (gastId == 0) {
+            gastId = neuerGast("anna@example.ch");
         }
+    }
+
+    /**
+     * Legt einen Gast an. {@code POST .../loeschen} bekommt je Pruefung einen eigenen Wegwerf-Gast,
+     * damit der geteilte {@link #gastId} fuer die uebrigen Routen erhalten bleibt.
+     */
+    private long neuerGast(String email) {
         SecurityContextHolder.getContext().setAuthentication(UsernamePasswordAuthenticationToken.authenticated(
                 "admin@example.ch", null, AuthorityUtils.createAuthorityList("ROLE_ADMINISTRATOR")));
         try {
-            gastId = gaeste.erfassen(new GastDaten("Muster", "Anna", "anna@example.ch", Set.of(Rolle.APERO),
-                    Sprache.DE)).id();
+            return gaeste.erfassen(new GastDaten("Muster", "Anna", email, Set.of(Rolle.APERO), Sprache.DE)).id();
         } finally {
             SecurityContextHolder.clearContext();
         }
@@ -235,13 +250,19 @@ class RollenmatrixIT {
         return namen;
     }
 
-    /** Pfad der Route; {@code {id...}} wird durch die ID des echten Haushalts ersetzt. */
-    private static String pfad(String route) {
-        return route.substring(route.indexOf(' ') + 1).replaceAll("\\{id(:[^}]*)?}", String.valueOf(gastId));
+    /**
+     * Pfad der Route; {@code {id...}} wird durch die ID des echten Haushalts ersetzt, bei
+     * {@code POST .../loeschen} durch einen neuen Wegwerf-Gast.
+     */
+    private String pfad(String route) {
+        long id = route.startsWith("POST ") && route.endsWith("/loeschen")
+                ? neuerGast("wegwerf-" + (++wegwerfGaeste) + "@example.ch")
+                : gastId;
+        return route.substring(route.indexOf(' ') + 1).replaceAll("\\{id(:[^}]*)?}", String.valueOf(id));
     }
 
     /** Anfrage zur Route {@code METHODE pfad}; schreibende Methoden mit CSRF-Token. */
-    private static MockHttpServletRequestBuilder anfrage(String route) {
+    private MockHttpServletRequestBuilder anfrage(String route) {
         HttpMethod methode = HttpMethod.valueOf(route.substring(0, route.indexOf(' ')));
         MockHttpServletRequestBuilder anfrage = request(methode, pfad(route));
         return HttpMethod.GET.equals(methode) ? anfrage : anfrage.with(csrf());

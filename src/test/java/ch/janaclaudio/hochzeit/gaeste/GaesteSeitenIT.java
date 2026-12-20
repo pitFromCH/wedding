@@ -30,7 +30,8 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 /**
  * Gaeste-Seiten ueber echtes HTTP unter {@code /produktion} (Story 2.1): Empty State, Formular mit
  * Fehlern und Flash, Bearbeiten mit Konflikt, Liste mit Filter/Suche/Sortierung, Sidebar-Zahl, 404
- * und Session-Ende nach Rollenaenderung.
+ * und Session-Ende nach Rollenaenderung. Story 2.2: Sperren, Reaktivieren und Loeschen mit
+ * Bestaetigungsseite, Chip, Tab-Zahl und Session-Ende nach dem Sperren.
  */
 @SpringBootTest(
         webEnvironment = WebEnvironment.RANDOM_PORT,
@@ -342,6 +343,178 @@ class GaesteSeitenIT {
         assertThat(admin.get("/admin/gaeste?filter=nicht-eingeladen&q=anna%2Btest").body()).contains("Muster Anna");
     }
 
+    // ---------------------------------------- Sperren, Reaktivieren, Loeschen
+
+    @Test
+    void sperrenUndReaktivierenMitBestaetigung() throws Exception {
+        erfasse("Muster", "Anna", "anna@x.ch", "APERO");
+        long id = ersteId();
+
+        String liste = admin.get("/admin/gaeste").body();
+        assertThat(liste)
+                .contains("href=\"/produktion/admin/gaeste/" + id + "/sperren\">Sperren</a>")
+                .doesNotContain(">Reaktivieren</a>")
+                .containsSubsequence(">Bearbeiten</a>", ">Sperren</a>", "<div class=\"dropdown-divider\"></div>",
+                        "class=\"dropdown-item text-danger\"")
+                .containsPattern("class=\"dropdown-item text-danger\"\\s+href=\"/produktion/admin/gaeste/" + id
+                        + "/loeschen\">Löschen</a>");
+
+        HttpResponse<String> frage = admin.get("/admin/gaeste/" + id + "/sperren");
+        assertThat(frage.statusCode()).isEqualTo(200);
+        assertThat(frage.body())
+                .contains("<title>Anna Muster sperren? · Jana &amp; Claudio · Admin</title>")
+                .contains("id=\"bestaetigung-titel\">Anna Muster sperren?</h1>")
+                .contains("Anna Muster kann sich nicht mehr anmelden, bis du das Konto reaktivierst.")
+                .contains("<strong>Muster Anna</strong>")
+                .contains("action=\"/produktion/admin/gaeste/" + id + "/sperren\"")
+                .containsPattern("<a class=\"btn\" href=\"/produktion/admin/gaeste\" autofocus[^>]*>Abbrechen</a>")
+                .containsSubsequence(">Abbrechen</a>", "type=\"submit\"", ">Sperren</button>")
+                .contains("btn-primary")
+                .doesNotContain("btn-danger", "??");
+        assertThat(kontoGesperrt()).as("GET aendert nichts").isFalse();
+
+        HttpResponse<String> gesperrt = admin.post("/admin/gaeste/" + id + "/sperren",
+                List.of(Map.entry("_csrf", csrf(frage))));
+        assertThat(gesperrt.statusCode()).isEqualTo(302);
+        assertThat(ort(gesperrt)).isEqualTo(KONTEXT + "/admin/gaeste");
+        assertThat(kontoGesperrt()).isTrue();
+
+        String danach = admin.get("/admin/gaeste").body();
+        assertThat(danach)
+                .contains("Gast Anna Muster gesperrt.")
+                .contains("<span class=\"badge admin-chip admin-chip--gesperrt\">Gesperrt</span>")
+                .doesNotContain("<span class=\"badge admin-chip\">Nicht eingeladen</span>")
+                .containsPattern("Gesperrt</span>\\s*<span class=\"badge admin-zahl\">1</span>")
+                .contains("href=\"/produktion/admin/gaeste/" + id + "/reaktivieren\">Reaktivieren</a>")
+                .doesNotContain(">Sperren</a>");
+        assertThat(admin.get("/admin/gaeste?filter=gesperrt").body()).contains("Muster Anna");
+
+        // Doppelt sperren: bleibt gesperrt, Flash wie sonst.
+        HttpResponse<String> nochmal = admin.post("/admin/gaeste/" + id + "/sperren",
+                List.of(Map.entry("_csrf", csrf(frage))));
+        assertThat(nochmal.statusCode()).isEqualTo(302);
+        assertThat(admin.get("/admin/gaeste").body()).contains("Gast Anna Muster gesperrt.");
+
+        jdbc.update("UPDATE konto SET fehlversuche = 4 WHERE email = 'anna@x.ch'");
+        HttpResponse<String> reaktivieren = admin.get("/admin/gaeste/" + id + "/reaktivieren");
+        assertThat(reaktivieren.body())
+                .contains("Anna Muster reaktivieren?")
+                .contains(">Reaktivieren</button>");
+        assertThat(admin.post("/admin/gaeste/" + id + "/reaktivieren",
+                List.of(Map.entry("_csrf", csrf(reaktivieren)))).statusCode()).isEqualTo(302);
+        assertThat(kontoGesperrt()).isFalse();
+        assertThat(jdbc.queryForObject("SELECT fehlversuche FROM konto WHERE email = 'anna@x.ch'", Integer.class))
+                .isZero();
+        assertThat(admin.get("/admin/gaeste").body())
+                .contains("Gast Anna Muster reaktiviert.")
+                .contains("<span class=\"badge admin-chip\">Nicht eingeladen</span>")
+                .containsPattern("Gesperrt</span>\\s*<span class=\"badge admin-zahl\">0</span>");
+    }
+
+    @Test
+    void loeschenMitBestaetigung(CapturedOutput ausgabe) throws Exception {
+        erfasse("Muster", "Anna", "anna@x.ch", "APERO");
+        erfasse("Beispiel", "Beat", "beat@x.ch", "APERO");
+        admin.get("/admin/gaeste"); // beide Flash-Meldungen der Erfassung abholen
+        long id = idVon("Muster Anna");
+
+        HttpResponse<String> frage = admin.get("/admin/gaeste/" + id + "/loeschen");
+        assertThat(frage.statusCode()).isEqualTo(200);
+        assertThat(frage.body())
+                .contains("Anna Muster löschen?</h1>")
+                .contains("Haushalt und Konto werden endgültig gelöscht. Das lässt sich nicht rückgängig machen.")
+                .contains("<strong>Muster Anna</strong>")
+                .containsPattern("href=\"/produktion/admin/gaeste\" autofocus")
+                .contains("admin-bestaetigung--gefahr")
+                .containsPattern("class=\"btn btn-danger\"[^>]*>Endgültig löschen</button>")
+                .doesNotContain("??");
+        assertThat(anzahlHaushalte()).as("GET loescht nicht").isEqualTo(2);
+
+        HttpResponse<String> geloescht = admin.post("/admin/gaeste/" + id + "/loeschen",
+                List.of(Map.entry("_csrf", csrf(frage))));
+        assertThat(geloescht.statusCode()).isEqualTo(302);
+        assertThat(ort(geloescht)).isEqualTo(KONTEXT + "/admin/gaeste");
+
+        String liste = admin.get("/admin/gaeste").body();
+        assertThat(liste)
+                .contains("Gast Anna Muster gelöscht.")
+                .doesNotContain("Muster Anna")
+                .contains("Beispiel Beat")
+                .contains("<span class=\"badge admin-zahl\">1</span>");
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM konto WHERE email = 'anna@x.ch'", Long.class)).isZero();
+        assertThat(ausgabe.getAll()).doesNotContainIgnoringCase("anna@x.ch");
+
+        // Zweites Loeschen derselben ID: 404.
+        assertThat(admin.post("/admin/gaeste/" + id + "/loeschen", List.of(Map.entry("_csrf", csrf(frage))))
+                .statusCode()).isEqualTo(404);
+    }
+
+    @Test
+    void aktionenMitUnbekannterIdGeben404() throws Exception {
+        String token = csrf(admin.get("/admin/gaeste/neu"));
+        for (String aktion : List.of("sperren", "reaktivieren", "loeschen")) {
+            assertThat(admin.get("/admin/gaeste/999999/" + aktion).statusCode()).as(aktion).isEqualTo(404);
+            assertThat(admin.post("/admin/gaeste/999999/" + aktion, List.of(Map.entry("_csrf", token)))
+                    .statusCode()).as(aktion).isEqualTo(404);
+        }
+    }
+
+    @Test
+    void aktionenOhneCsrfWerdenAbgewiesen() throws Exception {
+        erfasse("Muster", "Anna", "anna@x.ch", "APERO");
+        long id = ersteId();
+
+        assertThat(admin.post("/admin/gaeste/" + id + "/sperren", List.of()).statusCode()).isEqualTo(403);
+        assertThat(admin.post("/admin/gaeste/" + id + "/loeschen", List.of()).statusCode()).isEqualTo(403);
+        assertThat(kontoGesperrt()).isFalse();
+        assertThat(anzahlHaushalte()).isEqualTo(1);
+    }
+
+    @Test
+    void sperrenBeendetSessionsUndVerhindertLogin() throws Exception {
+        erfasse("Muster", "Anna", "anna@x.ch", "APERO");
+        long id = ersteId();
+        jdbc.update("UPDATE konto SET passwort_hash = ? WHERE email = 'anna@x.ch'",
+                passwortEncoder.encode("Gast-Passwort-1"));
+        Browser gast = login("anna@x.ch", "Gast-Passwort-1");
+        assertThat(gast.get("/").body()).contains("action=\"/produktion/logout\"");
+
+        HttpResponse<String> frage = admin.get("/admin/gaeste/" + id + "/sperren");
+        assertThat(admin.post("/admin/gaeste/" + id + "/sperren", List.of(Map.entry("_csrf", csrf(frage))))
+                .statusCode()).isEqualTo(302);
+
+        HttpResponse<String> danach = gast.get("/");
+        assertThat(danach.statusCode()).isEqualTo(302);
+        assertThat(ort(danach)).isEqualTo(KONTEXT + "/login");
+        assertThat(admin.get("/admin/gaeste").statusCode()).as("Admin-Session bleibt").isEqualTo(200);
+
+        // Neuer Login schlaegt mit der generischen Meldung fehl.
+        Browser neu = Browser.http(port, KONTEXT);
+        HttpResponse<String> antwort = neu.post("/login",
+                Map.of("email", "anna@x.ch", "passwort", "Gast-Passwort-1", "_csrf", csrf(neu.get("/login"))));
+        assertThat(antwort.statusCode()).isEqualTo(302);
+        assertThat(ort(antwort)).isEqualTo(KONTEXT + "/login?fehler");
+    }
+
+    @Test
+    void loeschenBeendetSessionsDesGasts() throws Exception {
+        erfasse("Muster", "Anna", "anna@x.ch", "APERO");
+        long id = ersteId();
+        jdbc.update("UPDATE konto SET passwort_hash = ? WHERE email = 'anna@x.ch'",
+                passwortEncoder.encode("Gast-Passwort-1"));
+        Browser gast = login("anna@x.ch", "Gast-Passwort-1");
+        assertThat(gast.get("/").body()).contains("action=\"/produktion/logout\"");
+
+        HttpResponse<String> frage = admin.get("/admin/gaeste/" + id + "/loeschen");
+        assertThat(admin.post("/admin/gaeste/" + id + "/loeschen", List.of(Map.entry("_csrf", csrf(frage))))
+                .statusCode()).isEqualTo(302);
+
+        HttpResponse<String> danach = gast.get("/");
+        assertThat(danach.statusCode()).isEqualTo(302);
+        assertThat(ort(danach)).isEqualTo(KONTEXT + "/login");
+        assertThat(admin.get("/admin/gaeste").statusCode()).as("Admin-Session bleibt").isEqualTo(200);
+    }
+
     // ----------------------------------------------------------------- Hilfen
 
     private Browser login(String email, String passwort) throws IOException, InterruptedException {
@@ -376,6 +549,17 @@ class GaesteSeitenIT {
     /** Rollen-Badge mit vollem Namen als {@code title} und {@code aria-label}. */
     private static String rolle(String name, String kurz) {
         return "title=\"" + name + "\"\\s+aria-label=\"" + name + "\">" + kurz + "</span>";
+    }
+
+    private long idVon(String haushalt) throws Exception {
+        Matcher m = Pattern.compile("href=\"/produktion/admin/gaeste/(\\d+)\">" + Pattern.quote(haushalt) + "</a>")
+                .matcher(admin.get("/admin/gaeste").body());
+        assertThat(m.find()).as("Haushalt " + haushalt).isTrue();
+        return Long.parseLong(m.group(1));
+    }
+
+    private boolean kontoGesperrt() {
+        return jdbc.queryForObject("SELECT gesperrt FROM konto WHERE email = 'anna@x.ch'", Boolean.class);
     }
 
     private long anzahlHaushalte() {

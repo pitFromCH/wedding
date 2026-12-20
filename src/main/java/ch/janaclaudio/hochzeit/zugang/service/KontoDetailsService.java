@@ -13,7 +13,8 @@ import org.springframework.util.StringUtils;
 
 /**
  * Login-Daten fuer Spring Security: E-Mail normalisiert, Rollen als {@code ROLE_<NAME>}. Ein
- * Konto ohne Passwort-Hash verhaelt sich wie ein unbekanntes (Meldung ohne E-Mail).
+ * Konto ohne Passwort-Hash und ein gesperrtes Konto verhalten sich wie ein unbekanntes (dieselbe
+ * Meldung wie bei falschem Passwort, ohne E-Mail; die Sperre wird nicht verraten).
  */
 @Service
 public class KontoDetailsService implements UserDetailsService {
@@ -33,7 +34,7 @@ public class KontoDetailsService implements UserDetailsService {
         Konto konto = StringUtils.hasText(normalisiert)
                 ? konten.findByEmail(normalisiert).orElse(null)
                 : null;
-        if (konto == null || !StringUtils.hasText(konto.getPasswortHash())) {
+        if (konto == null || !StringUtils.hasText(konto.getPasswortHash()) || konto.isGesperrt()) {
             throw new UsernameNotFoundException("Kein Konto mit Passwort");
         }
         return User.withUsername(konto.getEmail())

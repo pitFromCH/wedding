@@ -21,7 +21,7 @@ import org.testcontainers.mariadb.MariaDBContainer;
 
 /**
  * Startet die App gegen MariaDB 10.11 (Testcontainers) und prueft, dass Flyway die
- * portablen Migrationen V1 bis V3 erfolgreich angewendet hat (AR-5, NFR-9), und dass das
+ * portablen Migrationen V1 bis V4 erfolgreich angewendet hat (AR-5, NFR-9), und dass das
  * Admin-Konto aus der Konfiguration genau einmal angelegt wird (Story 1.4).
  */
 @SpringBootTest(properties = {
@@ -54,6 +54,7 @@ class MariaDbIT {
         assertThat(migration("1").getScript()).isEqualTo("V1__basis.sql");
         assertThat(migration("2").getScript()).isEqualTo("V2__konto.sql");
         assertThat(migration("3").getScript()).isEqualTo("V3__gaeste.sql");
+        assertThat(migration("4").getScript()).isEqualTo("V4__konto_sperre.sql");
         assertThat(flyway.info().pending()).isEmpty();
         assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM konto_rolle", Integer.class)).isNotNull();
         assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM haushalt", Integer.class)).isZero();
@@ -63,12 +64,15 @@ class MariaDbIT {
     void adminKontoGenauEinmalAngelegt() {
         anlage.run(null); // zweiter Start
 
-        List<Map<String, Object>> konten = jdbc.queryForList("SELECT id, email, passwort_hash, sprache, version FROM konto");
+        List<Map<String, Object>> konten = jdbc.queryForList(
+                "SELECT id, email, passwort_hash, sprache, version, gesperrt, fehlversuche FROM konto");
         assertThat(konten).hasSize(1);
         assertThat(konten.getFirst().get("email")).isEqualTo("admin@example.ch");
         assertThat((String) konten.getFirst().get("passwort_hash")).startsWith("{bcrypt}");
         assertThat(konten.getFirst().get("sprache")).isEqualTo("DE");
         assertThat(((Number) konten.getFirst().get("version")).longValue()).isZero();
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM konto WHERE gesperrt = FALSE AND fehlversuche = 0",
+                Integer.class)).isOne();
         assertThat(jdbc.queryForList("SELECT rolle FROM konto_rolle", String.class)).containsExactly("ADMINISTRATOR");
     }
 

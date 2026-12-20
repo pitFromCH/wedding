@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<!--/* Bestaetigung fuer Sperren, Reaktivieren und Loeschen als eigene Seite ohne JavaScript: Titel als Frage,
+     Text nennt den Haushalt und die Folgen, der Fokus startet auf „Abbrechen“ (Link zur Liste). Der Aktionsknopf
+     sendet per POST mit CSRF an dieselbe URL. Modell: gast (GastAnsicht), aktion (Aktion). */-->
+<html th:replace="~{common/layout-admin :: seite(~{::title}, ~{::main}, 'gaeste')}">
+<head>
+    <title th:text="|#{${'admin.gaeste.' + aktion.schluessel() + '.titel'}(${gast.vorname() + ' ' + gast.name()})} · #{admin.marke}|"></title>
+</head>
+<body>
+<main id="inhalt">
+    <form class="card admin-bestaetigung" method="post"
+          th:classappend="${aktion.gefaehrlich()} ? 'admin-bestaetigung--gefahr'"
+          th:action="@{/admin/gaeste/{id}/{aktion}(id=${gast.id()},aktion=${aktion.schluessel()})}"
+          aria-labelledby="bestaetigung-titel" aria-describedby="bestaetigung-folgen">
+        <div class="card-body">
+            <h1 class="admin-seitentitel" id="bestaetigung-titel"
+                th:text="#{${'admin.gaeste.' + aktion.schluessel() + '.titel'}(${gast.vorname() + ' ' + gast.name()})}"></h1>
+            <p class="admin-bestaetigung__gast">
+                <strong th:text="|${gast.name()} ${gast.vorname()}|"></strong>
+                <span class="admin-bestaetigung__email" th:text="${gast.email()}"></span>
+            </p>
+            <p class="admin-bestaetigung__folgen" id="bestaetigung-folgen"
+               th:text="#{${'admin.gaeste.' + aktion.schluessel() + '.folgen'}(${gast.vorname() + ' ' + gast.name()})}"></p>
+        </div>
+        <div class="card-footer admin-formular__aktionen">
+            <a class="btn" th:href="@{/admin/gaeste}" autofocus th:text="#{admin.gaeste.abbrechen}"></a>
+            <button class="btn" type="submit"
+                    th:classappend="${aktion.gefaehrlich()} ? 'btn-danger' : 'btn-primary'"
+                    th:text="#{${'admin.gaeste.' + aktion.schluessel() + '.knopf'}}"></button>
+        </div>
+    </form>
+</main>
+</body>
+</html>

@@ -6,7 +6,6 @@ import java.util.Arrays;
 public enum GaesteFilter {
     ALLE("alle"),
     NICHT_EINGELADEN("nicht-eingeladen"),
-    /** Bis Story 2.2 (Sperrfeld am Konto) immer leer. */
     GESPERRT("gesperrt");
 
     private final String parameter;

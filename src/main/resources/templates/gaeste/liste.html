@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!--/* Gaeste-Liste (Story 2.1): Tabs mit Trefferzahl (?filter=), Suche (?q=), Sortierung per Spaltenkopf
+<!--/* Gaeste-Liste (Story 2.1, Sperren/Loeschen 2.2): Tabs mit Trefferzahl (?filter=), Suche (?q=), Sortierung per Spaltenkopf
      (?sort=&richtung=), keine Pagination. Modell: liste, filter, filterArten, suche, sortierung, spalten,
      links (ListenLinks), optional meldung (Flash). */-->
 <html th:replace="~{common/layout-admin :: seite(~{::title}, ~{::main}, 'gaeste')}">
@@ -86,7 +86,9 @@
                             <span th:if="${gast.rollen().isEmpty()}">–</span>
                         </td>
                         <td>
-                            <span class="badge admin-chip"
+                            <span class="badge admin-chip admin-chip--gesperrt" th:if="${gast.gesperrt()}"
+                                  th:text="#{admin.gaeste.status.gesperrt}"></span>
+                            <span class="badge admin-chip" th:unless="${gast.gesperrt()}"
                                   th:text="#{${'admin.gaeste.einladung.' + gast.einladung()}}"></span>
                         </td>
                         <td class="admin-aktionen">
@@ -97,6 +99,16 @@
                                 <div class="dropdown-menu dropdown-menu-end">
                                     <a class="dropdown-item" th:href="@{/admin/gaeste/{id}(id=${gast.id()})}"
                                        th:text="#{admin.gaeste.aktion.bearbeiten}"></a>
+                                    <a class="dropdown-item" th:unless="${gast.gesperrt()}"
+                                       th:href="@{/admin/gaeste/{id}/sperren(id=${gast.id()})}"
+                                       th:text="#{admin.gaeste.aktion.sperren}"></a>
+                                    <a class="dropdown-item" th:if="${gast.gesperrt()}"
+                                       th:href="@{/admin/gaeste/{id}/reaktivieren(id=${gast.id()})}"
+                                       th:text="#{admin.gaeste.aktion.reaktivieren}"></a>
+                                    <div class="dropdown-divider"></div>
+                                    <a class="dropdown-item text-danger"
+                                       th:href="@{/admin/gaeste/{id}/loeschen(id=${gast.id()})}"
+                                       th:text="#{admin.gaeste.aktion.loeschen}"></a>
                                 </div>
                             </div>
                         </td>

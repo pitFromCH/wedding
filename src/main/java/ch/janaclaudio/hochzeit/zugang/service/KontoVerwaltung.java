@@ -24,9 +24,11 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 import org.springframework.util.StringUtils;
 
 /**
- * Konten anlegen, aendern und lesen fuer andere Bereiche (nur IDs und DTOs, nie die Entity).
- * Neue Konten haben kein Passwort. Eine Aenderung von Rollen oder E-Mail beendet nach dem Commit
- * alle Sessions des Kontos (Principal-Name = bisherige E-Mail). Logs enthalten nie eine E-Mail.
+ * Konten anlegen, aendern, sperren, reaktivieren, loeschen und lesen fuer andere Bereiche (nur
+ * IDs und DTOs, nie die Entity). Neue Konten haben kein Passwort. Eine Aenderung von Rollen oder
+ * E-Mail, das Sperren und das Loeschen beenden nach dem Commit alle Sessions des Kontos
+ * (Principal-Name = bisherige E-Mail). Das Admin-Konto aus der Konfiguration kann weder gesperrt
+ * noch geloescht werden. Logs enthalten nie eine E-Mail.
  */
 @Service
 @PreAuthorize("hasRole('ADMINISTRATOR')")
@@ -37,11 +39,14 @@ public class KontoVerwaltung {
     private final KontoRepository konten;
     private final SessionRegistry sessions;
     private final Clock uhr;
+    private final AdminKontoAnlage.Eigenschaften admin;
 
-    KontoVerwaltung(KontoRepository konten, SessionRegistry sessions, Clock uhr) {
+    KontoVerwaltung(KontoRepository konten, SessionRegistry sessions, Clock uhr,
+            AdminKontoAnlage.Eigenschaften admin) {
         this.konten = konten;
         this.sessions = sessions;
         this.uhr = uhr;
+        this.admin = admin;
     }
 
     /**
@@ -91,6 +96,52 @@ public class KontoVerwaltung {
         return ansicht(konto);
     }
 
+    /**
+     * Sperrt das Konto (idempotent, ohne Versionspruefung) und beendet nach dem Commit seine Sessions.
+     *
+     * @throws IllegalArgumentException bei unbekannter ID oder beim Admin-Konto aus der Konfiguration
+     */
+    @Transactional
+    public KontoAnsicht sperren(long id) {
+        Konto konto = kontoAusserAdmin(id);
+        konto.sperren();
+        konten.flush();
+        String email = konto.getEmail();
+        nachCommit(() -> sitzungenBeenden(email));
+        LOG.info("Konto {} gesperrt, Sessions werden beendet", id);
+        return ansicht(konto);
+    }
+
+    /**
+     * Hebt die Sperre auf und setzt den Fehlversuchszaehler auf null (idempotent).
+     *
+     * @throws IllegalArgumentException bei unbekannter ID
+     */
+    @Transactional
+    public KontoAnsicht reaktivieren(long id) {
+        Konto konto = konten.findById(id).orElseThrow(() -> new IllegalArgumentException("Konto unbekannt"));
+        konto.reaktivieren();
+        konten.flush();
+        LOG.info("Konto {} reaktiviert", id);
+        return ansicht(konto);
+    }
+
+    /**
+     * Loescht das Konto samt Rollen und beendet nach dem Commit seine Sessions. Verweise anderer
+     * Bereiche (z. B. der Haushalt) muessen vorher entfernt sein.
+     *
+     * @throws IllegalArgumentException bei unbekannter ID oder beim Admin-Konto aus der Konfiguration
+     */
+    @Transactional
+    public void loeschen(long id) {
+        Konto konto = kontoAusserAdmin(id);
+        String email = konto.getEmail();
+        konten.delete(konto);
+        konten.flush();
+        nachCommit(() -> sitzungenBeenden(email));
+        LOG.info("Konto {} geloescht, Sessions werden beendet", id);
+    }
+
     /** Konten zu den IDs; unbekannte IDs fehlen im Ergebnis. */
     @Transactional(readOnly = true)
     public List<KontoAnsicht> fuer(Collection<Long> ids) {
@@ -110,6 +161,15 @@ public class KontoVerwaltung {
         return konten.findByEmail(normalisiert)
                 .filter(konto -> !Objects.equals(konto.getId(), ausserId))
                 .isPresent();
+    }
+
+    private Konto kontoAusserAdmin(long id) {
+        Konto konto = konten.findById(id).orElseThrow(() -> new IllegalArgumentException("Konto unbekannt"));
+        String adminEmail = Konto.normalisiereEmail(admin.email());
+        if (StringUtils.hasText(adminEmail) && adminEmail.equals(konto.getEmail())) {
+            throw new IllegalArgumentException("Das Admin-Konto aus der Konfiguration ist geschuetzt");
+        }
+        return konto;
     }
 
     private static void pruefe(KontoDaten daten) {
@@ -152,6 +212,6 @@ public class KontoVerwaltung {
         Set<Rolle> rollen = EnumSet.noneOf(Rolle.class);
         rollen.addAll(konto.getRollen());
         return new KontoAnsicht(konto.getId(), konto.getEmail(), Collections.unmodifiableSet(rollen),
-                konto.getSprache(), konto.getVersion());
+                konto.getSprache(), konto.getVersion(), konto.isGesperrt(), konto.getFehlversuche());
     }
 }

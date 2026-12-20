@@ -225,6 +225,11 @@ body.admin {
   border-radius: var(--admin-radius-full);
 }
 
+.admin-chip--gesperrt {
+  color: var(--admin-danger);
+  background: var(--admin-danger-soft);
+}
+
 .admin-aktionen {
   width: 1%;
   text-align: end;
@@ -265,4 +270,29 @@ body.admin {
   margin: 0;
   padding: 0;
   border: 0;
+}
+
+/* ---------- Bestätigungsseite (Sperren, Reaktivieren, Löschen) ---------- */
+.admin-bestaetigung {
+  max-width: 560px;
+}
+
+.admin-bestaetigung__email {
+  margin-inline-start: 8px;
+  color: var(--admin-text-secondary);
+}
+
+.admin-bestaetigung--gefahr {
+  border-color: var(--admin-danger);
+}
+
+.admin-bestaetigung--gefahr .admin-seitentitel {
+  color: var(--admin-danger);
+}
+
+.admin-bestaetigung .btn-danger {
+  --tblr-btn-bg: var(--admin-danger);
+  --tblr-btn-border-color: var(--admin-danger);
+  --tblr-btn-hover-bg: var(--admin-danger);
+  --tblr-btn-hover-border-color: var(--admin-danger);
 }

@@ -26,8 +26,8 @@ import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
 /**
- * Konto (Bereich zugang): E-Mail-Adresse, optionaler Passwort-Hash, Rollen und Profilsprache
- * (Sprache aller spaeteren Mails). Die E-Mail wird immer normalisiert
+ * Konto (Bereich zugang): E-Mail-Adresse, optionaler Passwort-Hash, Rollen, Profilsprache
+ * (Sprache aller spaeteren Mails), Sperre und Fehlversuchszaehler. Die E-Mail wird immer normalisiert
  * ({@link #normalisiereEmail(String)}) gespeichert. {@code @Version} fuer optimistisches Sperren.
  */
 @Entity
@@ -60,6 +60,13 @@ public class Konto {
     @JdbcTypeCode(SqlTypes.VARCHAR)
     @Column(name = "sprache", nullable = false, length = 2)
     private Sprache sprache;
+
+    @Column(name = "gesperrt", nullable = false)
+    private boolean gesperrt;
+
+    /** Fehlgeschlagene Login-Versuche; hochgezaehlt erst ab Epic 3. */
+    @Column(name = "fehlversuche", nullable = false)
+    private int fehlversuche;
 
     @Version
     @Column(name = "version", nullable = false)
@@ -108,6 +115,25 @@ public class Konto {
 
     public long getVersion() {
         return version;
+    }
+
+    public boolean isGesperrt() {
+        return gesperrt;
+    }
+
+    public int getFehlversuche() {
+        return fehlversuche;
+    }
+
+    /** Sperrt das Konto (idempotent). */
+    public void sperren() {
+        this.gesperrt = true;
+    }
+
+    /** Hebt die Sperre auf und setzt den Fehlversuchszaehler auf null (idempotent). */
+    public void reaktivieren() {
+        this.gesperrt = false;
+        this.fehlversuche = 0;
     }
 
     /** Neue E-Mail, normalisiert gespeichert. */

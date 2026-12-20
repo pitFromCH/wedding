@@ -13,27 +13,35 @@ import ch.janaclaudio.hochzeit.gaeste.service.GastAnsicht;
 import ch.janaclaudio.hochzeit.gaeste.service.GastDaten;
 import ch.janaclaudio.hochzeit.gaeste.service.GastKonfliktException;
 import ch.janaclaudio.hochzeit.gaeste.service.GastNichtGefundenException;
+import ch.janaclaudio.hochzeit.gaeste.service.KontoWirdGeloescht;
 import ch.janaclaudio.hochzeit.gaeste.service.Richtung;
 import ch.janaclaudio.hochzeit.gaeste.service.Sortierung;
 import ch.janaclaudio.hochzeit.testbasis.Testdaten;
 import ch.janaclaudio.hochzeit.zugang.service.KontoDaten;
 import ch.janaclaudio.hochzeit.zugang.service.KontoVerwaltung;
+import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
+import org.springframework.context.ApplicationEvent;
+import org.springframework.context.ApplicationListener;
+import org.springframework.context.ConfigurableApplicationContext;
+import org.springframework.context.PayloadApplicationEvent;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.test.context.support.WithMockUser;
 
 /**
- * Gaeste erfassen, aendern und auflisten (Story 2.1) gegen eine echte Datenbank; laeuft ueber
+ * Gaeste erfassen, aendern und auflisten (Story 2.1) sowie sperren, reaktivieren und loeschen
+ * (Story 2.2) gegen eine echte Datenbank; laeuft ueber
  * {@link GaesteVerwaltungMariaDbIT} und {@link GaesteVerwaltungPostgresIT} auf beiden DBs.
  */
 @WithMockUser(roles = "ADMINISTRATOR")
@@ -49,9 +57,21 @@ abstract class GaesteVerwaltungIT {
     @Autowired
     private JdbcTemplate jdbc;
 
+    @Autowired
+    private ConfigurableApplicationContext kontext;
+
+    /** Empfaengt {@link KontoWirdGeloescht} wie ein spaeterer Bereich; wirft auf Wunsch. */
+    private final Zuhoerer zuhoerer = new Zuhoerer();
+
     @BeforeEach
     void leer() {
         Testdaten.leereGaeste(jdbc);
+        kontext.addApplicationListener(zuhoerer);
+    }
+
+    @AfterEach
+    void zuhoererEntfernen() {
+        kontext.removeApplicationListener(zuhoerer);
     }
 
     // ---------------------------------------------------------------- Erfassen
@@ -194,6 +214,120 @@ abstract class GaesteVerwaltungIT {
         assertThat(konten.fuer(List.of(999_999L))).isEmpty();
     }
 
+    // -------------------------------------------- Sperren, Reaktivieren, Loeschen
+
+    @Test
+    void sperrenUndReaktivierenMitZaehler(CapturedOutput ausgabe) {
+        GastAnsicht gast = gaeste.erfassen(daten("Muster", "Anna", "anna@x.ch", EnumSet.of(Rolle.APERO),
+                Sprache.DE));
+        assertThat(gast.gesperrt()).isFalse();
+
+        GastAnsicht gesperrt = gaeste.sperren(gast.id());
+        assertThat(gesperrt.gesperrt()).isTrue();
+        assertThat(kontoSpalte(gast.id(), "gesperrt", Boolean.class)).isTrue();
+        // Doppelt sperren: bleibt gesperrt, kein Fehler.
+        assertThat(gaeste.sperren(gast.id()).gesperrt()).isTrue();
+
+        GaesteListe liste = gaeste.liste(GaesteFilter.GESPERRT, "", Sortierung.HAUSHALT, Richtung.AUF);
+        assertThat(liste.gaeste()).extracting(GastAnsicht::id).containsExactly(gast.id());
+        assertThat(liste.anzahl(GaesteFilter.GESPERRT)).isEqualTo(1);
+
+        jdbc.update("UPDATE konto SET fehlversuche = 4 WHERE id = (SELECT konto_id FROM haushalt WHERE id = ?)",
+                gast.id());
+        GastAnsicht reaktiviert = gaeste.reaktivieren(gast.id());
+        assertThat(reaktiviert.gesperrt()).isFalse();
+        assertThat(kontoSpalte(gast.id(), "gesperrt", Boolean.class)).isFalse();
+        assertThat(kontoSpalte(gast.id(), "fehlversuche", Integer.class)).isZero();
+        assertThat(gaeste.reaktivieren(gast.id()).gesperrt()).as("idempotent").isFalse();
+        assertThat(gaeste.liste(GaesteFilter.GESPERRT, "", Sortierung.HAUSHALT, Richtung.AUF).gaeste()).isEmpty();
+        assertThat(ausgabe.getAll()).doesNotContainIgnoringCase("anna@x.ch").doesNotContain("Muster");
+    }
+
+    @Test
+    void gesperrteSortierenAlsGesperrt() {
+        GastAnsicht anna = gaeste.erfassen(daten("Muster", "Anna", "anna@x.ch", EnumSet.of(Rolle.APERO),
+                Sprache.DE));
+        gaeste.erfassen(daten("Beispiel", "Beat", "beat@x.ch", EnumSet.of(Rolle.APERO), Sprache.DE));
+        gaeste.sperren(anna.id());
+
+        // "GESPERRT" vor "NICHT_EINGELADEN", unabhaengig vom Namen.
+        assertThat(gaeste.liste(GaesteFilter.ALLE, "", Sortierung.EINLADUNG, Richtung.AUF).gaeste())
+                .extracting(GastAnsicht::vorname).containsExactly("Anna", "Beat");
+        assertThat(gaeste.liste(GaesteFilter.ALLE, "", Sortierung.EINLADUNG, Richtung.AB).gaeste())
+                .extracting(GastAnsicht::vorname).containsExactly("Beat", "Anna");
+    }
+
+    @Test
+    void loeschenEntferntHaushaltKontoUndRollenNachDemEvent(CapturedOutput ausgabe) {
+        GastAnsicht gast = gaeste.erfassen(daten("Muster", "Anna", "anna@x.ch",
+                EnumSet.of(Rolle.APERO, Rolle.HOCHZEIT), Sprache.DE));
+        long kontoId = kontoId(gast.id());
+        gaeste.erfassen(daten("Beispiel", "Beat", "beat@x.ch", EnumSet.of(Rolle.APERO), Sprache.DE));
+
+        gaeste.loeschen(gast.id());
+
+        assertThat(zuhoerer.empfangen).containsExactly(new KontoWirdGeloescht(kontoId));
+        assertThat(zuhoerer.haushaltBeimEvent).as("Event kommt vor dem Loeschen").isEqualTo(1);
+        assertThat(gaeste.finde(gast.id())).isEmpty();
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM konto WHERE id = ?", Long.class, kontoId)).isZero();
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM konto_rolle WHERE konto_id = ?", Long.class, kontoId))
+                .isZero();
+        assertThat(anzahl("haushalt")).isEqualTo(1);
+        assertThat(gaeste.liste(GaesteFilter.ALLE, "", Sortierung.HAUSHALT, Richtung.AUF).gaeste())
+                .extracting(GastAnsicht::vorname).containsExactly("Beat");
+        assertThatThrownBy(() -> gaeste.loeschen(gast.id())).isInstanceOf(GastNichtGefundenException.class);
+        assertThat(ausgabe.getAll()).doesNotContainIgnoringCase("anna@x.ch").doesNotContain("Muster");
+    }
+
+    @Test
+    void werfenderListenerVerhindertDasLoeschen() {
+        GastAnsicht gast = gaeste.erfassen(daten("Muster", "Anna", "anna@x.ch", EnumSet.of(Rolle.APERO),
+                Sprache.DE));
+        long kontoId = kontoId(gast.id());
+        zuhoerer.werfen = true;
+
+        assertThatThrownBy(() -> gaeste.loeschen(gast.id())).isInstanceOf(IllegalStateException.class)
+                .hasMessage("Listener wirft");
+
+        assertThat(gaeste.finde(gast.id())).isPresent();
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM konto_rolle WHERE konto_id = ?", Long.class, kontoId))
+                .isOne();
+    }
+
+    @Test
+    void unbekannterGastBeiAktionen() {
+        assertThatThrownBy(() -> gaeste.sperren(999_999)).isInstanceOf(GastNichtGefundenException.class);
+        assertThatThrownBy(() -> gaeste.reaktivieren(999_999)).isInstanceOf(GastNichtGefundenException.class);
+        assertThatThrownBy(() -> gaeste.loeschen(999_999)).isInstanceOf(GastNichtGefundenException.class);
+        assertThat(zuhoerer.empfangen).isEmpty();
+        assertThatThrownBy(() -> konten.sperren(999_999)).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> konten.reaktivieren(999_999)).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> konten.loeschen(999_999)).isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void adminKontoKannWederGesperrtNochGeloeschtWerden() {
+        long adminId = jdbc.queryForObject("SELECT id FROM konto WHERE email = ?", Long.class, Testdaten.ADMIN_EMAIL);
+
+        assertThatThrownBy(() -> konten.sperren(adminId)).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> konten.loeschen(adminId)).isInstanceOf(IllegalArgumentException.class);
+
+        assertThat(jdbc.queryForObject("SELECT gesperrt FROM konto WHERE id = ?", Boolean.class, adminId)).isFalse();
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM konto_rolle WHERE konto_id = ?", Long.class, adminId))
+                .isOne();
+    }
+
+    @Test
+    @WithMockUser(roles = "HOCHZEIT")
+    void aktionenNurFuerAdministrator() {
+        assertThatThrownBy(() -> gaeste.sperren(1)).isInstanceOf(AccessDeniedException.class);
+        assertThatThrownBy(() -> gaeste.reaktivieren(1)).isInstanceOf(AccessDeniedException.class);
+        assertThatThrownBy(() -> gaeste.loeschen(1)).isInstanceOf(AccessDeniedException.class);
+        assertThatThrownBy(() -> konten.sperren(1)).isInstanceOf(AccessDeniedException.class);
+        assertThatThrownBy(() -> konten.reaktivieren(1)).isInstanceOf(AccessDeniedException.class);
+        assertThatThrownBy(() -> konten.loeschen(1)).isInstanceOf(AccessDeniedException.class);
+    }
+
     // ------------------------------------------------------------------- Liste
 
     @Test
@@ -237,6 +371,34 @@ abstract class GaesteVerwaltungIT {
         assertThat(Sortierung.von("x")).isEqualTo(Sortierung.HAUSHALT);
         assertThat(Richtung.von("ab")).isEqualTo(Richtung.AB);
         assertThat(Richtung.von("x")).isEqualTo(Richtung.AUF);
+    }
+
+    private long kontoId(long haushaltId) {
+        return jdbc.queryForObject("SELECT konto_id FROM haushalt WHERE id = ?", Long.class, haushaltId);
+    }
+
+    private <T> T kontoSpalte(long haushaltId, String spalte, Class<T> typ) {
+        return jdbc.queryForObject("SELECT " + spalte + " FROM konto WHERE id = ?", typ, kontoId(haushaltId));
+    }
+
+    /** Test-Listener auf {@link KontoWirdGeloescht}, laeuft synchron in der Transaktion des Loeschens. */
+    private final class Zuhoerer implements ApplicationListener<ApplicationEvent> {
+
+        final List<KontoWirdGeloescht> empfangen = new ArrayList<>();
+        long haushaltBeimEvent = -1;
+        boolean werfen;
+
+        @Override
+        public void onApplicationEvent(ApplicationEvent ereignis) {
+            if (ereignis instanceof PayloadApplicationEvent<?> p && p.getPayload() instanceof KontoWirdGeloescht e) {
+                empfangen.add(e);
+                haushaltBeimEvent = jdbc.queryForObject(
+                        "SELECT COUNT(*) FROM haushalt WHERE konto_id = ?", Long.class, e.kontoId());
+                if (werfen) {
+                    throw new IllegalStateException("Listener wirft");
+                }
+            }
+        }
     }
 
     private long anzahl(String tabelle) {

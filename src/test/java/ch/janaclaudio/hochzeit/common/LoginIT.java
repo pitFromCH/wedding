@@ -140,6 +140,24 @@ class LoginIT {
     }
 
     @Test
+    void gesperrtesKontoKannSichNichtEinloggen() throws Exception {
+        String email = "gesperrt@example.ch";
+        if (konten.findByEmail(email).isEmpty()) {
+            Konto konto = new Konto(email, passwortEncoder.encode(GAST_PASSWORT), Set.of(Rolle.HOCHZEIT), Sprache.DE,
+                    Instant.now());
+            konto.sperren();
+            konten.save(konto);
+        }
+
+        Login login = login(email, GAST_PASSWORT);
+
+        assertThat(login.antwort().statusCode()).isEqualTo(302);
+        assertThat(ort(login.antwort())).isEqualTo(KONTEXT + "/login?fehler");
+        assertThat(get("/login?fehler", login.session()).body()).contains(FEHLER).doesNotContainIgnoringCase("gesperrt");
+        assertThat(get("/", login.session()).body()).doesNotContain("/produktion/logout");
+    }
+
+    @Test
     void abgelaufeneSessionFuehrtZurueckZumLogin() throws Exception {
         String altesToken = csrf(get("/login", null));
 

@@ -31,9 +31,10 @@ import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 /**
- * Gaeste-Liste und Formular „Gast erfassen/bearbeiten“ als eigene Seiten (ohne JavaScript).
- * Speichern per POST mit CSRF und Post/Redirect/Get mit Flash-Meldung; bei Fehlern bleiben die
- * Eingaben erhalten. Fachlogik liegt in {@link GaesteVerwaltung}.
+ * Gaeste-Liste, Formular „Gast erfassen/bearbeiten“ und Bestaetigungsseiten fuer Sperren,
+ * Reaktivieren und Loeschen als eigene Seiten (ohne JavaScript). Aktionen per POST mit CSRF und
+ * Post/Redirect/Get mit Flash-Meldung; bei Formularfehlern bleiben die Eingaben erhalten.
+ * Fachlogik liegt in {@link GaesteVerwaltung}.
  */
 @Controller
 @RequestMapping(ListenLinks.PFAD)
@@ -42,6 +43,7 @@ class GaesteController {
     static final String LISTE = "gaeste/liste";
     static final String FORMULAR = "gaeste/formular";
     static final String FORMULAR_OBJEKT = "formular";
+    static final String BESTAETIGUNG = "gaeste/bestaetigung";
     private static final String ZUR_LISTE = "redirect:" + ListenLinks.PFAD;
 
     private final GaesteVerwaltung gaeste;
@@ -131,6 +133,62 @@ class GaesteController {
             return formularSeite(model, id);
         }
         flash.addFlashAttribute("meldung", text("admin.gaeste.gespeichert", locale, formular.anzeigename()));
+        return ZUR_LISTE;
+    }
+
+    // ------------------------------------------- Sperren, Reaktivieren, Loeschen
+
+    @GetMapping("/{id:[0-9]+}/sperren")
+    String sperrenBestaetigen(@PathVariable long id, Model model) {
+        return bestaetigung(id, Aktion.SPERREN, model);
+    }
+
+    @PostMapping("/{id:[0-9]+}/sperren")
+    String sperren(@PathVariable long id, RedirectAttributes flash, Locale locale) {
+        return ausfuehren(id, Aktion.SPERREN, flash, locale);
+    }
+
+    @GetMapping("/{id:[0-9]+}/reaktivieren")
+    String reaktivierenBestaetigen(@PathVariable long id, Model model) {
+        return bestaetigung(id, Aktion.REAKTIVIEREN, model);
+    }
+
+    @PostMapping("/{id:[0-9]+}/reaktivieren")
+    String reaktivieren(@PathVariable long id, RedirectAttributes flash, Locale locale) {
+        return ausfuehren(id, Aktion.REAKTIVIEREN, flash, locale);
+    }
+
+    @GetMapping("/{id:[0-9]+}/loeschen")
+    String loeschenBestaetigen(@PathVariable long id, Model model) {
+        return bestaetigung(id, Aktion.LOESCHEN, model);
+    }
+
+    @PostMapping("/{id:[0-9]+}/loeschen")
+    String loeschen(@PathVariable long id, RedirectAttributes flash, Locale locale) {
+        return ausfuehren(id, Aktion.LOESCHEN, flash, locale);
+    }
+
+    /** Bestaetigungsseite: Frage, Folgen, „Abbrechen“ mit Fokus und Aktionsknopf (POST auf dieselbe URL). */
+    private String bestaetigung(long id, Aktion aktion, Model model) {
+        GastAnsicht gast = gaeste.finde(id).orElseThrow(GaesteController::nichtGefunden);
+        model.addAttribute("gast", gast);
+        model.addAttribute("aktion", aktion);
+        return BESTAETIGUNG;
+    }
+
+    private String ausfuehren(long id, Aktion aktion, RedirectAttributes flash, Locale locale) {
+        GastAnsicht gast = gaeste.finde(id).orElseThrow(GaesteController::nichtGefunden);
+        try {
+            switch (aktion) {
+                case SPERREN -> gaeste.sperren(id);
+                case REAKTIVIEREN -> gaeste.reaktivieren(id);
+                case LOESCHEN -> gaeste.loeschen(id);
+            }
+        } catch (GastNichtGefundenException e) {
+            throw nichtGefunden();
+        }
+        flash.addFlashAttribute("meldung",
+                text("admin.gaeste." + aktion.schluessel() + ".erledigt", locale, gast.vorname() + " " + gast.name()));
         return ZUR_LISTE;
     }
 

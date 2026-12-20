@@ -22,14 +22,16 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Gaeste (Haushalt mit genau einem Konto) erfassen, aendern und auflisten. Haushalt und Konto
- * werden in einer Transaktion gespeichert; das Konto nur ueber {@link KontoVerwaltung}.
+ * Gaeste (Haushalt mit genau einem Konto) erfassen, aendern, sperren, reaktivieren, loeschen und
+ * auflisten. Haushalt und Konto werden in einer Transaktion gespeichert; das Konto nur ueber
+ * {@link KontoVerwaltung}. Beim Loeschen geht {@link KontoWirdGeloescht} voraus.
  * Filtern, Suchen und Sortieren geschehen im Speicher (bis rund 200 Haushalte). Logs enthalten
  * nie Namen oder E-Mail.
  */
@@ -44,14 +46,20 @@ public class GaesteVerwaltung {
             Arrays.stream(Rolle.values()).filter(r -> r != Rolle.ADMINISTRATOR), Stream.of(Rolle.ADMINISTRATOR))
             .toList();
 
+    /** Sortierschluessel fuer gesperrte Gaeste in der Spalte Einladung. */
+    private static final String GESPERRT = "GESPERRT";
+
     private final HaushaltRepository haushalte;
     private final KontoVerwaltung konten;
     private final Clock uhr;
+    private final ApplicationEventPublisher ereignisse;
 
-    GaesteVerwaltung(HaushaltRepository haushalte, KontoVerwaltung konten, Clock uhr) {
+    GaesteVerwaltung(HaushaltRepository haushalte, KontoVerwaltung konten, Clock uhr,
+            ApplicationEventPublisher ereignisse) {
         this.haushalte = haushalte;
         this.konten = konten;
         this.uhr = uhr;
+        this.ereignisse = ereignisse;
     }
 
     /**
@@ -96,6 +104,50 @@ public class GaesteVerwaltung {
         } catch (OptimisticLockingFailureException e) {
             throw new GastKonfliktException(e);
         }
+    }
+
+    /**
+     * Sperrt das Konto des Gasts (idempotent, ohne Versionspruefung); seine Sessions enden nach dem
+     * Commit.
+     *
+     * @throws GastNichtGefundenException bei unbekannter ID
+     */
+    @Transactional
+    public GastAnsicht sperren(long id) {
+        Haushalt haushalt = haushalt(id);
+        KontoAnsicht konto = konten.sperren(haushalt.getKontoId());
+        LOG.info("Haushalt {} gesperrt", id);
+        return ansicht(haushalt, konto);
+    }
+
+    /**
+     * Hebt die Sperre auf und setzt die Fehlversuche auf null (idempotent).
+     *
+     * @throws GastNichtGefundenException bei unbekannter ID
+     */
+    @Transactional
+    public GastAnsicht reaktivieren(long id) {
+        Haushalt haushalt = haushalt(id);
+        KontoAnsicht konto = konten.reaktivieren(haushalt.getKontoId());
+        LOG.info("Haushalt {} reaktiviert", id);
+        return ansicht(haushalt, konto);
+    }
+
+    /**
+     * Loescht Haushalt und Konto samt Rollen in einer Transaktion. Zuerst wird
+     * {@link KontoWirdGeloescht} synchron veroeffentlicht; wirft ein Listener, wird nichts geloescht.
+     *
+     * @throws GastNichtGefundenException bei unbekannter ID
+     */
+    @Transactional
+    public void loeschen(long id) {
+        Haushalt haushalt = haushalt(id);
+        long kontoId = haushalt.getKontoId();
+        ereignisse.publishEvent(new KontoWirdGeloescht(kontoId));
+        haushalte.delete(haushalt);
+        haushalte.flush();
+        konten.loeschen(kontoId);
+        LOG.info("Haushalt {} und Konto {} geloescht", id, kontoId);
     }
 
     @Transactional(readOnly = true)
@@ -144,7 +196,7 @@ public class GaesteVerwaltung {
         return switch (filter) {
             case ALLE -> true;
             case NICHT_EINGELADEN -> Einladungsstatus.NICHT_EINGELADEN.name().equals(gast.einladung());
-            case GESPERRT -> false; // Sperrfeld folgt mit Story 2.2
+            case GESPERRT -> gast.gesperrt();
         };
     }
 
@@ -170,8 +222,17 @@ public class GaesteVerwaltung {
             case HAUSHALT -> haushalt;
             case EMAIL -> Comparator.comparing(GastAnsicht::email).thenComparing(haushalt);
             case SPRACHE -> Comparator.comparing((GastAnsicht g) -> g.sprache().name()).thenComparing(haushalt);
-            case EINLADUNG -> Comparator.comparing(GastAnsicht::einladung).thenComparing(haushalt);
+            case EINLADUNG -> Comparator.comparing(GaesteVerwaltung::angezeigterStatus).thenComparing(haushalt);
         };
+    }
+
+    /** Status wie in der Liste: „Gesperrt“ ersetzt den Einladungsstatus. */
+    private static String angezeigterStatus(GastAnsicht gast) {
+        return gast.gesperrt() ? GESPERRT : gast.einladung();
+    }
+
+    private Haushalt haushalt(long id) {
+        return haushalte.findById(id).orElseThrow(() -> new GastNichtGefundenException(id));
     }
 
     private static KontoDaten kontoDaten(GastDaten daten) {
@@ -182,6 +243,7 @@ public class GaesteVerwaltung {
     private static GastAnsicht ansicht(Haushalt haushalt, KontoAnsicht konto) {
         List<Rolle> rollen = ROLLEN_REIHENFOLGE.stream().filter(konto.rollen()::contains).toList();
         return new GastAnsicht(haushalt.getId(), haushalt.getName(), haushalt.getVorname(), konto.email(), rollen,
-                konto.sprache(), haushalt.getEinladungsstatus().name(), haushalt.getVersion(), konto.version());
+                konto.sprache(), haushalt.getEinladungsstatus().name(), haushalt.getVersion(), konto.version(),
+                konto.gesperrt());
     }
 }
