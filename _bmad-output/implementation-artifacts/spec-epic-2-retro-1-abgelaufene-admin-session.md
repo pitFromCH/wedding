@@ -2,9 +2,10 @@
 title: 'Abgelaufene Session: Formular-POST im Admin- und Gästebereich führt zum Login statt 403'
 type: 'bugfix'
 created: '2026-12-20'
-status: 'ready-for-dev'
+status: 'done'
 route: 'dispatch'
 review_loop_iteration: 0
+baseline_commit: '8cf050ac2a9be2a17bd53e7ba565372460c7e145'
 context: []
 ---
 
@@ -62,9 +63,9 @@ context: []
 ## Tasks & Acceptance
 
 **Execution:**
-- [ ] `common/SicherheitsKonfiguration.java` -- `zielFuer`: `/admin`, `/admin/…`, `/gast/…` → `/login?abgelaufen`. Geprüftes Referer-Ziel (normalisierter Pfad ohne `..`, ohne Query-Pflicht) als Session-Attribut merken; `ZielNachRolle` nutzt es, wenn vorhanden, und entfernt es danach. Gespeicherte Requests (`SavedRequest`) haben Vorrang. -- Kern des Fixes.
-- [ ] `common/LoginController.java`, `templates/login.html`, `messages*.properties` (4 Sprachen) -- Hinweis `login.abgelaufen` anzeigen, nicht zusammen mit `fehler`.
-- [ ] `src/test/java/ch/janaclaudio/hochzeit/common/AbgelaufeneSessionIT.java` (neu, echtes HTTP, MariaDB, Kontextpfad `/produktion`, analog `LoginIT`) -- alle Matrix-Zeilen: Admin einloggen, Token holen, Session-Cookie weglassen. Danach POST auf Gast-Formular, Sperren und Import-Upload (multipart) sowie `/import/uebernehmen`. Prüfen: 302 auf `/login?abgelaufen`, Gast unverändert, Hinweis auf der Login-Seite. Re-Login landet auf der Referer-Seite, ein fremder Referer landet auf `/admin`. Negativfälle 403. Ein Unit-Test für die Referer-Prüfung ist zulässig.
+- [x] `common/SicherheitsKonfiguration.java` -- `zielFuer`: `/admin`, `/admin/…`, `/gast/…` → `/login?abgelaufen`. Geprüftes Referer-Ziel (normalisierter Pfad ohne `..`, ohne Query-Pflicht) als Session-Attribut merken; `ZielNachRolle` nutzt es, wenn vorhanden, und entfernt es danach. Gespeicherte Requests (`SavedRequest`) haben Vorrang. -- Kern des Fixes.
+- [x] `common/LoginController.java`, `templates/login.html`, `messages*.properties` (4 Sprachen) -- Hinweis `login.abgelaufen` anzeigen, nicht zusammen mit `fehler`.
+- [x] `src/test/java/ch/janaclaudio/hochzeit/common/AbgelaufeneSessionIT.java` (neu, echtes HTTP, MariaDB, Kontextpfad `/produktion`, analog `LoginIT`) -- alle Matrix-Zeilen: Admin einloggen, Token holen, Session-Cookie weglassen. Danach POST auf Gast-Formular, Sperren und Import-Upload (multipart) sowie `/import/uebernehmen`. Prüfen: 302 auf `/login?abgelaufen`, Gast unverändert, Hinweis auf der Login-Seite. Re-Login landet auf der Referer-Seite, ein fremder Referer landet auf `/admin`. Negativfälle 403. Ein Unit-Test für die Referer-Prüfung ist zulässig.
 
 **Acceptance Criteria:**
 - Given ein Admin mit abgelaufener Session, when er ein Admin-Formular absendet, then landet er auf der Login-Seite, und es wurde nichts geändert.
@@ -73,9 +74,37 @@ context: []
 
 ## Implementation Notes
 
+- `zielFuer` leitet `/admin`, `/admin/…`, `/gast` und `/gast/…` auf `/login?abgelaufen` (auch `/gast` selbst, analog `/admin`; Spring matcht `/gast/**` ebenfalls darauf).
+- Referer-Pruefung (`AbgelaufenesFormular.gepruefterReferer`): Schema http/https, ohne User-Info, Host = `request.getServerName()` (Port wird nicht verglichen), Pfad beginnt mit Kontextpfad + `/`, Rest nur `(/[A-Za-z0-9._~-]+)+` (damit keine kodierten Zeichen, kein `;`, keine leeren Segmente), keine `.`/`..`-Segmente, unter `/admin` bzw. `/gast`. Query und Fragment werden verworfen ("ohne Query-Pflicht" als "Pfad genuegt" gelesen).
+- Das Ziel steht als Session-Attribut `ZIEL_NACH_LOGIN` in der (ggf. neu angelegten) Session; ohne gueltigen Referer wird ein altes Attribut entfernt. `ZielNachRolle.onAuthenticationSuccess` nimmt es immer aus der Session (auch wenn ein `SavedRequest` Vorrang hat) und reicht es per Request-Attribut an `determineTargetUrl`.
+- Beobachtung: Direkt nach einem Login steht noch kein CSRF-Token in der Session (Spring erzeugt es erst beim naechsten Rendern). Ein POST mit altem Token in diesem Zustand ist `MissingCsrfTokenException` und fuehrt jetzt ebenfalls zu `/login?abgelaufen` statt 403 (harmlos, Aktion laeuft nicht). Der IT laedt fuer den Fall "falsches Token, Session gueltig" deshalb erst eine Formularseite.
+- Neu: `AbgelaufenesFormularTest` (Unit, Referer-Pruefung und `ZielNachRolle`), `AbgelaufeneSessionIT` (echtes HTTP, MariaDB, `/produktion`).
+
 ## Spec Change Log
 
 ## Review Triage Log
+
+Review-Runde 1 (Blind Hunter, Edge Case Hunter, Verification Gap):
+
+| # | Quelle | Befund | Verdikt | Route | Begründung |
+|---|--------|--------|---------|-------|------------|
+| 1 | VG, Blind | Pfadgrenze von `zielFuer` (`/administrator`, `/gastx`) ungetestet | low | patch | Stimmt: Kein Test fällt bei `startsWith` statt `imBereich`. Behoben mit einer 403-Assertion im IT. |
+| 2 | VG, Blind | `@WithMockUser` am IT wirkt bei echtem HTTP nicht | false | reject | Die Annotation ist nötig. `@BeforeEach` ruft `GaesteVerwaltung.erfassen` direkt auf, und der Dienst ist `@PreAuthorize("hasRole('ADMINISTRATOR')")`. Ein Kommentar dazu ist ergänzt. |
+| 3 | Edge, Blind | `/login?abgemeldet&abgelaufen` zeigt zwei Hinweise | low | patch | Stimmt: `LoginController` schliesst sich nicht aus. Behebung ist eine Bedingung. |
+| 4 | Blind | Unit-Test für gültige Referer prüft nur die Form | low | patch | Stimmt: Ein falscher Pfad wie `/x` bestünde. Jetzt mit exakten Erwartungen. |
+| 5 | Blind | Javadoc „läuft nie aus“ missverständlich; verworfene Query nicht dokumentiert | low | patch | Stimmt. Formulierung korrigiert. |
+| 6 | Blind | Abgelaufene Session plus neue Session mit Token (zweiter Tab) gibt weiter 403 | low | reject | Das ist `InvalidCsrfTokenException`, die laut Intent (Always) bewusst 403 bleibt. |
+| 7 | Blind, Edge | Gemerktes Ziel bleibt in der Session, wenn später über `/login` ohne `abgelaufen` angemeldet wird | low | reject | Das Ziel ist geprüft (eigener Host, `/admin` nur für Admin). Der Fall ist selten. Eine Korrektur müsste `?fehler` ausnehmen und bräuchte dafür einen zusätzlichen Zweig. |
+| 8 | Edge | Eingeloggte Session ohne Token, POST mit altem Token → `/login?abgelaufen` statt 403 | low | reject | Nichts wird ausgeführt, der Fall ist selten (schon in den Implementation Notes). Eine Korrektur bräuchte eine Prüfung auf Anmeldung im Handler. |
+| 9 | Edge | Zu grosser Upload mit abgelaufener Session → 413 statt Login | low | reject | `UploadGrenzeFilter` greift ohne Login nicht. Diesen Weg gab es schon vorher, der Fall ist selten, und eine Korrektur bräuchte einen Zweig im Filter. |
+| 10 | Edge | Referer auf reine POST-Adresse → nach dem Login 404/405 | false | reject | Jede Admin-POST-Adresse hat eine GET-Seite (`GaesteController`, `GaesteImportController`). Unter `/gast` gibt es noch keine Seiten. |
+| 11 | Blind | Host-Vergleich ohne Port; Proxy-Header | false | reject | Als Ziel wird nur der Pfad innerhalb der eigenen App übernommen. Ein anderer Port auf demselben Host kann deshalb nicht auf eine fremde Seite führen. TLS läuft in der App, der Host-Header bleibt erhalten. |
+| 12 | Blind | `/gast/**`-Ziel ohne Prüfung der Rolle | low | reject | Unter `/gast` gibt es noch keine rollenbezogenen Seiten. Schlimmstenfalls folgt die normale 403-Seite der Rollenprüfung. |
+| 13 | Blind | Test-Konto `hochzeitsgast@example.ch` bleibt nach dem Test liegen | false | reject | `Testdaten.leereGaeste` löscht alle Konten ausser dem Admin. |
+| 14 | Blind | `uebernehmen`-„ohne Wirkung“ ist leer geprüft | low | reject | Die Vorschau liegt in der alten Session und ist nie erreichbar. Entscheidend ist der 302 vor dem Controller, und der ist geprüft. |
+| 15 | Blind | Test-Strings spröde (HTML, vier Sprachen) | low | reject | Stil wie im bestehenden `LoginIT`. Er fängt genau die Änderungen am Text ab, die er soll. |
+| 16 | Blind | Weitere Grenztests (Gast mit falschem Token, anonyme Session ohne Anmeldung) | low | reject | Das deckt dieselbe Logik ab, die schon getestet ist. Kein konkreter Fehler. |
+| 17 | Blind | Diff ohne Spec- und Sprint-Status-Änderung | false | reject | Die Spec ist bewusst nicht im Code-Diff. Den Sprint-Status nachzuführen ist Sache des Abschlusses. |
 
 ## Verification
 

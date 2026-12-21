@@ -13,6 +13,7 @@
         <h1 class="gast-karte__titel" th:text="#{login.titel}"></h1>
 
         <p th:if="${abgemeldet}" class="gast-login__hinweis" role="status" th:text="#{login.abgemeldet}"></p>
+        <p th:if="${abgelaufen}" class="gast-login__hinweis" role="status" th:text="#{login.abgelaufen}"></p>
 
         <form class="gast-formular" method="post" th:action="@{/login}">
             <div class="gast-formular__feld">

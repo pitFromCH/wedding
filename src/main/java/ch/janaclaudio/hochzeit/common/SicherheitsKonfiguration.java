@@ -4,10 +4,15 @@ import jakarta.servlet.DispatcherType;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.HttpSession;
 import java.io.IOException;
+import java.net.URI;
+import java.net.URISyntaxException;
 import java.util.Arrays;
+import java.util.regex.Pattern;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.hierarchicalroles.RoleHierarchy;
 import org.springframework.security.access.hierarchicalroles.RoleHierarchyImpl;
@@ -55,7 +60,11 @@ public class SicherheitsKonfiguration {
     static final String LOGIN = "/login";
     static final String LOGIN_FEHLER = "/login?fehler";
     static final String LOGIN_ABGEMELDET = "/login?abgemeldet";
+    static final String LOGIN_ABGELAUFEN = "/login?abgelaufen";
     static final String ADMIN_START = "/admin";
+    static final String GAST_START = "/gast";
+    /** Session-/Request-Attribut: gepruefte Formularseite fuer nach dem Login (Pfad ohne Kontext). */
+    static final String ZIEL_NACH_LOGIN = SicherheitsKonfiguration.class.getName() + ".ZIEL_NACH_LOGIN";
     static final String LOGOUT = "/logout";
     static final String CSRF_PARAMETER = "_csrf";
 
@@ -139,10 +148,19 @@ public class SicherheitsKonfiguration {
     /**
      * Abgelaufene Session: Das Formular traegt noch ein CSRF-Token, die Session dazu fehlt aber
      * ({@link MissingCsrfTokenException}). Login fuehrt dann zurueck auf {@code /login}, Logout auf
-     * {@code /login?abgemeldet}, das Vorschau-Formular auf {@code /vorschau} statt auf die 403-Seite.
-     * Ohne {@code _csrf}-Parameter und in allen anderen Faellen bleibt es bei 403.
+     * {@code /login?abgemeldet}, das Vorschau-Formular auf {@code /vorschau} und ein Formular unter
+     * {@code /admin} bzw. {@code /gast} auf {@code /login?abgelaufen} statt auf die 403-Seite. Die
+     * POST-Aktion selbst wird nie ausgefuehrt.
+     *
+     * <p>Fuer {@code /login?abgelaufen} merkt sich die (neue) Session die Formularseite aus dem
+     * {@code Referer}, falls sie geprueft ist ({@link #gepruefterReferer}); {@link ZielNachRolle}
+     * fuehrt nach dem Login dorthin. Query und Fragment des {@code Referer} (z. B.
+     * {@code ?filter=gesperrt}) werden bewusst verworfen, es zaehlt nur der Pfad. Ohne {@code _csrf}-Parameter, unter {@code /api}, auf
+     * oeffentlichen Pfaden und in allen anderen Faellen bleibt es bei 403.
      */
     static class AbgelaufenesFormular implements AccessDeniedHandler {
+
+        private static final Pattern SICHERER_PFAD = Pattern.compile("(/[A-Za-z0-9._~-]+)+");
 
         private final AccessDeniedHandler standard = new AccessDeniedHandlerImpl();
         private final RedirectStrategy weiterleitung = new DefaultRedirectStrategy();
@@ -158,6 +176,9 @@ public class SicherheitsKonfiguration {
                 standard.handle(request, response, ausnahme);
                 return;
             }
+            if (LOGIN_ABGELAUFEN.equals(ziel)) {
+                merkeFormularseite(request);
+            }
             weiterleitung.sendRedirect(request, response, ziel);
         }
 
@@ -167,24 +188,96 @@ public class SicherheitsKonfiguration {
                 case LOGIN -> LOGIN;
                 case LOGOUT -> LOGIN_ABGEMELDET;
                 case VorschauFilter.PFAD -> VorschauFilter.PFAD;
-                default -> null;
+                default -> imBereich(pfad, ADMIN_START) || imBereich(pfad, GAST_START) ? LOGIN_ABGELAUFEN : null;
             };
+        }
+
+        private static void merkeFormularseite(HttpServletRequest request) {
+            String formularseite = gepruefterReferer(request);
+            if (formularseite != null) {
+                request.getSession().setAttribute(ZIEL_NACH_LOGIN, formularseite);
+                return;
+            }
+            HttpSession session = request.getSession(false);
+            if (session != null) {
+                session.removeAttribute(ZIEL_NACH_LOGIN);
+            }
+        }
+
+        /**
+         * Pfad der Formularseite (ohne Kontextpfad und Query) aus dem {@code Referer}, nur wenn er
+         * auf denselben Host zeigt und unter Kontextpfad + {@code /admin} bzw. {@code /gast} liegt,
+         * ohne {@code .}/{@code ..}-Segmente und ohne kodierte Zeichen; sonst {@code null}.
+         */
+        static String gepruefterReferer(HttpServletRequest request) {
+            String referer = request.getHeader(HttpHeaders.REFERER);
+            if (referer == null) {
+                return null;
+            }
+            URI uri;
+            try {
+                uri = new URI(referer);
+            } catch (URISyntaxException e) {
+                return null;
+            }
+            if (!("http".equalsIgnoreCase(uri.getScheme()) || "https".equalsIgnoreCase(uri.getScheme()))
+                    || uri.getRawUserInfo() != null
+                    || uri.getHost() == null || !uri.getHost().equalsIgnoreCase(request.getServerName())) {
+                return null;
+            }
+            String pfad = uri.getRawPath();
+            String kontext = request.getContextPath();
+            if (pfad == null || !pfad.startsWith(kontext + "/")) {
+                return null;
+            }
+            String imApp = pfad.substring(kontext.length());
+            if (!SICHERER_PFAD.matcher(imApp).matches()
+                    || Arrays.stream(imApp.substring(1).split("/")).anyMatch(s -> ".".equals(s) || "..".equals(s))
+                    || !(imBereich(imApp, ADMIN_START) || imBereich(imApp, GAST_START))) {
+                return null;
+            }
+            return imApp;
         }
     }
 
+    /** {@code bereich} selbst oder ein Pfad darunter. */
+    static boolean imBereich(String pfad, String bereich) {
+        return pfad.equals(bereich) || pfad.startsWith(bereich + "/");
+    }
+
     /**
-     * Nach dem Login zur gespeicherten Zielseite; ohne Zielseite ADMINISTRATOR nach
-     * {@code /admin}, alle anderen nach {@code /}.
+     * Nach dem Login zur gespeicherten Zielseite (Vorrang); sonst zur gemerkten Formularseite einer
+     * abgelaufenen Session ({@link AbgelaufenesFormular}), eine unter {@code /admin} nur fuer
+     * ADMINISTRATOR; sonst ADMINISTRATOR nach {@code /admin}, alle anderen nach {@code /}. Die
+     * gemerkte Formularseite wird in jedem Fall aus der Session entfernt.
      */
     static class ZielNachRolle extends SavedRequestAwareAuthenticationSuccessHandler {
 
         private static final String ADMIN_AUTHORITY = "ROLE_" + Rolle.ADMINISTRATOR.name();
 
         @Override
+        public void onAuthenticationSuccess(HttpServletRequest request, HttpServletResponse response,
+                Authentication authentication) throws ServletException, IOException {
+            HttpSession session = request.getSession(false);
+            if (session != null) {
+                Object formularseite = session.getAttribute(ZIEL_NACH_LOGIN);
+                session.removeAttribute(ZIEL_NACH_LOGIN);
+                if (formularseite instanceof String ziel) {
+                    request.setAttribute(ZIEL_NACH_LOGIN, ziel);
+                }
+            }
+            super.onAuthenticationSuccess(request, response, authentication);
+        }
+
+        @Override
         protected String determineTargetUrl(HttpServletRequest request, HttpServletResponse response,
                 Authentication authentication) {
             boolean admin = authentication.getAuthorities().stream()
                     .anyMatch(a -> ADMIN_AUTHORITY.equals(a.getAuthority()));
+            if (request.getAttribute(ZIEL_NACH_LOGIN) instanceof String ziel
+                    && (admin || !imBereich(ziel, ADMIN_START))) {
+                return ziel;
+            }
             return admin ? ADMIN_START : super.determineTargetUrl(request, response, authentication);
         }
     }
