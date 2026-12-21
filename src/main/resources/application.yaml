@@ -40,6 +40,21 @@ spring:
     basename: messages,admin
     encoding: UTF-8
     fallback-to-system-locale: false
+  # SMTP (Story 3.1): nur aus Env oder Docker-Secret. Lokal und in Tests Mailpit (ohne Auth/TLS),
+  # auf der NAS Infomaniak mit SMTP_AUTH=true und SMTP_STARTTLS=true. Timeouts in Millisekunden.
+  mail:
+    host: ${SMTP_HOST:localhost}
+    port: ${SMTP_PORT:1025}
+    username: ${SMTP_USERNAME:}
+    password: ${SMTP_PASSWORD:}
+    default-encoding: UTF-8
+    properties:
+      mail.smtp.auth: ${SMTP_AUTH:false}
+      mail.smtp.starttls.enable: ${SMTP_STARTTLS:false}
+      mail.smtp.starttls.required: ${SMTP_STARTTLS:false}
+      mail.smtp.connectiontimeout: 10000
+      mail.smtp.timeout: 10000
+      mail.smtp.writetimeout: 10000
   # Statische Assets mit Content-Hash im URL (guest-<md5>.css, auch url(...) in CSS)
   # und langem Cache; Thymeleaf schreibt @{...} ueber den ResourceUrlEncodingFilter um.
   web:
@@ -81,6 +96,16 @@ app:
   tls:
     aktiv: ${APP_TLS_AKTIV:false}
     ordner: ${APP_TLS_ORDNER:/data/tls}
+  # Links in Mails: {basis-url}{Kontextpfad}/link/{token}, nie aus dem Request (Story 3.1).
+  basis-url: ${APP_BASIS_URL:http://127.0.0.1:8086}
+  mail:
+    # Absender "Jana & Claudio" <absender>
+    absender: ${MAIL_ABSENDER:hochzeit@localhost}
+  # Outbox-Scheduler: Pause zwischen zwei Laeufen (ISO-8601, z. B. PT10S); erster Lauf nach einer Pause.
+  # warten: so lange wartet "Neuen Link senden" auf einen Auftrag, den gerade der Scheduler versendet.
+  versand:
+    intervall: ${APP_VERSAND_INTERVALL:PT10S}
+    warten: PT30S
 
 server:
   # Zu grosse Uploads liest Tomcat bis zu dieser Groesse zu Ende, statt die Verbindung zu schliessen;
@@ -123,6 +148,10 @@ management:
     health:
       show-details: never
       show-components: never
+  # Ein SMTP-Ausfall macht die App nicht "down" (Docker-Healthcheck); Fehler zeigt der Versand.
+  health:
+    mail:
+      enabled: false
 
 # Logs nur nach stdout: bewusst kein logging.file.name/-path (keine Datei-Logs).
 # Profil kommt aus SPRING_PROFILES_ACTIVE (local | nas).

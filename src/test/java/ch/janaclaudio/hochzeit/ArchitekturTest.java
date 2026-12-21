@@ -115,6 +115,26 @@ class ArchitekturTest {
                 .allowEmptyShould(true);
     }
 
+    /** JavaMail und Spring Mail nur im Bereich {@code versand} (Story 3.1). */
+    static ArchRule mailNurInVersand(String basis) {
+        return noClasses().that().resideOutsideOfPackage(basis + ".versand..")
+                .should().dependOnClassesThat().resideInAnyPackage("jakarta.mail..", "org.springframework.mail..")
+                .as("nur versand darf JavaMail und Spring Mail nutzen")
+                .allowEmptyShould(true);
+    }
+
+    /** {@code versand} haengt von keinem anderen Fachbereich ab (nur {@code zugang/gaeste -> versand}). */
+    static ArchRule versandOhneFachbereich(String basis) {
+        String[] andere = FACHBEREICHE.stream()
+                .filter(b -> !b.equals("versand"))
+                .map(b -> basis + "." + b + "..")
+                .toArray(String[]::new);
+        return noClasses().that().resideInAPackage(basis + ".versand..")
+                .should().dependOnClassesThat().resideInAnyPackage(andere)
+                .as("versand darf keinen anderen Fachbereich importieren")
+                .allowEmptyShould(true);
+    }
+
     /** Zwischen den Bereichen (inkl. common) gibt es keine Zyklen. */
     static ArchRule bereicheZyklenfrei(String basis) {
         return slices().matching(basis + ".(*)..")
@@ -184,6 +204,16 @@ class ArchitekturTest {
         bereicheZyklenfrei(BASIS).check(PRODUKTIV);
     }
 
+    @Test
+    void mailNurImVersand() {
+        mailNurInVersand(BASIS).check(PRODUKTIV);
+    }
+
+    @Test
+    void versandKenntKeinenFachbereich() {
+        versandOhneFachbereich(BASIS).check(PRODUKTIV);
+    }
+
     // ------------------------------------- Nachweis: Regeln erkennen Verstoesse
 
     /** Prueft, dass jede Regel einen absichtlich eingebauten Verstoss erkennt. */
@@ -247,6 +277,19 @@ class ArchitekturTest {
         @Test
         void commonImportiertFachbereich() {
             assertThat(commonOhneFachbereich(FIXTURE).evaluate(fixtures).hasViolation()).isTrue();
+        }
+
+        @Test
+        void mailAusserhalbVonVersand() {
+            assertThat(mailNurInVersand(FIXTURE).evaluate(fixtures).hasViolation()).isTrue();
+            JavaClasses nurVersand = new ClassFileImporter().importClasses(
+                    ch.janaclaudio.archfixture.versand.service.OutboxService.class);
+            assertThat(mailNurInVersand(FIXTURE).evaluate(nurVersand).hasViolation()).isFalse();
+        }
+
+        @Test
+        void versandAufFachbereich() {
+            assertThat(versandOhneFachbereich(FIXTURE).evaluate(fixtures).hasViolation()).isTrue();
         }
 
         @Test

@@ -7,6 +7,7 @@ import ch.janaclaudio.hochzeit.gaeste.service.GaesteVerwaltung;
 import ch.janaclaudio.hochzeit.gaeste.service.GastAnsicht;
 import ch.janaclaudio.hochzeit.gaeste.service.GastKonfliktException;
 import ch.janaclaudio.hochzeit.gaeste.service.GastNichtGefundenException;
+import ch.janaclaudio.hochzeit.gaeste.service.LinkVersand;
 import ch.janaclaudio.hochzeit.gaeste.service.Richtung;
 import ch.janaclaudio.hochzeit.gaeste.service.Sortierung;
 import jakarta.validation.Valid;
@@ -33,7 +34,8 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 /**
  * Gaeste-Liste, Formular „Gast erfassen/bearbeiten“ und Bestaetigungsseiten fuer Sperren,
  * Reaktivieren und Loeschen als eigene Seiten (ohne JavaScript). Aktionen per POST mit CSRF und
- * Post/Redirect/Get mit Flash-Meldung; bei Formularfehlern bleiben die Eingaben erhalten.
+ * Post/Redirect/Get mit Flash-Meldung ({@code meldung} bzw. {@code fehler}); bei Formularfehlern
+ * bleiben die Eingaben erhalten. „Neuen Link senden“ sendet ohne Bestaetigungsschritt direkt.
  * Fachlogik liegt in {@link GaesteVerwaltung}.
  */
 @Controller
@@ -166,6 +168,28 @@ class GaesteController {
     @PostMapping("/{id:[0-9]+}/loeschen")
     String loeschen(@PathVariable long id, RedirectAttributes flash, Locale locale) {
         return ausfuehren(id, Aktion.LOESCHEN, flash, locale);
+    }
+
+    // ------------------------------------------------------ Neuen Link senden
+
+    /**
+     * Sendet sofort einen neuen persoenlichen Link (kein Bestaetigungsschritt); der Flash zeigt den
+     * echten Ausgang. Gesperrte Gaeste und Gaeste mit Passwort bekommen nichts (Fehler-Alert).
+     */
+    @PostMapping("/{id:[0-9]+}/link")
+    String neuenLinkSenden(@PathVariable long id, RedirectAttributes flash, Locale locale) {
+        LinkVersand ergebnis;
+        try {
+            ergebnis = gaeste.neuenLinkSenden(id);
+        } catch (GastNichtGefundenException e) {
+            throw nichtGefunden();
+        }
+        String schluessel = "admin.gaeste.link." + ergebnis.ergebnis().name();
+        flash.addFlashAttribute(switch (ergebnis.ergebnis()) {
+            case GESENDET -> "meldung";
+            case FEHLGESCHLAGEN, GESPERRT, PASSWORT_GESETZT -> "fehler";
+        }, text(schluessel, locale, ergebnis.anzeigename()));
+        return ZUR_LISTE;
     }
 
     /** Bestaetigungsseite: Frage, Folgen, „Abbrechen“ mit Fokus und Aktionsknopf (POST auf dieselbe URL). */

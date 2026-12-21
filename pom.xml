@@ -53,6 +53,11 @@
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-security</artifactId>
         </dependency>
+        <!-- Mailversand (Story 3.1): nur der Bereich versand nutzt Spring Mail (ArchitekturTest) -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-mail</artifactId>
+        </dependency>
         <!-- Gaeste-Import (Story 2.3): .xlsx lesen (Streaming, Apache-2.0) und .csv lesen (Apache-2.0).
              Begruendung im Javadoc von ImportDateiLeser. commons-compress kommt transitiv; die Version
              verwaltet Spring Boot. -->

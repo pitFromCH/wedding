@@ -3,11 +3,16 @@ package ch.janaclaudio.hochzeit.zugang.service;
 import ch.janaclaudio.hochzeit.common.Rolle;
 import ch.janaclaudio.hochzeit.zugang.repository.Konto;
 import ch.janaclaudio.hochzeit.zugang.repository.KontoRepository;
+import ch.janaclaudio.hochzeit.zugang.repository.MagicLink;
+import ch.janaclaudio.hochzeit.zugang.repository.MagicLinkRepository;
 import java.time.Clock;
+import java.time.Instant;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.EnumSet;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import org.slf4j.Logger;
@@ -37,13 +42,15 @@ public class KontoVerwaltung {
     private static final Logger LOG = LoggerFactory.getLogger(KontoVerwaltung.class);
 
     private final KontoRepository konten;
+    private final MagicLinkRepository links;
     private final SessionRegistry sessions;
     private final Clock uhr;
     private final AdminKontoAnlage.Eigenschaften admin;
 
-    KontoVerwaltung(KontoRepository konten, SessionRegistry sessions, Clock uhr,
+    KontoVerwaltung(KontoRepository konten, MagicLinkRepository links, SessionRegistry sessions, Clock uhr,
             AdminKontoAnlage.Eigenschaften admin) {
         this.konten = konten;
+        this.links = links;
         this.sessions = sessions;
         this.uhr = uhr;
         this.admin = admin;
@@ -66,7 +73,8 @@ public class KontoVerwaltung {
     }
 
     /**
-     * Aendert E-Mail, Rollen und Sprache, wenn die Version noch stimmt.
+     * Aendert E-Mail, Rollen und Sprache, wenn die Version noch stimmt. Eine neue E-Mail macht alle
+     * offenen Links des Kontos ungueltig.
      *
      * @throws OptimisticLockingFailureException bei veralteter Version
      * @throws IllegalArgumentException bei unbekannter ID, vergebener E-Mail oder fehlenden Werten
@@ -89,7 +97,12 @@ public class KontoVerwaltung {
         konten.flush();
         // Auch bei neuer E-Mail: Sessions tragen die bisherige E-Mail als Principal-Namen und waeren
         // sonst bei einer spaeteren Rollenaenderung nicht mehr auffindbar.
-        if (rollenGeaendert || !bisherigeEmail.equals(konto.getEmail())) {
+        boolean emailGeaendert = !bisherigeEmail.equals(konto.getEmail());
+        if (emailGeaendert) {
+            // Offene Links gingen an die bisherige (evtl. falsche) Adresse.
+            links.machUngueltig(id);
+        }
+        if (rollenGeaendert || emailGeaendert) {
             nachCommit(() -> sitzungenBeenden(bisherigeEmail));
             LOG.info("Rollen oder E-Mail von Konto {} geaendert, Sessions werden beendet", id);
         }
@@ -127,7 +140,7 @@ public class KontoVerwaltung {
     }
 
     /**
-     * Loescht das Konto samt Rollen und beendet nach dem Commit seine Sessions. Verweise anderer
+     * Loescht das Konto samt Rollen und Links und beendet nach dem Commit seine Sessions. Verweise anderer
      * Bereiche (z. B. der Haushalt) muessen vorher entfernt sein.
      *
      * @throws IllegalArgumentException bei unbekannter ID oder beim Admin-Konto aus der Konfiguration
@@ -136,6 +149,7 @@ public class KontoVerwaltung {
     public void loeschen(long id) {
         Konto konto = kontoAusserAdmin(id);
         String email = konto.getEmail();
+        links.loescheFuer(id);
         konten.delete(konto);
         konten.flush();
         nachCommit(() -> sitzungenBeenden(email));
@@ -146,6 +160,37 @@ public class KontoVerwaltung {
     @Transactional(readOnly = true)
     public List<KontoAnsicht> fuer(Collection<Long> ids) {
         return konten.findAllById(ids).stream().map(KontoVerwaltung::ansicht).toList();
+    }
+
+    /**
+     * Einladungsstand je Konto: Passwort gesetzt, sonst Zustand des neuesten Links (offen solange
+     * verwendbar, sonst abgelaufen), sonst kein Link. Unbekannte IDs fehlen im Ergebnis.
+     */
+    @Transactional(readOnly = true)
+    public Map<Long, LinkStand> linkStaende(Collection<Long> ids) {
+        Instant jetzt = uhr.instant();
+        Map<Long, MagicLink> neuester = new HashMap<>();
+        if (!ids.isEmpty()) {
+            for (MagicLink link : links.neuesteZuerst(ids)) {
+                neuester.putIfAbsent(link.getKontoId(), link);
+            }
+        }
+        Map<Long, LinkStand> staende = new HashMap<>();
+        for (Konto konto : konten.findAllById(ids)) {
+            MagicLink link = neuester.get(konto.getId());
+            LinkStand stand;
+            if (konto.getPasswortHash() != null) {
+                stand = new LinkStand(LinkStand.Zustand.PASSWORT_GESETZT, null);
+            } else if (link == null) {
+                stand = LinkStand.KEIN_LINK;
+            } else if (link.verwendbar(jetzt)) {
+                stand = new LinkStand(LinkStand.Zustand.OFFEN, link.getGueltigBis());
+            } else {
+                stand = new LinkStand(LinkStand.Zustand.ABGELAUFEN, link.getGueltigBis());
+            }
+            staende.put(konto.getId(), stand);
+        }
+        return staende;
     }
 
     /**

@@ -1,7 +1,8 @@
 <!DOCTYPE html>
 <!--/* Gaeste-Liste (Story 2.1, Sperren/Loeschen 2.2, Importieren 2.3 – auch im Empty State im Kopf): Tabs mit Trefferzahl (?filter=), Suche (?q=), Sortierung per Spaltenkopf
      (?sort=&richtung=), keine Pagination. Modell: liste, filter, filterArten, suche, sortierung, spalten,
-     links (ListenLinks), optional meldung (Flash). */-->
+     links (ListenLinks), optional meldung bzw. fehler (Flash). Story 3.1: Status aus zugang mit Resttagen,
+     Menüpunkt „Neuen Link senden“ als POST-Formular (CSRF) ohne Bestätigung, nur wenn gast.linkSendbar(). */-->
 <html th:replace="~{common/layout-admin :: seite(~{::title}, ~{::main}, 'gaeste')}">
 <head>
     <title th:text="|#{admin.nav.gaeste} · #{admin.marke}|"></title>
@@ -19,6 +20,8 @@
 
     <div class="alert alert-success admin-meldung" role="status" aria-live="polite"
          th:if="${meldung != null}" th:text="${meldung}"></div>
+    <div class="alert alert-danger admin-fehler" role="alert"
+         th:if="${fehler != null}" th:text="${fehler}"></div>
 
     <th:block th:if="${liste.alle() == 0}">
         <div th:replace="~{common/fragmente :: leerzustand(#{admin.gaeste.leer}, #{admin.gaeste.aktion.neu}, '/admin/gaeste/neu')}"></div>
@@ -91,7 +94,7 @@
                             <span class="badge admin-chip admin-chip--gesperrt" th:if="${gast.gesperrt()}"
                                   th:text="#{admin.gaeste.status.gesperrt}"></span>
                             <span class="badge admin-chip" th:unless="${gast.gesperrt()}"
-                                  th:text="#{${'admin.gaeste.einladung.' + gast.einladung()}}"></span>
+                                  th:text="#{${'admin.gaeste.einladung.' + gast.einladung()}(${gast.resttage()})}"></span>
                         </td>
                         <td class="admin-aktionen">
                             <div class="dropdown">
@@ -101,6 +104,11 @@
                                 <div class="dropdown-menu dropdown-menu-end">
                                     <a class="dropdown-item" th:href="@{/admin/gaeste/{id}(id=${gast.id()})}"
                                        th:text="#{admin.gaeste.aktion.bearbeiten}"></a>
+                                    <form class="admin-menue-formular" method="post" th:if="${gast.linkSendbar()}"
+                                          th:action="@{/admin/gaeste/{id}/link(id=${gast.id()})}">
+                                        <button class="dropdown-item" type="submit"
+                                                th:text="#{admin.gaeste.aktion.link}"></button>
+                                    </form>
                                     <a class="dropdown-item" th:unless="${gast.gesperrt()}"
                                        th:href="@{/admin/gaeste/{id}/sperren(id=${gast.id()})}"
                                        th:text="#{admin.gaeste.aktion.sperren}"></a>

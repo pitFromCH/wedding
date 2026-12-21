@@ -35,3 +35,11 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-2-2-gast-loeschen-sowie-konto-sperren-und-reaktivieren.md`
   summary: Migrationstest mit Bestandsdaten für V4 (`gesperrt`, `fehlversuche`): bis V3 migrieren, Konto einfügen, auf V4 migrieren, Defaults prüfen.
   evidence: MariaDbIT/PostgresIT laufen gegen eine leere `konto`-Tabelle; das Admin-Konto wird erst nach Flyway per JPA angelegt, die DEFAULT-Klauseln greifen nie. Gleiches Muster wie der zurückgestellte V3-Fund aus Story 2.1.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-3-1-versand-outbox-und-persoenlicher-link.md`
+  summary: VersandScheduler-Verdrahtung (Aufräumen beim Start, `@Scheduled` mit `app.versand.intervall`, `@EnableScheduling`) ist durch keinen Test abgedeckt; alle ITs rufen `raeumeNachNeustartAuf()`/`sendeOffene()` von Hand mit Intervall PT1H.
+  evidence: Entfernen von `@EnableScheduling` oder des Aufrufs in `afterSingletonsInstantiated()` bricht keinen Test. In 3.1 unkritisch (jeder Auftrag wird sofort versendet); IT mit kurzem Intervall gegen Mailpit gehört zu Story 3.6 (Massenläufe).
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-3-1-versand-outbox-und-persoenlicher-link.md`
+  summary: Offene Magic Links bleiben nach dem Sperren eines Kontos gültig (`MagicLink.verwendbar` kennt die Sperre nicht); Story 3.2 muss beim Einlösen gesperrte Konten ablehnen (oder `sperren` macht Links ungültig).
+  evidence: `KontoVerwaltung.sperren` ruft `machUngueltig` nicht auf; ohne Prüfung beim Einlösen könnte ein gesperrter Gast mit einem vorher versendeten Link ein Passwort setzen.

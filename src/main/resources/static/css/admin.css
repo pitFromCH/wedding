@@ -246,6 +246,11 @@ body.admin {
   gap: 8px;
 }
 
+/* POST-Formular als Menüpunkt im ⋯-Menü (Neuen Link senden) */
+.admin-menue-formular {
+  margin: 0;
+}
+
 .admin-fehler {
   color: var(--admin-danger);
   background: var(--admin-danger-soft);

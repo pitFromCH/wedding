@@ -10,6 +10,8 @@
 #   secrets/vorschau_hmac_schluessel  mindestens 32 Zeichen (openssl rand -base64 48)
 #   secrets/admin_email          erstes Admin-Konto
 #   secrets/admin_passwort
+#   secrets/smtp_username, secrets/smtp_passwort   Infomaniak-SMTP (Story 3.1)
+#   .env zusaetzlich: APP_BASIS_URL=https://<host>:8086, MAIL_ABSENDER=<Adresse>, SMTP_HOST, SMTP_PORT
 #   tls/fullchain.pem, tls/privkey.pem   Zertifikat (lesbar fuer UID 10001)
 # Pruefen: docker compose config   Start: docker compose up -d
 name: wedding
@@ -34,6 +36,14 @@ services:
       VORSCHAU_AKTIV: ${VORSCHAU_AKTIV:-true}
       APP_TLS_AKTIV: ${APP_TLS_AKTIV:-true}
       APP_TLS_ORDNER: /data/tls
+      # Mailversand (Story 3.1): Infomaniak mit Auth und STARTTLS; Zugangsdaten als Secrets.
+      SMTP_HOST: ${SMTP_HOST:?SMTP_HOST fehlt - in .env setzen}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_AUTH: ${SMTP_AUTH:-true}
+      SMTP_STARTTLS: ${SMTP_STARTTLS:-true}
+      MAIL_ABSENDER: ${MAIL_ABSENDER:?MAIL_ABSENDER fehlt - in .env setzen}
+      # Links in Mails: Schema, Host und Port ohne Kontextpfad (der kommt aus APP_CONTEXT_PATH).
+      APP_BASIS_URL: ${APP_BASIS_URL:?APP_BASIS_URL fehlt - in .env setzen}
     # Secrets als Dateien unter /run/secrets/<NAME>, die App liest sie per configtree.
     secrets:
       - source: db_password
@@ -46,6 +56,10 @@ services:
         target: ADMIN_EMAIL
       - source: admin_passwort
         target: ADMIN_PASSWORT
+      - source: smtp_username
+        target: SMTP_USERNAME
+      - source: smtp_passwort
+        target: SMTP_PASSWORD
     # Einziger publizierter Port: HTTPS fuer alle (Router-Freigabe 8086).
     ports:
       - "8086:8080"
@@ -100,6 +114,10 @@ secrets:
     file: ./secrets/admin_email
   admin_passwort:
     file: ./secrets/admin_passwort
+  smtp_username:
+    file: ./secrets/smtp_username
+  smtp_passwort:
+    file: ./secrets/smtp_passwort
 
 volumes:
   app-data:

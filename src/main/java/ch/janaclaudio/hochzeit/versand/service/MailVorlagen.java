@@ -1,0 +1,68 @@
+package ch.janaclaudio.hochzeit.versand.service;
+
+import ch.janaclaudio.hochzeit.common.Sprache;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import org.springframework.context.MessageSource;
+import org.springframework.stereotype.Component;
+import org.thymeleaf.context.Context;
+import org.thymeleaf.spring6.SpringTemplateEngine;
+import org.thymeleaf.templatemode.TemplateMode;
+import org.thymeleaf.templateresolver.ClassLoaderTemplateResolver;
+
+/**
+ * Rendert Mails aus {@code templates/mail/} (HTML und Text-Alternative) in der Sprache des
+ * Empfaengers; alle Texte aus den Message-Bundles. Eigene Template-Engine, damit die Text-Vorlagen
+ * die Web-Konfiguration nicht beruehren.
+ */
+@Component
+class MailVorlagen {
+
+    /** Gueltigkeit eines Links in Tagen (Text in der Mail). */
+    static final int LINK_TAGE = 14;
+
+    private final SpringTemplateEngine engine = new SpringTemplateEngine();
+    private final MessageSource texte;
+
+    MailVorlagen(MessageSource texte) {
+        this.texte = texte;
+        engine.addTemplateResolver(resolver("*.html", TemplateMode.HTML, 1));
+        engine.addTemplateResolver(resolver("*.txt", TemplateMode.TEXT, 2));
+        engine.setTemplateEngineMessageSource(texte);
+    }
+
+    /** Fertige Mail ohne Empfaenger. */
+    record Mail(String betreff, String html, String text) {
+    }
+
+    /** Mail mit persoenlichem Link. */
+    Mail magicLink(String vorname, String link, Sprache sprache) {
+        Locale locale = sprache.locale();
+        Context modell = new Context(locale, Map.of(
+                "vorname", vorname,
+                "link", link,
+                "tage", LINK_TAGE,
+                "lang", sprache.htmlTag()));
+        return new Mail(
+                texte.getMessage("mail.link.betreff", null, locale),
+                engine.process("magic-link.html", modell),
+                engine.process("magic-link.txt", modell));
+    }
+
+    /** Anzeigename des Absenders in der Sprache. */
+    String absenderName(Sprache sprache) {
+        return texte.getMessage("marke.namen", null, sprache.locale());
+    }
+
+    private static ClassLoaderTemplateResolver resolver(String muster, TemplateMode modus, int reihenfolge) {
+        ClassLoaderTemplateResolver resolver = new ClassLoaderTemplateResolver();
+        resolver.setPrefix("templates/mail/");
+        resolver.setResolvablePatterns(Set.of(muster));
+        resolver.setTemplateMode(modus);
+        resolver.setCharacterEncoding("UTF-8");
+        resolver.setCheckExistence(true);
+        resolver.setOrder(reihenfolge);
+        return resolver;
+    }
+}

@@ -13,8 +13,13 @@ public final class Testdaten {
     private Testdaten() {
     }
 
-    /** Loescht alle Haushalte und alle Konten ausser dem Admin-Konto aus der Konfiguration. */
+    /**
+     * Loescht Outbox, Magic Links, alle Haushalte und alle Konten ausser dem Admin-Konto aus der
+     * Konfiguration (Reihenfolge der Fremdschluessel).
+     */
     public static void leereGaeste(JdbcTemplate jdbc) {
+        jdbc.update("DELETE FROM mail_auftrag");
+        jdbc.update("DELETE FROM magic_link");
         jdbc.update("DELETE FROM haushalt");
         jdbc.update("DELETE FROM konto_rolle WHERE konto_id IN (SELECT id FROM konto WHERE email <> ?)", ADMIN_EMAIL);
         jdbc.update("DELETE FROM konto WHERE email <> ?", ADMIN_EMAIL);

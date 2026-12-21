@@ -4,11 +4,15 @@ import ch.janaclaudio.hochzeit.common.Rolle;
 import ch.janaclaudio.hochzeit.gaeste.repository.Einladungsstatus;
 import ch.janaclaudio.hochzeit.gaeste.repository.Haushalt;
 import ch.janaclaudio.hochzeit.gaeste.repository.HaushaltRepository;
+import ch.janaclaudio.hochzeit.versand.service.Ausgang;
+import ch.janaclaudio.hochzeit.versand.service.Versand;
 import ch.janaclaudio.hochzeit.zugang.service.KontoAnsicht;
 import ch.janaclaudio.hochzeit.zugang.service.KontoDaten;
 import ch.janaclaudio.hochzeit.zugang.service.KontoVerwaltung;
+import ch.janaclaudio.hochzeit.zugang.service.LinkStand;
 import java.text.Collator;
 import java.time.Clock;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
@@ -31,7 +35,9 @@ import org.springframework.transaction.annotation.Transactional;
 /**
  * Gaeste (Haushalt mit genau einem Konto) erfassen, aendern, sperren, reaktivieren, loeschen und
  * auflisten. Haushalt und Konto werden in einer Transaktion gespeichert; das Konto nur ueber
- * {@link KontoVerwaltung}. Beim Loeschen geht {@link KontoWirdGeloescht} voraus.
+ * {@link KontoVerwaltung}. Beim Loeschen geht {@link KontoWirdGeloescht} voraus. Der Einladungsstatus
+ * wird aus zugang berechnet ({@link KontoVerwaltung#linkStaende}); neue Links gehen ueber
+ * {@link Versand}.
  * Filtern, Suchen und Sortieren geschehen im Speicher (bis rund 200 Haushalte). Logs enthalten
  * nie Namen oder E-Mail.
  */
@@ -53,13 +59,15 @@ public class GaesteVerwaltung {
     private final KontoVerwaltung konten;
     private final Clock uhr;
     private final ApplicationEventPublisher ereignisse;
+    private final Versand versand;
 
     GaesteVerwaltung(HaushaltRepository haushalte, KontoVerwaltung konten, Clock uhr,
-            ApplicationEventPublisher ereignisse) {
+            ApplicationEventPublisher ereignisse, Versand versand) {
         this.haushalte = haushalte;
         this.konten = konten;
         this.uhr = uhr;
         this.ereignisse = ereignisse;
+        this.versand = versand;
     }
 
     /**
@@ -150,6 +158,32 @@ public class GaesteVerwaltung {
         LOG.info("Haushalt {} und Konto {} geloescht", id, kontoId);
     }
 
+    /**
+     * Sendet dem Gast sofort einen neuen persoenlichen Link (EINZEL-Auftrag im versand, aeltere Links
+     * werden erst mit dem erfolgreichen Versand ungueltig). Gesperrte Gaeste und Gaeste mit Passwort
+     * bekommen nichts. Bewusst ohne Transaktion: der Versand arbeitet in eigenen Transaktionen.
+     *
+     * @throws GastNichtGefundenException bei unbekannter ID
+     */
+    public LinkVersand neuenLinkSenden(long id) {
+        Haushalt haushalt = haushalt(id);
+        String anzeigename = haushalt.getVorname() + " " + haushalt.getName();
+        KontoAnsicht konto = konten.fuer(List.of(haushalt.getKontoId())).stream().findFirst()
+                .orElseThrow(() -> new GastNichtGefundenException(id));
+        if (konto.gesperrt()) {
+            LOG.info("Haushalt {}: kein Link, Konto gesperrt", id);
+            return new LinkVersand(LinkErgebnis.GESPERRT, anzeigename);
+        }
+        if (stand(konto).zustand() == LinkStand.Zustand.PASSWORT_GESETZT) {
+            LOG.info("Haushalt {}: kein Link, Passwort schon gesetzt", id);
+            return new LinkVersand(LinkErgebnis.PASSWORT_GESETZT, anzeigename);
+        }
+        Ausgang ausgang = versand.sendeLinkSofort(konto.id(), haushalt.getVorname());
+        LOG.info("Haushalt {}: neuer Link {}", id, ausgang);
+        return new LinkVersand(ausgang == Ausgang.GESENDET ? LinkErgebnis.GESENDET : LinkErgebnis.FEHLGESCHLAGEN,
+                anzeigename);
+    }
+
     @Transactional(readOnly = true)
     public Optional<GastAnsicht> finde(long id) {
         return haushalte.findById(id)
@@ -172,11 +206,13 @@ public class GaesteVerwaltung {
         Map<Long, KontoAnsicht> kontoNachId = konten.fuer(alle.stream().map(Haushalt::getKontoId).toList())
                 .stream()
                 .collect(Collectors.toMap(KontoAnsicht::id, Function.identity()));
+        Map<Long, LinkStand> staende = konten.linkStaende(kontoNachId.keySet());
+        Instant jetzt = uhr.instant();
         List<GastAnsicht> gaeste = new ArrayList<>();
         for (Haushalt haushalt : alle) {
             KontoAnsicht konto = kontoNachId.get(haushalt.getKontoId());
             if (konto != null) {
-                gaeste.add(ansicht(haushalt, konto));
+                gaeste.add(ansicht(haushalt, konto, staende.getOrDefault(konto.id(), LinkStand.KEIN_LINK), jetzt));
             }
         }
         long nichtEingeladen = gaeste.stream().filter(g -> passt(g, GaesteFilter.NICHT_EINGELADEN)).count();
@@ -240,10 +276,29 @@ public class GaesteVerwaltung {
         return new KontoDaten(daten.email(), daten.rollen(), daten.sprache());
     }
 
-    private static GastAnsicht ansicht(Haushalt haushalt, KontoAnsicht konto) {
+    private LinkStand stand(KontoAnsicht konto) {
+        return konten.linkStaende(List.of(konto.id())).getOrDefault(konto.id(), LinkStand.KEIN_LINK);
+    }
+
+    private GastAnsicht ansicht(Haushalt haushalt, KontoAnsicht konto) {
+        return ansicht(haushalt, konto, stand(konto), uhr.instant());
+    }
+
+    private static GastAnsicht ansicht(Haushalt haushalt, KontoAnsicht konto, LinkStand stand, Instant jetzt) {
         List<Rolle> rollen = ROLLEN_REIHENFOLGE.stream().filter(konto.rollen()::contains).toList();
+        Einladungsstatus status = einladungsstatus(stand);
+        int resttage = status == Einladungsstatus.LINK_OFFEN ? Resttage.bis(stand.gueltigBis(), jetzt) : 0;
         return new GastAnsicht(haushalt.getId(), haushalt.getName(), haushalt.getVorname(), konto.email(), rollen,
-                konto.sprache(), haushalt.getEinladungsstatus().name(), haushalt.getVersion(), konto.version(),
-                konto.gesperrt());
+                konto.sprache(), status.name(), resttage, haushalt.getVersion(), konto.version(), konto.gesperrt());
+    }
+
+    /** Berechneter Status; die Spalte {@code haushalt.einladungsstatus} wird nicht mehr gelesen. */
+    static Einladungsstatus einladungsstatus(LinkStand stand) {
+        return switch (stand.zustand()) {
+            case KEIN_LINK -> Einladungsstatus.NICHT_EINGELADEN;
+            case OFFEN -> Einladungsstatus.LINK_OFFEN;
+            case ABGELAUFEN -> Einladungsstatus.LINK_ABGELAUFEN;
+            case PASSWORT_GESETZT -> Einladungsstatus.PASSWORT_GESETZT;
+        };
     }
 }

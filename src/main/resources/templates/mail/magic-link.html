@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<!--/* Mail mit persoenlichem Link (Story 3.1): schlichtes HTML ohne externe Bilder, ohne Orte und
+     Passwoerter; Text-Alternative in magic-link.txt. Modell: vorname, link, tage, lang. */-->
+<html th:lang="${lang}">
+<head>
+    <meta charset="UTF-8">
+    <title th:text="#{mail.link.betreff}"></title>
+</head>
+<body>
+<p th:text="#{mail.link.anrede(${vorname})}"></p>
+<p th:text="#{mail.link.text}"></p>
+<p><a th:href="${link}"><strong th:text="#{mail.link.knopf}"></strong></a></p>
+<p><small th:text="#{mail.link.hinweis(${tage})}"></small></p>
+<p th:text="#{mail.link.gruss}"></p>
+</body>
+</html>

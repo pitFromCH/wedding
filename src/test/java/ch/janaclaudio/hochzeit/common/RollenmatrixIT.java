@@ -101,6 +101,7 @@ class RollenmatrixIT {
         ROUTEN.put("POST /admin/gaeste/{id:[0-9]+}/reaktivieren", Zugriff.ADMINISTRATOR_SCHREIBEND);
         ROUTEN.put("GET /admin/gaeste/{id:[0-9]+}/loeschen", Zugriff.ADMINISTRATOR);
         ROUTEN.put("POST /admin/gaeste/{id:[0-9]+}/loeschen", Zugriff.ADMINISTRATOR_SCHREIBEND);
+        ROUTEN.put("POST /admin/gaeste/{id:[0-9]+}/link", Zugriff.ADMINISTRATOR_SCHREIBEND);
         ROUTEN.put("GET /admin/gaeste/import", Zugriff.ADMINISTRATOR);
         ROUTEN.put("POST /admin/gaeste/import", Zugriff.ADMINISTRATOR_SCHREIBEND);
         ROUTEN.put("GET /admin/gaeste/import/vorschau", Zugriff.ADMINISTRATOR_MIT_UMLEITUNG);

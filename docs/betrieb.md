@@ -36,12 +36,17 @@ wedding/
 ├── compose.yaml                  (aus deploy/nas/)
 ├── .env                          WEDDING_VERSION=0.1.0
 │                                 DB_USERNAME=hochzeit
+│                                 SMTP_HOST=<Infomaniak-SMTP>, SMTP_PORT=587
+│                                 MAIL_ABSENDER=<Absenderadresse>
+│                                 APP_BASIS_URL=https://janaundclaudio.andreses.ch:8086
 ├── secrets/                      chmod 700, Dateien chmod 444
 │   ├── db_password
 │   ├── vorschau_passwort
 │   ├── vorschau_hmac_schluessel
 │   ├── admin_email
-│   └── admin_passwort
+│   ├── admin_passwort
+│   ├── smtp_username
+│   └── smtp_passwort
 └── tls/                          chown -R 10001:10001, chmod 700, Dateien chmod 600
     ├── fullchain.pem
     └── privkey.pem
@@ -58,6 +63,10 @@ wedding/
 | `vorschau_hmac_schluessel` | `VORSCHAU_HMAC_SCHLUESSEL` | mindestens 32 Zeichen, z. B. `openssl rand -base64 48`; ein neuer Schlüssel macht ebenfalls alle Cookies ungültig |
 | `admin_email` | `ADMIN_EMAIL` | erstes Admin-Konto, wird nur angelegt, wenn es noch fehlt |
 | `admin_passwort` | `ADMIN_PASSWORT` | höchstens 72 Bytes |
+| `smtp_username` | `SMTP_USERNAME` | Infomaniak-SMTP (Auth und STARTTLS sind auf der NAS Vorgabe) |
+| `smtp_passwort` | `SMTP_PASSWORD` | Infomaniak-SMTP-Passwort |
+
+Links in Mails bauen auf `APP_BASIS_URL` (aus `.env`) plus Kontextpfad auf, nie auf dem Request.
 
 Ist das Gate aktiv und fehlt das Passwort oder ist der Schlüssel kürzer als 32 Bytes, startet die App nicht. Die Meldung im Log nennt die Variable, nie den Wert.
 
