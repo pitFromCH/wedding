@@ -76,7 +76,11 @@ class RollenmatrixIT {
          */
         ADMINISTRATOR_MIT_UMLEITUNG,
         /** Nur bei aktivem Vorschau-Gate vorhanden; hier (Gate aus) fuer alle 404. */
-        NUR_MIT_GATE
+        NUR_MIT_GATE,
+        /** Oeffentliche Link-Seite (Story 3.2), mit unbekanntem Token fuer alle 410. */
+        LINK_OEFFENTLICH,
+        /** Nur angemeldet: anonym zum Login, Gast ohne Rolle und ADMINISTRATOR 200. */
+        ANGEMELDET
     }
 
     /** Alle Routen der App als {@code METHODE pfad}. */
@@ -87,6 +91,9 @@ class RollenmatrixIT {
         ROUTEN.put("GET /datenschutz", Zugriff.OEFFENTLICH);
         ROUTEN.put("GET /impressum", Zugriff.OEFFENTLICH);
         ROUTEN.put("GET /login", Zugriff.OEFFENTLICH);
+        ROUTEN.put("GET /link/{token}", Zugriff.LINK_OEFFENTLICH);
+        ROUTEN.put("POST /link/{token}", Zugriff.LINK_OEFFENTLICH);
+        ROUTEN.put("GET /gast", Zugriff.ANGEMELDET);
         ROUTEN.put("GET /vorschau", Zugriff.NUR_MIT_GATE);
         ROUTEN.put("POST /vorschau", Zugriff.NUR_MIT_GATE);
         ROUTEN.put("GET /admin", Zugriff.ADMINISTRATOR);
@@ -166,9 +173,10 @@ class RollenmatrixIT {
             var ergebnis = mvc.perform(anfrage(route.getKey()));
             switch (route.getValue()) {
                 case OEFFENTLICH -> ergebnis.andExpect(status().isOk());
-                case ADMINISTRATOR, ADMINISTRATOR_SCHREIBEND, ADMINISTRATOR_MIT_UMLEITUNG ->
+                case ADMINISTRATOR, ADMINISTRATOR_SCHREIBEND, ADMINISTRATOR_MIT_UMLEITUNG, ANGEMELDET ->
                         ergebnis.andExpect(status().isFound()).andExpect(redirectedUrl("/login"));
                 case NUR_MIT_GATE -> ergebnis.andExpect(status().isNotFound());
+                case LINK_OEFFENTLICH -> ergebnis.andExpect(status().isGone());
             }
         }
     }
@@ -178,10 +186,11 @@ class RollenmatrixIT {
         for (Map.Entry<String, Zugriff> route : ROUTEN.entrySet()) {
             var ergebnis = mvc.perform(anfrage(route.getKey()).with(gastOhneRolle()));
             switch (route.getValue()) {
-                case OEFFENTLICH -> ergebnis.andExpect(status().isOk());
+                case OEFFENTLICH, ANGEMELDET -> ergebnis.andExpect(status().isOk());
                 case ADMINISTRATOR, ADMINISTRATOR_SCHREIBEND, ADMINISTRATOR_MIT_UMLEITUNG ->
                         ergebnis.andExpect(status().isForbidden());
                 case NUR_MIT_GATE -> ergebnis.andExpect(status().isNotFound());
+                case LINK_OEFFENTLICH -> ergebnis.andExpect(status().isGone());
             }
         }
     }
@@ -191,7 +200,8 @@ class RollenmatrixIT {
         for (Map.Entry<String, Zugriff> route : ROUTEN.entrySet()) {
             var ergebnis = mvc.perform(anfrage(route.getKey()).with(administrator()));
             switch (route.getValue()) {
-                case OEFFENTLICH, ADMINISTRATOR -> ergebnis.andExpect(status().isOk());
+                case OEFFENTLICH, ADMINISTRATOR, ANGEMELDET -> ergebnis.andExpect(status().isOk());
+                case LINK_OEFFENTLICH -> ergebnis.andExpect(status().isGone());
                 case ADMINISTRATOR_SCHREIBEND, ADMINISTRATOR_MIT_UMLEITUNG ->
                         assertThat(ergebnis.andReturn().getResponse().getStatus())
                                 .as(route.getKey()).isBetween(200, 399);
@@ -270,7 +280,8 @@ class RollenmatrixIT {
         long id = route.startsWith("POST ") && route.endsWith("/loeschen")
                 ? neuerGast("wegwerf-" + (++wegwerfGaeste) + "@example.ch")
                 : gastId;
-        return route.substring(route.indexOf(' ') + 1).replaceAll("\\{id(:[^}]*)?}", String.valueOf(id));
+        return route.substring(route.indexOf(' ') + 1).replaceAll("\\{id(:[^}]*)?}", String.valueOf(id))
+                .replace("{token}", "unbekanntes-token");
     }
 
     /** Anfrage zur Route {@code METHODE pfad}; schreibende Methoden mit CSRF-Token. */

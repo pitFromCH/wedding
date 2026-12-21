@@ -2,9 +2,10 @@
 title: 'Story 3.2: Passwort über den Magic Link setzen'
 type: 'feature'
 created: '2026-12-21'
-status: 'ready-for-dev'
+status: 'done'
 route: 'dispatch'
 review_loop_iteration: 0
+baseline_commit: 'bee071c9c89e06eb3648f3da738d6049af5c8989'
 context:
   - '{project-root}/_bmad-output/implementation-artifacts/epic-3-context.md'
 ---
@@ -73,14 +74,14 @@ context:
 ## Tasks & Acceptance
 
 **Execution:**
-- [ ] `zugang/repository/Konto.java`, `MagicLinkRepository.java` -- `setzePasswort`, bedingtes Einlösen -- Datenbasis.
-- [ ] `zugang/service/` (neu, z. B. `LinkEinloesung`) -- Link prüfen (gültig/ungültig/gesperrt, Profilsprache), Passwort prüfen und setzen, Link einlösen, andere Links ungültig machen -- Kern, ohne `@PreAuthorize`.
-- [ ] `zugang/web/LinkController.java` + `templates/link/passwort-setzen.html` + Fehlerseiten -- Formular, Statuscodes 410/403, programmatische Anmeldung, Redirect `/gast`.
-- [ ] `inhalte/web/GastController.java` + `templates/gast/start.html` -- Begrüssung und Abmelden.
-- [ ] `common/SicherheitsKonfiguration.java` -- `ZielNachRolle` auf `/gast` für Nicht-Admins, `AbgelaufenesFormular` für `/link/*`.
-- [ ] `messages*.properties` -- Texte DE/FR/IT/EN (DE nach den ACs).
-- [ ] `RollenmatrixIT` -- neue Routen und Zugriffsarten.
-- [ ] Tests: Service-IT gegen MariaDB und PostgreSQL (gültig, abgelaufen, ersetzt, eingelöst, gesperrt, doppeltes Einlösen, Passwortregeln, andere Links ungültig). Seiten-IT über echtes HTTP unter `/produktion` (alle Matrix-Zeilen inkl. Sprache FR, eingeloggt danach auf `/gast`, späterer Login Gast → `/gast` und Admin → `/admin`, Session-ID nach dem Setzen neu, Sperren beendet die neue Session). Logs ohne Token und Adresse.
+- [x] `zugang/repository/Konto.java`, `MagicLinkRepository.java` -- `setzePasswort`, bedingtes Einlösen -- Datenbasis.
+- [x] `zugang/service/` (neu, z. B. `LinkEinloesung`) -- Link prüfen (gültig/ungültig/gesperrt, Profilsprache), Passwort prüfen und setzen, Link einlösen, andere Links ungültig machen -- Kern, ohne `@PreAuthorize`.
+- [x] `zugang/web/LinkController.java` + `templates/link/passwort-setzen.html` + Fehlerseiten -- Formular, Statuscodes 410/403, programmatische Anmeldung, Redirect `/gast`.
+- [x] `inhalte/web/GastController.java` + `templates/gast/start.html` -- Begrüssung und Abmelden.
+- [x] `common/SicherheitsKonfiguration.java` -- `ZielNachRolle` auf `/gast` für Nicht-Admins, `AbgelaufenesFormular` für `/link/*`.
+- [x] `messages*.properties` -- Texte DE/FR/IT/EN (DE nach den ACs).
+- [x] `RollenmatrixIT` -- neue Routen und Zugriffsarten.
+- [x] Tests: Service-IT gegen MariaDB und PostgreSQL (gültig, abgelaufen, ersetzt, eingelöst, gesperrt, doppeltes Einlösen, Passwortregeln, andere Links ungültig). Seiten-IT über echtes HTTP unter `/produktion` (alle Matrix-Zeilen inkl. Sprache FR, eingeloggt danach auf `/gast`, späterer Login Gast → `/gast` und Admin → `/admin`, Session-ID nach dem Setzen neu, Sperren beendet die neue Session). Logs ohne Token und Adresse.
 
 **Acceptance Criteria:**
 - Given ein Gast hat über den Link sein Passwort gesetzt, when der Admin ihn danach sperrt, then ist die Session des Gasts beendet (Registry greift).
@@ -92,6 +93,27 @@ context:
 ## Spec Change Log
 
 ## Review Triage Log
+
+| # | Quelle | Ort | Befund | Verdikt | Route | Beleg |
+|---|--------|-----|--------|---------|-------|-------|
+| 1 | verif, blind, edge | `LinkController.setzen` (catch) | Fallback nach `OptimisticLockingFailureException` ungetestet; bei `GUELTIG` erscheint das Formular leer ohne Meldung | medium | patch | Kein Test erreicht den catch (vorgeprüft); bei gleichzeitiger Admin-Änderung (Sprache/Rollen) geht die Eingabe still verloren. Meldung „nochmals versuchen“ + Test. |
+| 2 | verif | `Anmeldung` | Neues CSRF-Token nach der Anmeldung ungetestet | gap | patch | Vorgeprüft; Entfernen von `CsrfAuthenticationStrategy` bricht keinen Test. Eine Assertion. |
+| 3 | verif, blind, edge | `LinkEinloesungIT.gleichzeitigesEinloesenGelingtNurEinmal` | `catch (Exception)` zählt jeden Fehler als erwarteten Verlierer | gap | patch | Vorgeprüft; Deadlock o. ä. würde den Test bestehen, im Controller aber 500 ergeben. |
+| 4 | blind | `AbgelaufenesFormular` (Link) | Nach CSRF-Fehler leeres Formular ohne Hinweis | low | reject | Selten (lange offener Tab); Gast tippt erneut. Fix bräuchte Flag + Meldung. |
+| 5 | blind, edge | `LinkEinloesung.einloesen` | Kein Check auf vorhandenes Passwort; andere Sessions bleiben | low | defer | In 3.2 nicht erreichbar: `MagicLinks.erzeuge` lehnt Konten mit Passwort ab (l.58). Wird mit Story 3.5 (Passwort vergessen) relevant. |
+| 6 | blind | `pruefePasswort` | Keine Unicode-Normalisierung (NFC) | low | reject | Login-Pfad normalisiert auch nicht; Abweichung nur bei unterschiedlichen Eingabeformen desselben Zeichens. |
+| 7 | blind | `pruefePasswort` | Passwort nur aus Leerzeichen erlaubt | low | reject | Spec setzt nur Länge; Policy-Frage ohne Schaden für Dritte. |
+| 8 | blind | Messages / Template | „10“ doppelt in Texten; kein `minlength` | low | reject | Drift nur bei künftiger Änderung; Server meldet am Feld. |
+| 9 | blind | `Anmeldung` | Eigene Session-Strategie statt geteilter Beans | low | reject | `maximumSessions(-1)` = unbegrenzt, Unterschied ohne Wirkung; Javadoc nennt die Kopplung. |
+| 10 | blind | `LinkController` | Redirect fest auf `/gast`, auch für Admin | false | reject | Admin-Konto hat ein Passwort; `MagicLinks.erzeuge` lehnt es ab, ein Admin bekommt nie einen Link. |
+| 11 | blind, edge | `LinkController` | Angemeldeter Nutzer wird beim Einlösen eines fremden Links umgeschaltet | low | reject | Gewolltes Verhalten: der Link meldet seinen Inhaber an; nur beim Testen im selben Browser sichtbar. |
+| 12 | blind | `LinkController.sprache` | `anzeigesprache` nicht validiert | false | reject | Ungültige Werte fallen auf die Profilsprache zurück; kein Fehlerpfad. |
+| 13 | blind | 410-Seite | Ohne Profilsprache | low | reject | Spec: Profilsprache nur bei gültigem Link; Browser-/Cookie-Sprache greift. |
+| 14 | blind | EN/FR/IT | Knopftext ≠ Titel | false | reject | „Save password“/„Enregistrer…“ sind übliche Formulierungen; kein Schaden. |
+| 15 | blind | `Konto.setzePasswort` | Akzeptiert Klartext | false | reject | Einziger Aufrufer übergibt `passwortEncoder.encode(...)`. |
+| 16 | edge | `LinkController` | Sperre zwischen Commit und Registry-Registrierung → Session bleibt | low | reject | Fenster in ms bei einem einzigen Admin; Fix bräuchte Nachprüfung. |
+| 17 | edge | `Anmeldung` | Alter Saved Request bleibt in der Session | false | reject | Redirect ist fest `/gast`; Logout invalidiert die Session, ein späterer Login startet neu. |
+| 18 | edge | `AbgelaufenesFormular` | `;jsessionid` im Pfad → 403 | false | reject | Standard-`StrictHttpFirewall` lehnt Semikolons vorher ab (keine eigene Firewall-Konfiguration). |
 
 ## Verification
 

@@ -12,6 +12,9 @@ import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.mock.web.MockHttpSession;
 import org.springframework.security.authentication.TestingAuthenticationToken;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.web.csrf.DefaultCsrfToken;
+import org.springframework.security.web.csrf.InvalidCsrfTokenException;
 import org.springframework.security.web.csrf.MissingCsrfTokenException;
 import org.springframework.security.web.savedrequest.HttpSessionRequestCache;
 
@@ -93,6 +96,43 @@ class AbgelaufenesFormularTest {
         assertThat(session.getAttribute(SicherheitsKonfiguration.ZIEL_NACH_LOGIN)).isNull();
     }
 
+    // ------------------------------------------------------------ Link-Seite (Story 3.2)
+
+    private static MockHttpServletResponse linkPost(String uri, String csrf, AccessDeniedException ausnahme)
+            throws Exception {
+        MockHttpServletRequest anfrage = new MockHttpServletRequest("POST", "/produktion" + uri);
+        anfrage.setContextPath("/produktion");
+        if (csrf != null) {
+            anfrage.addParameter("_csrf", csrf);
+        }
+        MockHttpServletResponse antwort = new MockHttpServletResponse();
+        new AbgelaufenesFormular().handle(anfrage, antwort, ausnahme);
+        return antwort;
+    }
+
+    @Test
+    void linkPostMitCsrfFehlerFuehrtZurueckAufDenLink() throws Exception {
+        String uri = "/link/Abc-123_xyz";
+        assertThat(linkPost(uri, "alt", new MissingCsrfTokenException("alt")).getRedirectedUrl())
+                .isEqualTo("/produktion" + uri);
+        assertThat(linkPost(uri, null, new MissingCsrfTokenException(null)).getRedirectedUrl())
+                .isEqualTo("/produktion" + uri);
+        assertThat(linkPost(uri, null, new InvalidCsrfTokenException(new DefaultCsrfToken("X", "_csrf", "a"), null))
+                .getRedirectedUrl()).isEqualTo("/produktion" + uri);
+    }
+
+    @Test
+    void andereFehlerAufDemLinkBleiben403() throws Exception {
+        MockHttpServletResponse anderer = linkPost("/link/abc", "x", new AccessDeniedException("nein"));
+        assertThat(anderer.getRedirectedUrl()).isNull();
+        assertThat(anderer.getStatus()).isEqualTo(403);
+        for (String uri : new String[] {"/link/abc/mehr", "/link/", "/link/a%2Fb", "/linkx/abc"}) {
+            MockHttpServletResponse antwort = linkPost(uri, null, new MissingCsrfTokenException(null));
+            assertThat(antwort.getRedirectedUrl()).as(uri).isNull();
+            assertThat(antwort.getStatus()).as(uri).isEqualTo(403);
+        }
+    }
+
     // ------------------------------------------------------------ ZielNachRolle
 
     private static String zielNachLogin(String gemerkt, String rolle, boolean gespeicherteAnfrage) throws Exception {
@@ -122,9 +162,10 @@ class AbgelaufenesFormularTest {
                 .isEqualTo("/admin/gaeste/1/sperren");
         assertThat(zielNachLogin(null, "ADMINISTRATOR", false)).isEqualTo("/admin");
         assertThat(zielNachLogin("/gast/antwort", "HOCHZEIT", false)).isEqualTo("/gast/antwort");
-        assertThat(zielNachLogin("/admin/gaeste", "HOCHZEIT", false)).isEqualTo("/");
-        assertThat(zielNachLogin("/admin", "HOCHZEIT", false)).isEqualTo("/");
-        assertThat(zielNachLogin(null, "HOCHZEIT", false)).isEqualTo("/");
+        assertThat(zielNachLogin("/admin/gaeste", "HOCHZEIT", false)).isEqualTo("/gast");
+        assertThat(zielNachLogin("/admin", "HOCHZEIT", false)).isEqualTo("/gast");
+        assertThat(zielNachLogin(null, "HOCHZEIT", false)).isEqualTo("/gast");
+        assertThat(zielNachLogin(null, "", false)).as("Gast ohne Rolle").isEqualTo("/gast");
         assertThat(zielNachLogin("/admin/gaeste", "ADMINISTRATOR", true)).as("gespeicherte Anfrage hat Vorrang")
                 .contains("/admin/fotos");
     }

@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<!--/* Gaeste-Seite (vorlaeufig, Story 3.2): Begruessung und Abmelden. Story 3.3 ergaenzt die Bereiche. */-->
+<html th:replace="~{common/layout-gast :: seite(~{::title}, ~{::main})}">
+<head>
+    <title th:text="|#{gast.titel} · #{marke.namen}|"></title>
+</head>
+<body>
+<main id="inhalt" class="gast-buehne">
+    <div class="gast-karte gast-willkommen">
+        <h1 class="gast-karte__titel gast-willkommen__titel" th:text="#{gast.titel}"></h1>
+        <p class="gast-karte__namen" th:text="#{marke.namen}"></p>
+        <div th:replace="~{common/fragmente :: ornament}"></div>
+        <p class="gast-karte__text" th:text="#{gast.text}"></p>
+        <form method="post" th:action="@{/logout}">
+            <button type="submit" class="gast-knopf gast-formular__knopf" th:text="#{gast.abmelden}"></button>
+        </form>
+    </div>
+</main>
+</body>
+</html>

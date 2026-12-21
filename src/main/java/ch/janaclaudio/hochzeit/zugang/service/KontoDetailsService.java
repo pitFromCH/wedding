@@ -37,6 +37,14 @@ public class KontoDetailsService implements UserDetailsService {
         if (konto == null || !StringUtils.hasText(konto.getPasswortHash()) || konto.isGesperrt()) {
             throw new UsernameNotFoundException("Kein Konto mit Passwort");
         }
+        return benutzer(konto);
+    }
+
+    /**
+     * Principal eines Kontos (Name = E-Mail, Rollen als {@code ROLE_<NAME>}); auch fuer die
+     * programmatische Anmeldung, damit die {@code SessionRegistry} dieselben Principals sieht.
+     */
+    static UserDetails benutzer(Konto konto) {
         return User.withUsername(konto.getEmail())
                 .password(konto.getPasswortHash())
                 .authorities(konto.getRollen().stream()

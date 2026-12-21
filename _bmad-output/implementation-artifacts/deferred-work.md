@@ -43,3 +43,7 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-3-1-versand-outbox-und-persoenlicher-link.md`
   summary: Offene Magic Links bleiben nach dem Sperren eines Kontos gültig (`MagicLink.verwendbar` kennt die Sperre nicht); Story 3.2 muss beim Einlösen gesperrte Konten ablehnen (oder `sperren` macht Links ungültig).
   evidence: `KontoVerwaltung.sperren` ruft `machUngueltig` nicht auf; ohne Prüfung beim Einlösen könnte ein gesperrter Gast mit einem vorher versendeten Link ein Passwort setzen.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-3-2-passwort-ueber-den-magic-link-setzen.md`
+  summary: Story 3.5 (Passwort vergessen): `LinkEinloesung.einloesen` überschreibt ein vorhandenes Passwort ohne Prüfung und beendet die übrigen Sessions des Kontos nicht; beim Zurücksetzen per Link müssen andere Sessions enden (SessionRegistry) und `MagicLinks.erzeuge` muss Konten mit Passwort dann zulassen.
+  evidence: In 3.2 unerreichbar, weil `MagicLinks.erzeuge` Konten mit Passwort ablehnt (Patch aus 3.1); mit 3.5 werden genau solche Links gewollt, und eine alte Session mit dem alten Passwort bliebe sonst aktiv.

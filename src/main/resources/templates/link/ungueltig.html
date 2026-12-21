@@ -1,0 +1,12 @@
+<!DOCTYPE html>
+<!--/* guest-error-page (Story 3.2, HTTP 410): Link verwendet, abgelaufen, ersetzt oder unbekannt. */-->
+<html th:replace="~{common/layout-gast :: seite(~{::title}, ~{::main})}">
+<head>
+    <title th:text="|#{link.ungueltig.titel} · #{marke.namen}|"></title>
+</head>
+<body>
+<main id="inhalt" class="gast-buehne">
+    <div th:replace="~{common/fragmente :: fehlerkarte(#{link.ungueltig.titel}, #{link.ungueltig.text})}"></div>
+</main>
+</body>
+</html>

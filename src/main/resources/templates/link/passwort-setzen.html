@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<!--/* guest-login-card "Passwort setzen" (Story 3.2): zwei Passwortfelder, Hinweis "mindestens 10 Zeichen"
+     immer sichtbar. Fehler am Feld (aria-invalid, aria-describedby), Fokus aufs erste fehlerhafte Feld;
+     Passwoerter werden nie zurueck ins Formular geschrieben. CSRF-Token fuegt th:action ein. */-->
+<html th:replace="~{common/layout-gast :: seite(~{::title}, ~{::main})}">
+<head>
+    <title th:text="|#{link.titel} · #{marke.namen}|"></title>
+</head>
+<body>
+<main id="inhalt" class="gast-buehne"
+      th:with="fehler1=${zuKurz or zuLang}, fehler2=${ungleich}">
+    <div class="gast-karte gast-login">
+        <p class="gast-karte__namen" th:text="#{marke.namen}"></p>
+        <div th:replace="~{common/fragmente :: ornament}"></div>
+        <h1 class="gast-karte__titel" th:text="#{link.titel}"></h1>
+        <p class="gast-login__hinweis" th:text="#{link.text}"></p>
+        <p th:if="${erneut}" class="gast-formular__fehler" role="alert" th:text="#{link.fehler.erneut}"></p>
+
+        <form class="gast-formular" method="post" th:action="@{/link/{token}(token=${token})}">
+            <input type="hidden" name="anzeigesprache" th:value="${sprache.code()}">
+            <div class="gast-formular__feld">
+                <label class="gast-formular__label" for="passwort" th:text="#{link.passwort}"></label>
+                <input class="gast-formular__eingabe" type="password" id="passwort" name="passwort" required
+                       autocomplete="new-password"
+                       th:autofocus="${fehler1}"
+                       th:attr="aria-invalid=${fehler1} ? 'true', aria-describedby=${fehler1} ? 'passwort-hinweis passwort-fehler' : 'passwort-hinweis'">
+                <p id="passwort-hinweis" class="gast-formular__hinweis" th:text="#{link.hinweis}"></p>
+                <p th:if="${fehler1}" id="passwort-fehler" class="gast-formular__fehler" role="alert"
+                   th:text="${zuKurz} ? #{link.fehler.zu-kurz} : #{link.fehler.zu-lang}"></p>
+            </div>
+            <div class="gast-formular__feld">
+                <label class="gast-formular__label" for="wiederholung" th:text="#{link.wiederholung}"></label>
+                <input class="gast-formular__eingabe" type="password" id="wiederholung" name="wiederholung" required
+                       autocomplete="new-password"
+                       th:autofocus="${fehler2 and not fehler1}"
+                       th:attr="aria-invalid=${fehler2} ? 'true', aria-describedby=${fehler2} ? 'wiederholung-fehler'">
+                <p th:if="${fehler2}" id="wiederholung-fehler" class="gast-formular__fehler" role="alert"
+                   th:text="#{link.fehler.ungleich}"></p>
+            </div>
+            <button class="gast-knopf gast-formular__knopf" type="submit" th:text="#{link.absenden}"></button>
+        </form>
+    </div>
+</main>
+</body>
+</html>

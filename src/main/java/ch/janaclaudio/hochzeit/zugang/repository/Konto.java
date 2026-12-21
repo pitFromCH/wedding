@@ -150,6 +150,11 @@ public class Konto {
         }
     }
 
+    /** Setzt den (bereits gehashten) Passwort-Hash mit Praefix, z. B. {@code {bcrypt}...}. */
+    public void setzePasswort(String hash) {
+        this.passwortHash = Objects.requireNonNull(hash, "hash");
+    }
+
     public void aendereSprache(Sprache neueSprache) {
         this.sprache = Objects.requireNonNull(neueSprache, "sprache");
     }

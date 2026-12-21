@@ -429,6 +429,25 @@ body.gast {
   color: var(--guest-error);
 }
 
+/* Immer sichtbarer Hinweis unter dem Feld (z. B. "Mindestens 10 Zeichen."). */
+.gast-formular__hinweis {
+  margin: var(--guest-space-1) 0 0;
+  font-size: var(--guest-small-size);
+  font-style: italic;
+  color: var(--guest-muted);
+}
+
+/* Gaeste-Seite (vorlaeufig): "Willkommen" in Versalien ueber den Namen. */
+.gast .gast-willkommen__titel {
+  margin: 0 0 var(--guest-space-2);
+  font-family: var(--guest-font-sans);
+  font-size: var(--guest-small-size);
+  font-weight: 400;
+  letter-spacing: var(--guest-label-spacing);
+  text-transform: uppercase;
+  color: var(--guest-muted);
+}
+
 .gast .gast-formular__knopf {
   align-self: center;
   margin-top: var(--guest-space-2);

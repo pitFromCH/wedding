@@ -31,6 +31,7 @@ import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.access.AccessDeniedHandler;
 import org.springframework.security.web.access.AccessDeniedHandlerImpl;
 import org.springframework.security.web.authentication.SavedRequestAwareAuthenticationSuccessHandler;
+import org.springframework.security.web.csrf.CsrfException;
 import org.springframework.security.web.csrf.CsrfFilter;
 import org.springframework.security.web.csrf.MissingCsrfTokenException;
 import org.springframework.security.web.firewall.HttpStatusRequestRejectedHandler;
@@ -63,6 +64,7 @@ public class SicherheitsKonfiguration {
     static final String LOGIN_ABGELAUFEN = "/login?abgelaufen";
     static final String ADMIN_START = "/admin";
     static final String GAST_START = "/gast";
+    static final String LINK = "/link";
     /** Session-/Request-Attribut: gepruefte Formularseite fuer nach dem Login (Pfad ohne Kontext). */
     static final String ZIEL_NACH_LOGIN = SicherheitsKonfiguration.class.getName() + ".ZIEL_NACH_LOGIN";
     static final String LOGOUT = "/logout";
@@ -149,8 +151,9 @@ public class SicherheitsKonfiguration {
      * Abgelaufene Session: Das Formular traegt noch ein CSRF-Token, die Session dazu fehlt aber
      * ({@link MissingCsrfTokenException}). Login fuehrt dann zurueck auf {@code /login}, Logout auf
      * {@code /login?abgemeldet}, das Vorschau-Formular auf {@code /vorschau} und ein Formular unter
-     * {@code /admin} bzw. {@code /gast} auf {@code /login?abgelaufen} statt auf die 403-Seite. Die
-     * POST-Aktion selbst wird nie ausgefuehrt.
+     * {@code /admin} bzw. {@code /gast} auf {@code /login?abgelaufen} statt auf die 403-Seite. Ein
+     * POST auf {@code /link/{token}} fuehrt bei jedem CSRF-Fehler (abgelaufene Session, fehlendes oder
+     * falsches Token) zurueck auf dieselbe Link-Seite. Die POST-Aktion selbst wird nie ausgefuehrt.
      *
      * <p>Fuer {@code /login?abgelaufen} merkt sich die (neue) Session die Formularseite aus dem
      * {@code Referer}, falls sie geprueft ist ({@link #gepruefterReferer}); {@link ZielNachRolle}
@@ -161,6 +164,8 @@ public class SicherheitsKonfiguration {
     static class AbgelaufenesFormular implements AccessDeniedHandler {
 
         private static final Pattern SICHERER_PFAD = Pattern.compile("(/[A-Za-z0-9._~-]+)+");
+        /** Link-Seite mit Token (Base64url), ohne weitere Segmente. */
+        private static final Pattern LINK_SEITE = Pattern.compile(LINK + "/[A-Za-z0-9_-]{1,128}");
 
         private final AccessDeniedHandler standard = new AccessDeniedHandlerImpl();
         private final RedirectStrategy weiterleitung = new DefaultRedirectStrategy();
@@ -168,10 +173,16 @@ public class SicherheitsKonfiguration {
         @Override
         public void handle(HttpServletRequest request, HttpServletResponse response,
                 AccessDeniedException ausnahme) throws IOException, ServletException {
-            String ziel = ausnahme instanceof MissingCsrfTokenException
-                    && "POST".equals(request.getMethod())
-                    && request.getParameter(CSRF_PARAMETER) != null
-                    ? zielFuer(request) : null;
+            String ziel = null;
+            if ("POST".equals(request.getMethod())) {
+                String linkSeite = linkSeite(request);
+                if (linkSeite != null && ausnahme instanceof CsrfException) {
+                    ziel = linkSeite;
+                } else if (ausnahme instanceof MissingCsrfTokenException
+                        && request.getParameter(CSRF_PARAMETER) != null) {
+                    ziel = zielFuer(request);
+                }
+            }
             if (ziel == null) {
                 standard.handle(request, response, ausnahme);
                 return;
@@ -180,6 +191,12 @@ public class SicherheitsKonfiguration {
                 merkeFormularseite(request);
             }
             weiterleitung.sendRedirect(request, response, ziel);
+        }
+
+        /** Pfad der Link-Seite ohne Kontext, wenn die Anfrage dorthin geht, sonst {@code null}. */
+        private static String linkSeite(HttpServletRequest request) {
+            String pfad = request.getRequestURI().substring(request.getContextPath().length());
+            return LINK_SEITE.matcher(pfad).matches() ? pfad : null;
         }
 
         private static String zielFuer(HttpServletRequest request) {
@@ -248,12 +265,16 @@ public class SicherheitsKonfiguration {
     /**
      * Nach dem Login zur gespeicherten Zielseite (Vorrang); sonst zur gemerkten Formularseite einer
      * abgelaufenen Session ({@link AbgelaufenesFormular}), eine unter {@code /admin} nur fuer
-     * ADMINISTRATOR; sonst ADMINISTRATOR nach {@code /admin}, alle anderen nach {@code /}. Die
+     * ADMINISTRATOR; sonst ADMINISTRATOR nach {@code /admin}, alle anderen nach {@code /gast}. Die
      * gemerkte Formularseite wird in jedem Fall aus der Session entfernt.
      */
     static class ZielNachRolle extends SavedRequestAwareAuthenticationSuccessHandler {
 
         private static final String ADMIN_AUTHORITY = "ROLE_" + Rolle.ADMINISTRATOR.name();
+
+        ZielNachRolle() {
+            setDefaultTargetUrl(GAST_START);
+        }
 
         @Override
         public void onAuthenticationSuccess(HttpServletRequest request, HttpServletResponse response,

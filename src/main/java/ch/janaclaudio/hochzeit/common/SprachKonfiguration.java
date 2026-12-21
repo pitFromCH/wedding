@@ -69,6 +69,23 @@ public class SprachKonfiguration implements WebMvcConfigurer {
         registry.addInterceptor(wechsel).excludePathPatterns(VorschauFilter.PFAD);
     }
 
+    /**
+     * Rendert diese Anfrage in {@code sprache}, ohne Cookie zu setzen, aber nur wenn kein gueltiges
+     * {@code ?lang=} gewaehlt ist (z. B. die Profilsprache auf der Link-Seite). Muss vor dem Rendern
+     * aufgerufen werden; das Modellattribut {@code sprache} setzt der Aufrufer selbst.
+     *
+     * @return die Sprache, in der die Seite erscheint
+     */
+    public static Sprache zeigeInSprache(HttpServletRequest request, Sprache sprache) {
+        Locale gewaehlt = unterstuetzt(request.getParameter(PARAMETER));
+        if (gewaehlt != null) {
+            return Sprache.von(gewaehlt).orElse(Sprache.STANDARD);
+        }
+        // Der CookieLocaleResolver liest die Sprache aus diesem Attribut, sobald es gesetzt ist.
+        request.setAttribute(CookieLocaleResolver.LOCALE_REQUEST_ATTRIBUTE_NAME, sprache.locale());
+        return sprache;
+    }
+
     /** Erste unterstuetzte Sprache aus {@code Accept-Language}, sonst DE. */
     static Locale browserSprache(HttpServletRequest request) {
         return browserSprache(request.getHeader(HttpHeaders.ACCEPT_LANGUAGE));

@@ -254,9 +254,10 @@ class LoginIT {
     }
 
     @Test
-    void gastOhneRolleLandetAufStartUndBekommt403ImAdmin() throws Exception {
+    void gastOhneRolleLandetAufGastUndBekommt403ImAdmin() throws Exception {
         Login login = login(GAST_EMAIL, GAST_PASSWORT);
-        assertThat(ort(login.antwort())).isEqualTo(KONTEXT + "/");
+        assertThat(ort(login.antwort())).isEqualTo(KONTEXT + "/gast");
+        assertThat(get("/gast", login.session()).statusCode()).isEqualTo(200);
 
         HttpResponse<String> admin = get("/admin/gaeste", login.session());
         assertThat(admin.statusCode()).isEqualTo(403);

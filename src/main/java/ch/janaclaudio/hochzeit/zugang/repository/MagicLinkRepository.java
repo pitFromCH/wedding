@@ -1,5 +1,6 @@
 package ch.janaclaudio.hochzeit.zugang.repository;
 
+import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
@@ -25,6 +26,24 @@ public interface MagicLinkRepository extends JpaRepository<MagicLink, Long> {
     @Query("UPDATE MagicLink m SET m.ungueltig = true, m.version = m.version + 1"
             + " WHERE m.kontoId = :kontoId AND m.ungueltig = false")
     int machUngueltig(@Param("kontoId") long kontoId);
+
+    /**
+     * Loest den Link nur ein, wenn er noch verwendbar ist (nicht eingeloest, nicht ungueltig, nicht
+     * abgelaufen). Zwei gleichzeitige Einloesungen: die zweite wartet auf die Zeilensperre und
+     * aendert danach nichts mehr.
+     *
+     * @return 1 wenn eingeloest, sonst 0 (gilt als ungueltig)
+     */
+    @Modifying(flushAutomatically = true)
+    @Query("UPDATE MagicLink m SET m.eingeloestAm = :jetzt, m.version = m.version + 1"
+            + " WHERE m.id = :id AND m.eingeloestAm IS NULL AND m.ungueltig = false AND m.gueltigBis > :jetzt")
+    int loeseEin(@Param("id") long id, @Param("jetzt") Instant jetzt);
+
+    /** Macht alle noch gueltigen Links des Kontos ausser {@code ausserId} ungueltig. */
+    @Modifying(flushAutomatically = true)
+    @Query("UPDATE MagicLink m SET m.ungueltig = true, m.version = m.version + 1"
+            + " WHERE m.kontoId = :kontoId AND m.id <> :ausserId AND m.ungueltig = false")
+    int machUngueltigAusser(@Param("kontoId") long kontoId, @Param("ausserId") long ausserId);
 
     /** Loescht alle Links des Kontos (vor dem Loeschen des Kontos). */
     @Modifying(flushAutomatically = true)

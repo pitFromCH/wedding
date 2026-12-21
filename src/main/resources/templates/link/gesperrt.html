@@ -1,0 +1,12 @@
+<!DOCTYPE html>
+<!--/* guest-error-page (Story 3.2, HTTP 403): gueltiger Link, aber das Konto ist gesperrt. */-->
+<html th:replace="~{common/layout-gast :: seite(~{::title}, ~{::main})}">
+<head>
+    <title th:text="|#{link.gesperrt.titel} · #{marke.namen}|"></title>
+</head>
+<body>
+<main id="inhalt" class="gast-buehne">
+    <div th:replace="~{common/fragmente :: fehlerkarte(#{link.gesperrt.titel}, #{link.gesperrt.text})}"></div>
+</main>
+</body>
+</html>
