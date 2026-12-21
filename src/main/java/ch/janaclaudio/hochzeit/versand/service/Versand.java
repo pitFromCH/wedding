@@ -203,6 +203,8 @@ public class Versand {
             helfer.setTo(link.email());
             helfer.setSubject(mail.betreff());
             helfer.setText(mail.text(), mail.html());
+            // Kopfbild eingebettet (kein externes Bild); addInline erst nach setText.
+            helfer.addInline(MailVorlagen.KOPFBILD_CID, MailVorlagen.KOPFBILD, "image/jpeg");
         } catch (MessagingException | UnsupportedEncodingException e) {
             throw new IllegalStateException("Mail konnte nicht aufgebaut werden", e);
         }

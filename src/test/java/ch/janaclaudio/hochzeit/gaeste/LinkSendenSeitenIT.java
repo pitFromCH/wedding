@@ -121,11 +121,13 @@ class LinkSendenSeitenIT {
         assertThat(mail.path("HTML").asString())
                 .contains("Chère/Cher Claire")
                 .containsPattern("href=\"https://hochzeit\\.example/produktion/link/[A-Za-z0-9_-]{43}\"")
-                .doesNotContain("<img");
+                .contains("src=\"cid:kopfbild\"")
+                .doesNotContainPattern("<img[^>]+src=\"(?!cid:)");
         assertThat(mail.path("Text").asString())
                 .containsPattern("https://hochzeit\\.example/produktion/link/[A-Za-z0-9_-]{43}");
         assertThat(mailpit.quelle(mails.getFirst().path("ID").asString()))
-                .contains("multipart/alternative").contains("text/plain").contains("text/html");
+                .contains("multipart/alternative").contains("text/plain").contains("text/html")
+                .contains("multipart/related").contains("image/jpeg").contains("Content-ID: <kopfbild>");
         assertThat(ausgabe.getAll()).doesNotContain("claire@example.fr");
     }
 

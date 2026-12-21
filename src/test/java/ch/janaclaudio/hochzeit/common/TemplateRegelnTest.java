@@ -51,6 +51,25 @@ class TemplateRegelnTest {
         return verstoesse;
     }
 
+    /** Mail-Vorlagen unter {@code templates/mail/}. */
+    static final Path MAIL_ORDNER = Path.of("src/main/resources/templates/mail");
+
+    /**
+     * Regelverstoesse einer Mail-Vorlage (Story 3.1). Mail-Programme kennen weder die Theme-Dateien
+     * noch externes CSS; Farben, Schrift und Stile stehen deshalb inline. Es gelten weiter: kein
+     * Script, keine Handler, kein absoluter Pfad und kein Host (also keine externen Bilder; das
+     * Kopfbild ist per {@code cid:} eingebettet).
+     */
+    static List<String> pruefeMailTemplate(String html) {
+        List<String> verstoesse = new ArrayList<>();
+        melde(verstoesse, SCRIPT_OHNE_SRC, html, "Inline-Script");
+        melde(verstoesse, Pattern.compile("(?i)<script"), html, "Script");
+        melde(verstoesse, INLINE_HANDLER, html, "Inline-Handler");
+        melde(verstoesse, ABSOLUTER_PFAD, html, "absoluter Pfad");
+        melde(verstoesse, HOST, html, "Host");
+        return verstoesse;
+    }
+
     /** Regelverstoesse einer Komponenten-CSS-Datei (ausserhalb der Theme-Dateien). */
     static List<String> pruefeKomponentenCss(String css) {
         List<String> verstoesse = new ArrayList<>();
@@ -67,8 +86,15 @@ class TemplateRegelnTest {
         List<Path> templates = TEMPLATE_ORDNER.stream().flatMap(o -> dateien(o, ".html")).toList();
         assertThat(templates).hasSizeGreaterThanOrEqualTo(11);
         for (Path template : templates) {
-            assertThat(pruefeTemplate(lies(template))).as(template.toString()).isEmpty();
+            boolean mail = template.startsWith(MAIL_ORDNER);
+            assertThat(mail ? pruefeMailTemplate(lies(template)) : pruefeTemplate(lies(template)))
+                    .as(template.toString()).isEmpty();
         }
+    }
+
+    @Test
+    void mailVorlagenSindVorhanden() {
+        assertThat(dateien(MAIL_ORDNER, ".html")).isNotEmpty();
     }
 
     @Test
@@ -140,6 +166,16 @@ class TemplateRegelnTest {
             assertThat(pruefeTemplate("<p>http://example.ch</p>")).hasSize(1);
             assertThat(pruefeTemplate("<a th:href=\"@{/admin}\" href=\"#inhalt\">x</a>")).isEmpty();
             assertThat(pruefeTemplate("<form th:action=\"@{/login}\"></form>")).isEmpty();
+        }
+
+        @Test
+        void mailVorlageErlaubtStileAberKeineExternenBilder() {
+            assertThat(pruefeMailTemplate("<p style=\"color:#2b2622;font-family:'Cormorant Garamond',Georgia\">x</p>"))
+                    .isEmpty();
+            assertThat(pruefeMailTemplate("<img src=\"cid:kopfbild\" alt=\"\">")).isEmpty();
+            assertThat(pruefeMailTemplate("<img src=\"https://example.ch/a.jpg\">")).containsExactly("Host: https://");
+            assertThat(pruefeMailTemplate("<img src=\"/img/a.jpg\">")).hasSize(1);
+            assertThat(pruefeMailTemplate("<script th:src=\"@{/a.js}\"></script>")).containsExactly("Script: <script");
         }
     }
 

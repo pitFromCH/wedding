@@ -98,7 +98,9 @@
                         </td>
                         <td class="admin-aktionen">
                             <div class="dropdown">
+                                <!--/* strategy fixed: das Menue wird nicht vom overflow der table-responsive abgeschnitten (z. B. bei nur einer Zeile im Tab Gesperrt) */-->
                                 <button class="btn btn-ghost-secondary btn-sm" type="button" data-bs-toggle="dropdown"
+                                        data-bs-popper-config='{"strategy":"fixed"}'
                                         aria-expanded="false"
                                         th:aria-label="#{admin.gaeste.aktionen.fuer(|${gast.name()} ${gast.vorname()}|)}">⋯</button>
                                 <div class="dropdown-menu dropdown-menu-end">

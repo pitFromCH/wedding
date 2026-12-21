@@ -5,6 +5,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import org.springframework.context.MessageSource;
+import org.springframework.core.io.ClassPathResource;
 import org.springframework.stereotype.Component;
 import org.thymeleaf.context.Context;
 import org.thymeleaf.spring6.SpringTemplateEngine;
@@ -18,6 +19,12 @@ import org.thymeleaf.templateresolver.ClassLoaderTemplateResolver;
  */
 @Component
 class MailVorlagen {
+
+    /** Content-ID des eingebetteten Kopfbilds ({@code cid:kopfbild} in den HTML-Vorlagen). */
+    static final String KOPFBILD_CID = "kopfbild";
+
+    /** Kopfbild: das Foto der Gaeste-Startseite, verkleinert auf 1200 px Breite (rund 95 KB). */
+    static final ClassPathResource KOPFBILD = new ClassPathResource("mail/kopfbild.jpg");
 
     /** Gueltigkeit eines Links in Tagen (Text in der Mail). */
     static final int LINK_TAGE = 14;

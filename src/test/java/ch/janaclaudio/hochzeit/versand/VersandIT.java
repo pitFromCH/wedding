@@ -111,7 +111,9 @@ abstract class VersandIT {
                 .contains("Ouvrir l’invitation")
                 .contains("valable 14 jours")
                 .contains("lang=\"fr-CH\"")
-                .doesNotContain("<img", "??");
+                .contains("src=\"cid:kopfbild\"")
+                .doesNotContainPattern("<img[^>]+src=\"(?!cid:)")
+                .doesNotContain("??");
         assertThat(text).contains("Chère/Cher Claire").contains("valable 14 jours").doesNotContain("<");
 
         Matcher link = TOKEN.matcher(text);

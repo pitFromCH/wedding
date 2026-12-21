@@ -93,6 +93,9 @@ context:
 
 ## Implementation Notes
 
+- Nach dem Browser-Check (2026-12-21, Peters Wunsch): Mail im Look der Gäste-Startseite – Kopfbild (Startseiten-Foto, 1200 px, ~95 KB) per `cid:kopfbild` eingebettet (kein externes Bild), durchgehend Cormorant Garamond/Georgia, Farben aus `theme-guest.css` inline. `TemplateRegelnTest` hat dafür eigene Regeln für `templates/mail/` (Stile erlaubt, Host/Script/Handler weiter verboten).
+- Nebenbei behoben: ⋯-Menü der Gäste-Liste wurde von `table-responsive` abgeschnitten (sichtbar im Tab „Gesperrt“ mit einer Zeile, seit Story 2.2) – Dropdown jetzt mit Popper-Strategie `fixed`.
+
 ## Spec Change Log
 
 ## Review Triage Log
