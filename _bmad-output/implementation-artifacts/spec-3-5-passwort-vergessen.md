@@ -91,7 +91,8 @@ context:
 - Zeitfenster: Ein Auftrag, der offen oder in Versand ist, blockiert immer, danach zählt der Zeitpunkt des Versands.
 - Variable: `APP_VERSAND_PASSWORT_VERGESSEN_FENSTER` (Vorgabe `PT15M`), auch in beiden `compose.yaml` durchgereicht.
 
-- Verifikation: `./mvnw clean verify` am 2026-12-23, 524 Tests, 0 Fehler, 0 übersprungen. Browser-Check durch Peter steht aus.
+- Verifikation: `./mvnw clean verify` am 2026-12-23, 524 Tests, 0 Fehler, 0 übersprungen. Browser-Check durch Peter am 2026-12-23 bestanden.
+- Ergänzung nach dem Browser-Check (Entscheid Peter, 2026-12-23): Die Seite „Link nicht mehr gültig“ verweist mit „Neuen Link selbst anfordern“ auf „Passwort vergessen“; FR-11, Epic und UX nachgeführt, zurückgestellter Punkt erledigt. Voller Build danach grün.
 
 ## Spec Change Log
 
