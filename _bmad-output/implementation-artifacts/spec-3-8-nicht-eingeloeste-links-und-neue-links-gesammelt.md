@@ -100,7 +100,7 @@ context:
 - Doch eine Migration (V8): `mail_lauf.letzter_link` merkt sich die höchste `magic_link`-ID beim Start. Die Sperre vergleicht IDs statt Zeiten, weil MariaDB nur Sekunden speichert.
 - Der Stand der Vorschau umfasst bei neuen Links auch den neuesten Link jedes Empfängers und den neuesten Lauf: Eine alte Bestätigung startet nichts mehr.
 - Ältere Versionen (vor 3.8) können Läufe und Testmails dieser Art nicht lesen, siehe `docs/betrieb.md`.
-- Verifikation: `./mvnw clean verify -DforkCount=3` am 2026-12-23 nach dem Review, 707 Tests (259 + 448), 0 Fehler, 0 übersprungen, JaCoCo erfüllt. Browser-Check durch Peter offen.
+- Verifikation: `./mvnw clean verify -DforkCount=3` am 2026-12-23 nach dem Review, 707 Tests (259 + 448), 0 Fehler, 0 übersprungen, JaCoCo erfüllt. Browser-Check durch Peter am 2026-12-23 bestanden.
 
 ## Spec Change Log
 
