@@ -46,6 +46,10 @@ services:
       APP_BASIS_URL: ${APP_BASIS_URL:?APP_BASIS_URL fehlt - in .env setzen}
       # "Passwort vergessen": hoechstens eine Link-Mail pro Konto in dieser Zeit.
       APP_VERSAND_PASSWORT_VERGESSEN_FENSTER: ${APP_VERSAND_PASSWORT_VERGESSEN_FENSTER:-PT15M}
+      # Massenversand: Mails pro Etappe, Pause dazwischen, Mails pro Kalendertag.
+      APP_VERSAND_ETAPPE: ${APP_VERSAND_ETAPPE:-50}
+      APP_VERSAND_PAUSE: ${APP_VERSAND_PAUSE:-PT1M}
+      APP_VERSAND_TAGESKONTINGENT: ${APP_VERSAND_TAGESKONTINGENT:-500}
     # Secrets als Dateien unter /run/secrets/<NAME>, die App liest sie per configtree.
     secrets:
       - source: db_password

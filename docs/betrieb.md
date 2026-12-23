@@ -94,7 +94,7 @@ chmod 700 /volume1/docker/wedding/tls && chmod 600 /volume1/docker/wedding/tls/*
 
 ## Release einspielen
 
-1. **DB-Dump vor jedem Release** (Pflicht):
+1. **DB-Dump vor jedem Release** (Pflicht), nur wenn kein Massenversand läuft (die Admin-Übersicht zeigt dann keinen Hinweis „Ein Versand läuft.“):
    ```sh
    docker compose exec db sh -c 'MYSQL_PWD="$(cat /run/secrets/DB_PASSWORD)" mariadb-dump --single-transaction -u"$MARIADB_USER" hochzeit' > dump-$(date +%F)-vor-<version>.sql
    ```
@@ -114,7 +114,12 @@ Flyway migriert nur vorwärts. Ein Rollback ist darum **vorheriges Image + Resto
    ```
    (Bei neuen Tabellen vorher die Datenbank leeren oder neu anlegen, damit keine Reste bleiben.)
    Das Passwort geht per `MYSQL_PWD` nur innerhalb des Containers an den Client, nicht über die Kommandozeile.
-3. In `.env` die vorherige `WEDDING_VERSION` setzen, `docker compose up -d`.
+3. Stammt der Dump aus einem laufenden Massenversand oder ist das unklar: **vor dem Start der App** die offenen Aufträge stilllegen, sonst gehen schon versendete Einladungen nochmals hinaus:
+   ```sh
+   docker compose exec db sh -c 'MYSQL_PWD="$(cat /run/secrets/DB_PASSWORD)" mariadb -u"$MARIADB_USER" hochzeit -e "UPDATE mail_auftrag SET status = '"'FEHLGESCHLAGEN'"', fehler = '"'Restore'"' WHERE status IN ('"'OFFEN'"', '"'IN_VERSAND'"')"'
+   ```
+   Der Lauf endet dann nach dem Start von selbst. Links, die nach dem Dump versendet wurden, kennt die Datenbank nicht mehr: Diese Gäste stehen wieder auf „Nicht eingeladen“ und brauchen einen neuen Link.
+4. In `.env` die vorherige `WEDDING_VERSION` setzen, `docker compose up -d`.
 
 ## Schalter
 
@@ -125,6 +130,13 @@ Flyway migriert nur vorwärts. Ein Rollback ist darum **vorheriges Image + Resto
 | `APP_TLS_AKTIV` | `true` | `false` = reines HTTP (nur für Tests ohne Zertifikat; mit aktivem Gate nicht nutzbar, siehe „Lokal“) |
 | `APP_TLS_ORDNER` | `/data/tls` | Ordner mit `fullchain.pem` und `privkey.pem` |
 | `APP_VERSAND_PASSWORT_VERGESSEN_FENSTER` | `PT15M` | „Passwort vergessen“: höchstens eine Link-Mail pro Konto in dieser Zeit (ISO-8601, z. B. `PT30M`; mindestens `PT1M`, sonst bricht der Start ab); fehlgeschlagene Mails und vom Admin gesendete Links zählen nicht |
+| `APP_VERSAND_ETAPPE` | `50` | Massenversand: Mails pro Etappe (mindestens 1); ein laufender Versand behält den Wert, mit dem er gestartet wurde |
+| `APP_VERSAND_PAUSE` | `PT1M` | Pause zwischen zwei Etappen (ISO-8601, mindestens `PT1S`) |
+| `APP_VERSAND_TAGESKONTINGENT` | `500` | Mails pro Kalendertag (Europe/Zurich, mindestens 1). Es zählen alle gesendeten Mails; ist es erreicht, wartet nur der Massenversand bis 00:00, einzelne Mails gehen weiter hinaus |
+
+Ungültige Werte bei den drei Massenversand-Schaltern brechen den Start ab. Ein Neustart während eines Versands ist unkritisch: Der Lauf geht weiter, eine Pause bleibt. Nur eine Mail, die gerade gesendet wurde, gilt danach als fehlgeschlagen (kein automatischer zweiter Versuch).
+
+Bleibt ein Versand stehen, obwohl weder Pause noch Tageskontingent angezeigt wird (z. B. nach einem Ausfall der Datenbank), hängt ein Auftrag in Versand und blockiert auch neue Läufe: `docker compose restart app`. Der Auftrag gilt danach als fehlgeschlagen, der Lauf geht weiter.
 
 Gate an/aus: in `.env` `VORSCHAU_AKTIV=false` (bzw. `true`) setzen und `docker compose up -d`.
 

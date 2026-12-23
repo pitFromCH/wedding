@@ -50,13 +50,16 @@ class MagicLinks implements LinkErzeuger {
 
     @Override
     @Transactional
-    public NeuerLink erzeuge(long kontoId, boolean auchMitPasswort) {
+    public NeuerLink erzeuge(long kontoId, boolean auchMitPasswort, boolean nurOhneBisherigenLink) {
         Konto konto = konten.findById(kontoId).orElseThrow(() -> new LinkNichtMoeglichException("Konto unbekannt"));
         if (konto.isGesperrt()) {
             throw new LinkNichtMoeglichException("Konto gesperrt");
         }
         if (!auchMitPasswort && konto.getPasswortHash() != null) {
             throw new LinkNichtMoeglichException("Passwort gesetzt");
+        }
+        if (nurOhneBisherigenLink && links.existsByKontoId(kontoId)) {
+            throw new LinkNichtMoeglichException("Schon eingeladen");
         }
         String email = konto.getEmail();
         int ersetzt = links.machUngueltig(kontoId);

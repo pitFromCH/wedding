@@ -17,6 +17,8 @@ class LinkBasisTest {
         assertThat(Versand.linkBasis("https://h.example/", "/")).isEqualTo("https://h.example/link/");
         assertThat(Versand.linkBasis(" https://h.example// ", "produktion/")).isEqualTo("https://h.example/produktion/link/");
         assertThat(Versand.linkBasis("https://h.example", null)).isEqualTo("https://h.example/link/");
+        assertThat(Versand.startseite("https://h.example:8086", "/produktion"))
+                .isEqualTo("https://h.example:8086/produktion/");
     }
 
     @Test

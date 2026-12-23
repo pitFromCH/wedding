@@ -19,7 +19,7 @@ Peter (einziger Administrator) lädt die in Epic 2 erfassten Haushalte per pers�
 
 ## Requirements & Constraints
 
-- **Magic Link:** persönlich, 14 Tage gültig, nur einmal verwendbar; ein neuer Link macht alle älteren desselben Kontos ungültig. Verwendet, abgelaufen oder ersetzt → Fehlerseite „Link nicht mehr gültig“ mit „Zur Homepage“ und Sprachumschalter.
+- **Magic Link:** persönlich, 14 Tage gültig, nur einmal verwendbar; ein neuer Link macht alle älteren desselben Kontos ungültig. Verwendet, abgelaufen oder ersetzt → Fehlerseite „Link nicht mehr gültig“ mit „Zur Homepage“, „Neuen Link selbst anfordern“ (Story 3.5) und Sprachumschalter.
 - **Passwort setzen:** mindestens 10 Zeichen, zweimal eingeben; danach eingeloggt auf `/gast`. Admin landet nach Login weiter auf `/admin`.
 - **Gesperrte Konten** können sich weder einloggen noch über einen Link ein Passwort setzen; „Passwort vergessen“ sendet ihnen nichts (Antwort bleibt neutral).
 - **Login-Sperre:** 3 Fehlversuche in Folge → 5 Minuten Wartezeit (auch mit richtigem Passwort); 5 in Folge → Konto gesperrt, nur Admin-Reaktivierung hebt auf; Erfolg setzt den Zähler zurück. Zähler und Zeitpunkte am Konto in der DB, nicht in der Session. Unbekannte E-Mail → gleiche Meldung wie falsches Passwort.

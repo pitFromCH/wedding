@@ -20,6 +20,8 @@ import ch.janaclaudio.hochzeit.versand.repository.MailAuftrag;
 import ch.janaclaudio.hochzeit.versand.repository.MailAuftragRepository;
 import ch.janaclaudio.hochzeit.versand.repository.Prioritaet;
 import ch.janaclaudio.hochzeit.versand.service.Ausgang;
+import ch.janaclaudio.hochzeit.versand.service.Empfaenger;
+import ch.janaclaudio.hochzeit.versand.service.Massenversand;
 import ch.janaclaudio.hochzeit.versand.service.Versand;
 import ch.janaclaudio.hochzeit.zugang.service.KontoVerwaltung;
 import ch.janaclaudio.hochzeit.zugang.service.LinkStand;
@@ -64,6 +66,9 @@ abstract class VersandIT {
 
     @Autowired
     private Versand versand;
+
+    @Autowired
+    private Massenversand massenversand;
 
     @Autowired
     private MailAuftragRepository auftraege;
@@ -323,8 +328,8 @@ abstract class VersandIT {
     void schedulerSendetEinzelVorMasseUndLeertDenInhalt() {
         long masseKonto = gast("Masse", "Max", "max@x.ch", Sprache.DE);
         long einzelKonto = gast("Einzel", "Eva", "eva@x.ch", Sprache.EN);
-        long masse = auftraege.save(MailAuftrag.magicLink(masseKonto, "Max", Prioritaet.MASSE, 7L,
-                Instant.now().minusSeconds(60))).getId();
+        long lauf = massenversand.starteEinladungen(List.of(new Empfaenger(masseKonto, "Max")));
+        long masse = jdbc.queryForObject("SELECT id FROM mail_auftrag WHERE lauf_id = ?", Long.class, lauf);
         long einzel = versand.neuerLinkAuftrag(einzelKonto, "Eva");
 
         assertThat(versand.sendeOffene()).isEqualTo(2);
@@ -335,7 +340,7 @@ abstract class VersandIT {
             assertThat(auftrag.getAnrede()).isNull();
             assertThat(auftrag.getInhalt()).isNull();
         }
-        assertThat(auftraege.findById(masse).orElseThrow().getLaufId()).isEqualTo(7L);
+        assertThat(auftraege.findById(masse).orElseThrow().getPrioritaet()).isEqualTo(Prioritaet.MASSE);
         Long linkEinzel = jdbc.queryForObject("SELECT id FROM magic_link WHERE konto_id = ?", Long.class, einzelKonto);
         Long linkMasse = jdbc.queryForObject("SELECT id FROM magic_link WHERE konto_id = ?", Long.class, masseKonto);
         assertThat(linkEinzel).as("EINZEL zuerst gesendet").isLessThan(linkMasse);

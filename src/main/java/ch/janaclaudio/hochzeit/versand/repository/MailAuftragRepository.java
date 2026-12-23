@@ -1,6 +1,7 @@
 package ch.janaclaudio.hochzeit.versand.repository;
 
 import java.time.Instant;
+import java.util.Collection;
 import java.util.List;
 import org.springframework.data.domain.Limit;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -22,18 +23,32 @@ public interface MailAuftragRepository extends JpaRepository<MailAuftrag, Long> 
             + " WHERE a.id = :id AND a.status = ch.janaclaudio.hochzeit.versand.repository.AuftragStatus.OFFEN")
     int beanspruche(@Param("id") long id);
 
-    /** Setzt alle Auftraege im Status {@code alt} auf {@code neu} mit Grund. */
+    /** Setzt alle Auftraege im Status {@code alt} auf {@code neu} mit Grund; Testmails verlieren Adresse und Anrede. */
     @Modifying(clearAutomatically = true, flushAutomatically = true)
-    @Query("UPDATE MailAuftrag a SET a.status = :neu, a.fehler = :grund, a.version = a.version + 1"
+    @Query("UPDATE MailAuftrag a SET a.status = :neu, a.fehler = :grund, a.version = a.version + 1,"
+            + " a.empfaenger = CASE WHEN a.typ = ch.janaclaudio.hochzeit.versand.repository.MailTyp.TESTMAIL"
+            + " THEN NULL ELSE a.empfaenger END,"
+            + " a.anrede = CASE WHEN a.typ = ch.janaclaudio.hochzeit.versand.repository.MailTyp.TESTMAIL"
+            + " THEN NULL ELSE a.anrede END"
             + " WHERE a.status = :alt")
     int setzeAlle(@Param("alt") AuftragStatus alt, @Param("neu") AuftragStatus neu, @Param("grund") String grund);
 
-    /** IDs offener Auftraege: EINZEL vor MASSE, dann nach Erstellungszeit und ID. */
+    /** IDs offener EINZEL-Auftraege nach Erstellungszeit und ID. */
     @Query("SELECT a.id FROM MailAuftrag a"
             + " WHERE a.status = ch.janaclaudio.hochzeit.versand.repository.AuftragStatus.OFFEN"
-            + " ORDER BY CASE WHEN a.prioritaet = ch.janaclaudio.hochzeit.versand.repository.Prioritaet.EINZEL"
-            + " THEN 0 ELSE 1 END, a.erstelltAm, a.id")
-    List<Long> offeneIds(Limit limit);
+            + " AND a.prioritaet = ch.janaclaudio.hochzeit.versand.repository.Prioritaet.EINZEL"
+            + " ORDER BY a.erstelltAm, a.id")
+    List<Long> offeneEinzelIds(Limit limit);
+
+    /** IDs offener Auftraege des Laufs in der Reihenfolge, in der sie angelegt wurden. */
+    @Query("SELECT a.id FROM MailAuftrag a WHERE a.laufId = :laufId"
+            + " AND a.status = ch.janaclaudio.hochzeit.versand.repository.AuftragStatus.OFFEN ORDER BY a.id")
+    List<Long> offeneIdsImLauf(@Param("laufId") long laufId, Limit limit);
+
+    long countByLaufIdAndStatusIn(long laufId, Collection<AuftragStatus> status);
+
+    /** Anzahl Mails im Status, die seit dem Zeitpunkt (inklusive) hinausgingen, egal welcher Art. */
+    long countByStatusAndGesendetAmGreaterThanEqual(AuftragStatus status, Instant seit);
 
     /**
      * Ob das Konto schon einen Auftrag dieses Typs hat, der noch offen oder in Versand ist (egal wie alt) oder

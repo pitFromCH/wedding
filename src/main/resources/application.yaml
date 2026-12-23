@@ -108,6 +108,11 @@ app:
     intervall: ${APP_VERSAND_INTERVALL:PT10S}
     warten: PT30S
     passwort-vergessen-fenster: ${APP_VERSAND_PASSWORT_VERGESSEN_FENSTER:PT15M}
+    # Massenlauf (Story 3.6): Mails pro Etappe, Pause dazwischen und Mails pro Kalendertag (Europe/Zurich,
+    # alle Mails zaehlen, angehalten wird nur der Massenlauf). Ungueltige Werte brechen den Start ab.
+    etappe: ${APP_VERSAND_ETAPPE:50}
+    pause: ${APP_VERSAND_PAUSE:PT1M}
+    tageskontingent: ${APP_VERSAND_TAGESKONTINGENT:500}
 
 server:
   # Zu grosse Uploads liest Tomcat bis zu dieser Groesse zu Ende, statt die Verbindung zu schliessen;

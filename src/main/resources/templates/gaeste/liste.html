@@ -13,6 +13,8 @@
         <h1 class="admin-seitentitel" th:text="#{admin.nav.gaeste}"></h1>
         <div class="admin-kopf__aktionen">
             <a class="btn" th:href="@{/admin/gaeste/import}" th:text="#{admin.gaeste.aktion.importieren}"></a>
+            <a class="btn" th:href="@{/admin/gaeste/einladungen}" th:if="${liste.alle() > 0}"
+               th:text="#{admin.gaeste.aktion.einladungen}"></a>
             <a class="btn btn-primary" th:href="@{/admin/gaeste/neu}" th:if="${liste.alle() > 0}"
                th:text="#{admin.gaeste.aktion.neu}"></a>
         </div>

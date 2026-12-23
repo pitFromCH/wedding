@@ -53,6 +53,15 @@ class KonfigurationTest {
         assertThat(String.valueOf(basis.getProperty("server.forward-headers-strategy"))).isEqualTo("framework");
     }
 
+    /** Jede Variable fuer Massenlaeufe erreicht ihre eigene Einstellung (Story 3.6). */
+    @Test
+    void massenversandVariablen() {
+        assertThat(String.valueOf(basis.getProperty("app.versand.etappe"))).isEqualTo("${APP_VERSAND_ETAPPE:50}");
+        assertThat(String.valueOf(basis.getProperty("app.versand.pause"))).isEqualTo("${APP_VERSAND_PAUSE:PT1M}");
+        assertThat(String.valueOf(basis.getProperty("app.versand.tageskontingent")))
+                .isEqualTo("${APP_VERSAND_TAGESKONTINGENT:500}");
+    }
+
     /**
      * Profil {@code nas} ohne {@code APP_CONTEXT_PATH}, {@code VORSCHAU_AKTIV}, {@code APP_TLS_AKTIV}:
      * Kontextpfad {@code /produktion}, Gate und TLS an, keinen Forwarded-Headern vertrauen.

@@ -503,3 +503,198 @@ body.admin {
   gap: 8px;
   margin-top: var(--admin-page-pad-y);
 }
+
+/* ---------- Einladungen senden und Versandfortschritt (Story 3.6) ---------- */
+.admin-kopf__aktionen {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.admin-warnung {
+  color: var(--admin-wait);
+  background: var(--admin-wait-soft);
+  border-color: var(--admin-wait);
+}
+
+.admin-info {
+  color: var(--admin-info);
+  background: var(--admin-info-soft);
+  border-color: var(--admin-info);
+}
+
+.admin-info a {
+  color: inherit;
+  text-decoration: underline;
+}
+
+.admin-chip--info {
+  color: var(--admin-info);
+  background: var(--admin-info-soft);
+}
+
+.admin-mail,
+.admin-versand {
+  max-width: 760px;
+}
+
+.admin-sprachwahl {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 12px 0;
+}
+
+.admin .admin-sprachwahl .btn.active {
+  color: var(--admin-primary);
+  background: var(--admin-accent-soft);
+  border-color: var(--admin-accent);
+}
+
+.admin-mail__kopf {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 2px 12px;
+  margin: 0;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--admin-line);
+}
+
+.admin-mail__kopf dt {
+  font-weight: 400;
+  color: var(--admin-text-secondary);
+}
+
+.admin-mail__kopf dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.admin-mail__text {
+  padding-top: 16px;
+}
+
+.admin-mail__text p:last-child {
+  margin-bottom: 0;
+}
+
+/* Sieht aus wie der Knopf der Mail, ist aber nur Text (kein Link in der Vorschau). */
+.admin-mail__knopf {
+  display: inline-block;
+  padding: 8px 20px;
+  color: var(--admin-on-primary);
+  background: var(--admin-primary);
+  border-radius: var(--admin-radius-md);
+}
+
+.admin-mail__aktion {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.admin-mail__hinweis {
+  color: var(--admin-text-secondary);
+}
+
+.admin-einladungen__abschluss {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-top: var(--admin-page-pad-y);
+}
+
+.admin-einladungen__abschluss p {
+  margin: 0;
+}
+
+.admin-versand__kopf {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.admin-versand__pause {
+  color: var(--admin-text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.admin-versand__haupt {
+  margin-bottom: 8px;
+  font-size: var(--admin-section-title-size);
+}
+
+.admin-versand__fehler {
+  margin-inline-start: 8px;
+  color: var(--admin-danger);
+}
+
+.admin-versand__balken {
+  display: block;
+  width: 100%;
+  height: 12px;
+  overflow: hidden;
+  appearance: none;
+  background: var(--admin-neutral-soft);
+  border: 0;
+  border-radius: var(--admin-radius-full);
+}
+
+.admin-versand__balken::-webkit-progress-bar {
+  background: var(--admin-neutral-soft);
+}
+
+.admin-versand__balken::-webkit-progress-value {
+  background: var(--admin-accent);
+}
+
+.admin-versand__balken::-moz-progress-bar {
+  background: var(--admin-accent);
+}
+
+.admin-etappen {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 16px 0;
+  padding: 0;
+  list-style: none;
+}
+
+.admin-etappe {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 34px;
+  height: 26px;
+  padding: 0 6px;
+  font-size: var(--admin-small-size);
+  font-weight: 600;
+  color: var(--admin-text-secondary);
+  background: var(--admin-neutral-soft);
+  border-radius: var(--admin-radius-sm);
+}
+
+.admin-etappe--erledigt {
+  color: var(--admin-ok);
+  background: var(--admin-ok-soft);
+}
+
+.admin-etappe--laufend {
+  color: var(--admin-on-primary);
+  background: var(--admin-primary);
+}
+
+.admin-versand__status:empty {
+  display: none;
+}
+
+.admin-versand__hinweis {
+  margin-bottom: 0;
+  color: var(--admin-text-secondary);
+}

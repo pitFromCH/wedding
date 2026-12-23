@@ -46,6 +46,10 @@ services:
       APP_BASIS_URL: ${APP_BASIS_URL:-http://127.0.0.1:8086}
       MAIL_ABSENDER: ${MAIL_ABSENDER:-hochzeit@localhost}
       APP_VERSAND_PASSWORT_VERGESSEN_FENSTER: ${APP_VERSAND_PASSWORT_VERGESSEN_FENSTER:-PT15M}
+      # Massenversand: Mails pro Etappe, Pause dazwischen, Mails pro Kalendertag.
+      APP_VERSAND_ETAPPE: ${APP_VERSAND_ETAPPE:-50}
+      APP_VERSAND_PAUSE: ${APP_VERSAND_PAUSE:-PT1M}
+      APP_VERSAND_TAGESKONTINGENT: ${APP_VERSAND_TAGESKONTINGENT:-500}
     ports:
       - "127.0.0.1:8086:8080"
     read_only: true

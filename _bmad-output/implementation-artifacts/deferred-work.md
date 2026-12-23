@@ -37,10 +37,6 @@
   evidence: MariaDbIT/PostgresIT laufen gegen eine leere `konto`-Tabelle; das Admin-Konto wird erst nach Flyway per JPA angelegt, die DEFAULT-Klauseln greifen nie. Gleiches Muster wie der zurückgestellte V3-Fund aus Story 2.1.
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-3-1-versand-outbox-und-persoenlicher-link.md`
-  summary: VersandScheduler-Verdrahtung (Aufräumen beim Start, `@Scheduled` mit `app.versand.intervall`, `@EnableScheduling`) ist durch keinen Test abgedeckt; alle ITs rufen `raeumeNachNeustartAuf()`/`sendeOffene()` von Hand mit Intervall PT1H.
-  evidence: Entfernen von `@EnableScheduling` oder des Aufrufs in `afterSingletonsInstantiated()` bricht keinen Test. In 3.1 unkritisch (jeder Auftrag wird sofort versendet); IT mit kurzem Intervall gegen Mailpit gehört zu Story 3.6 (Massenläufe).
-
-- source_spec: `_bmad-output/implementation-artifacts/spec-3-1-versand-outbox-und-persoenlicher-link.md`
   summary: Offene Magic Links bleiben nach dem Sperren eines Kontos gültig (`MagicLink.verwendbar` kennt die Sperre nicht); Story 3.2 muss beim Einlösen gesperrte Konten ablehnen (oder `sperren` macht Links ungültig).
   evidence: `KontoVerwaltung.sperren` ruft `machUngueltig` nicht auf; ohne Prüfung beim Einlösen könnte ein gesperrter Gast mit einem vorher versendeten Link ein Passwort setzen.
 
@@ -58,3 +54,6 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-3-4-login-sperre-nach-fehlversuchen.md`
   summary: Notfallablauf in `docs/betrieb.md` für ein blockiertes Admin-Konto beschreiben (SQL, das `fehlversuche` und `wartezeit_bis` zurücksetzt), spätestens mit Story 8.5.
   evidence: Wer die Admin-Adresse kennt, kann mit einem falschen Login alle 5 Minuten die Wartezeit immer wieder neu starten; der Admin kommt dann nicht hinein, und eine IP-Sperre ist ausgeschlossen.
+- source_spec: `_bmad-output/implementation-artifacts/spec-3-6-einladungen-in-etappen-versenden.md`
+  summary: Verhalten von `versand-fortschritt.js` automatisch testen (Nachladen, Countdown, Ende, Neuladen bei abgelaufener Session, Fehler beim Anzeigen nicht verschlucken), zusammen mit dem Browser-Testsetup in Story 4.1.
+  evidence: Review 2026-12-23 — kein JS-/Browser-Testsetup im Projekt; eine verdrehte Bedingung im Skript bricht keinen Test. In 3.6 nur von Hand im Browser geprüft.

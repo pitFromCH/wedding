@@ -1,5 +1,6 @@
 package ch.janaclaudio.hochzeit.dashboard.web;
 
+import ch.janaclaudio.hochzeit.versand.service.Massenversand;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -13,8 +14,16 @@ public class AdminSeitenController {
 
     static final String VORLAGE = "admin/platzhalter";
 
+    private final Massenversand massenversand;
+
+    AdminSeitenController(Massenversand massenversand) {
+        this.massenversand = massenversand;
+    }
+
+    /** Waehrend eines Massenlaufs mit Hinweis und Link zum Fortschritt. */
     @GetMapping("/admin")
     String uebersicht(Model model) {
+        model.addAttribute("versandLaeuft", massenversand.laeuft());
         return seite("uebersicht", model);
     }
 

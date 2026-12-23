@@ -19,7 +19,8 @@ import org.hibernate.type.SqlTypes;
 /**
  * Ein Auftrag der Versand-Outbox (Bereich versand). Ein Magic-Link-Auftrag traegt nur Typ,
  * {@code kontoId} und die Anrede (Vorname), nie Token, Link oder Adresse; „Passwort vergessen“ hat keine
- * Anrede. Nach dem Versand werden Anrede und Inhalt geleert. Den Wechsel {@code OFFEN -> IN_VERSAND} macht nur
+ * Anrede. Nur eine Testmail (ohne Konto) traegt Adresse und Sprache. Nach dem Versand werden Adresse, Anrede
+ * und Inhalt geleert. Den Wechsel {@code OFFEN -> IN_VERSAND} macht nur
  * {@link MailAuftragRepository#beanspruche(long)} (bedingtes UPDATE, nie doppelt).
  */
 @Entity
@@ -110,19 +111,36 @@ public class MailAuftrag {
         return auftrag;
     }
 
-    /** Versendet: Status GESENDET, Anrede und Inhalt geleert. */
+    /** Offener EINZEL-Auftrag fuer eine Testmail an die Adresse, ohne Konto. */
+    public static MailAuftrag testmail(String empfaenger, Sprache sprache, String vorname, Instant erstelltAm) {
+        MailAuftrag auftrag = new MailAuftrag(MailTyp.TESTMAIL, Prioritaet.EINZEL, null, erstelltAm);
+        auftrag.empfaenger = Objects.requireNonNull(empfaenger, "empfaenger");
+        auftrag.sprache = Objects.requireNonNull(sprache, "sprache");
+        auftrag.anrede = Objects.requireNonNull(vorname, "vorname");
+        return auftrag;
+    }
+
+    /** Versendet: Status GESENDET, Adresse, Anrede und Inhalt geleert. */
     public void gesendet(Instant zeitpunkt) {
         this.status = AuftragStatus.GESENDET;
         this.gesendetAm = Objects.requireNonNull(zeitpunkt, "zeitpunkt");
+        this.empfaenger = null;
         this.anrede = null;
         this.inhalt = null;
         this.fehler = null;
     }
 
-    /** Fehlgeschlagen mit kurzem Grund (ohne Adresse oder Token), auf die Spaltenlaenge gekuerzt. */
+    /**
+     * Fehlgeschlagen mit kurzem Grund (ohne Adresse oder Token), auf die Spaltenlaenge gekuerzt. Eine Testmail
+     * wird nie erneut gesendet: Adresse und Anrede werden geleert.
+     */
     public void fehlgeschlagen(String grund) {
         this.status = AuftragStatus.FEHLGESCHLAGEN;
         this.fehler = grund == null || grund.length() <= FEHLER_LAENGE ? grund : grund.substring(0, FEHLER_LAENGE);
+        if (typ == MailTyp.TESTMAIL) {
+            this.empfaenger = null;
+            this.anrede = null;
+        }
     }
 
     public Long getId() {

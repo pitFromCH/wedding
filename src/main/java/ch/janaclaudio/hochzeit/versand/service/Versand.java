@@ -1,5 +1,6 @@
 package ch.janaclaudio.hochzeit.versand.service;
 
+import ch.janaclaudio.hochzeit.common.Sprache;
 import ch.janaclaudio.hochzeit.versand.repository.AuftragStatus;
 import ch.janaclaudio.hochzeit.versand.repository.MailAuftrag;
 import ch.janaclaudio.hochzeit.versand.repository.MailAuftragRepository;
@@ -13,7 +14,6 @@ import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
-import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import org.slf4j.Logger;
@@ -38,16 +38,13 @@ import org.springframework.util.StringUtils;
  *   <li>bei einem Fehler rollt Schritt 2 zurueck (kein neues Token, aeltere Links bleiben gueltig), und
  *       eine dritte Transaktion setzt {@code FEHLGESCHLAGEN}.</li>
  * </ol>
- * Kein automatischer Retry. Logs enthalten nie Token oder Adresse, nur Auftrags-IDs und den
- * Fehlertyp.
+ * MASSE-Auftraege gibt die {@link LaufSteuerung} einzeln frei. Kein automatischer Retry. Logs enthalten
+ * nie Token oder Adresse, nur Auftrags-IDs und den Fehlertyp.
  */
 @Service
 public class Versand {
 
     private static final Logger LOG = LoggerFactory.getLogger(Versand.class);
-
-    /** Hoechstens so viele Auftraege pro Scheduler-Lauf. */
-    static final int LAUF_GROESSE = 100;
 
     /** Grund fuer Auftraege, die beim Start noch {@code IN_VERSAND} waren. */
     static final String GRUND_NEUSTART = "Abgebrochen durch Neustart";
@@ -61,11 +58,13 @@ public class Versand {
     private final TransactionTemplate neueTransaktion;
     private final Clock uhr;
     private final VersandEigenschaften eigenschaften;
+    private final LaufSteuerung laeufe;
     private final String linkBasis;
+    private final String startseite;
 
     Versand(MailAuftragRepository auftraege, LinkErzeuger links, MailVorlagen vorlagen, JavaMailSender smtp,
             PlatformTransactionManager transaktionen, Clock uhr, VersandEigenschaften eigenschaften,
-            @Value("${server.servlet.context-path:/}") String kontextpfad) {
+            LaufSteuerung laeufe, @Value("${server.servlet.context-path:/}") String kontextpfad) {
         this.auftraege = auftraege;
         this.links = links;
         this.vorlagen = vorlagen;
@@ -74,11 +73,18 @@ public class Versand {
         this.neueTransaktion.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
         this.uhr = uhr;
         this.eigenschaften = eigenschaften;
+        this.laeufe = laeufe;
         this.linkBasis = linkBasis(eigenschaften.basisUrl(), kontextpfad);
+        this.startseite = startseite(eigenschaften.basisUrl(), kontextpfad);
     }
 
     /** {@code {basis-url}{kontextpfad}/link/}, ohne doppelte Schraegstriche. */
     static String linkBasis(String basisUrl, String kontextpfad) {
+        return startseite(basisUrl, kontextpfad) + "link/";
+    }
+
+    /** {@code {basis-url}{kontextpfad}/}, die Homepage. */
+    static String startseite(String basisUrl, String kontextpfad) {
         if (!StringUtils.hasText(basisUrl)) {
             throw new IllegalStateException("app.basis-url (APP_BASIS_URL) fehlt");
         }
@@ -87,7 +93,7 @@ public class Versand {
         if (!pfad.isEmpty() && !pfad.startsWith("/")) {
             pfad = "/" + pfad;
         }
-        return basis + pfad + "/link/";
+        return basis + pfad + "/";
     }
 
     // ------------------------------------------------------------ Auftraege
@@ -135,6 +141,17 @@ public class Versand {
     }
 
     /**
+     * Sendet eine Einladung zur Ansicht sofort an die Adresse, ohne Link (der Knopf fuehrt auf die Homepage).
+     * Adresse und Anrede werden nach dem Versand geleert.
+     */
+    Ausgang sendeTestmailSofort(String adresse, Sprache sprache, String vorname) {
+        MailAuftrag auftrag = neueTransaktion.execute(status -> auftraege.save(
+                MailAuftrag.testmail(adresse, sprache, vorname, uhr.instant())));
+        LOG.info("Auftrag {} angelegt (Testmail)", auftrag.getId());
+        return sendeSofort(auftrag.getId());
+    }
+
+    /**
      * Versendet den Auftrag sofort. Hat ihn schon der Scheduler, wartet der Aufruf hoechstens
      * {@code app.versand.warten} auf dessen Ausgang.
      */
@@ -147,24 +164,24 @@ public class Versand {
     }
 
     /**
-     * Versendet offene Auftraege, EINZEL vor MASSE und dann nach Erstellungszeit; pro Lauf hoechstens
-     * {@value #LAUF_GROESSE}. Jeder Auftrag wird einzeln neu ausgewaehlt, damit ein neuer
-     * EINZEL-Auftrag vor den restlichen MASSE-Auftraegen drankommt.
+     * Versendet, was jetzt hinausdarf: alle offenen EINZEL-Auftraege und die des Massenlaufs, bis dessen
+     * Etappe voll oder das Tageskontingent erreicht ist. Jeder Auftrag wird einzeln neu ausgewaehlt, damit
+     * ein neuer EINZEL-Auftrag vor den restlichen MASSE-Auftraegen drankommt.
      *
      * @return Anzahl bearbeiteter Auftraege (gesendet oder fehlgeschlagen)
      */
     public int sendeOffene() {
         int bearbeitet = 0;
-        while (bearbeitet < LAUF_GROESSE) {
-            List<Long> naechster = auftraege.offeneIds(Limit.of(1));
-            if (naechster.isEmpty()) {
-                break;
-            }
-            if (versende(naechster.getFirst())) {
+        for (Optional<Long> id = naechsterAuftrag(); id.isPresent(); id = naechsterAuftrag()) {
+            if (versende(id.get())) {
                 bearbeitet++;
             }
         }
         return bearbeitet;
+    }
+
+    private Optional<Long> naechsterAuftrag() {
+        return auftraege.offeneEinzelIds(Limit.of(1)).stream().findFirst().or(laeufe::naechsterAuftrag);
     }
 
     /**
@@ -205,30 +222,47 @@ public class Versand {
         return true;
     }
 
-    /** Schritt 2: Token erzeugen, Auftrag als gesendet speichern, SMTP; ein Fehler rollt alles zurueck. */
+    /**
+     * Schritt 2: Token erzeugen (ausser bei Testmails), Auftrag als gesendet speichern, SMTP; ein Fehler
+     * rollt alles zurueck.
+     */
     private void sende(long auftragId) {
         MailAuftrag auftrag = auftraege.findById(auftragId)
                 .orElseThrow(() -> new IllegalStateException("Auftrag verschwunden"));
-        NeuerLink link = links.erzeuge(auftrag.getKontoId(), auftrag.getTyp() == MailTyp.PASSWORT_VERGESSEN);
-        String url = linkBasis + link.token();
-        MailVorlagen.Mail mail = switch (auftrag.getTyp()) {
-            case MAGIC_LINK -> vorlagen.magicLink(auftrag.getAnrede(), url, link.sprache());
-            case PASSWORT_VERGESSEN -> vorlagen.passwortVergessen(url, link.sprache());
-        };
-        MimeMessage nachricht = nachricht(mail, link);
+        MimeMessage nachricht = nachricht(auftrag);
         auftrag.gesendet(uhr.instant());
         // Datenbankfehler vor dem Versand erkennen; danach kann nur noch SMTP scheitern.
         auftraege.flush();
         smtp.send(nachricht);
     }
 
-    private MimeMessage nachricht(MailVorlagen.Mail mail, NeuerLink link) {
+    /** Ohne {@code default}: ein neuer {@link MailTyp} muss hier eine eigene Mail bekommen. */
+    private MimeMessage nachricht(MailAuftrag auftrag) {
+        return switch (auftrag.getTyp()) {
+            case MAGIC_LINK -> {
+                boolean einladungslauf = auftrag.getPrioritaet() == Prioritaet.MASSE;
+                NeuerLink link = links.erzeuge(auftrag.getKontoId(), false, einladungslauf);
+                yield nachricht(vorlagen.magicLink(auftrag.getAnrede(), linkBasis + link.token(), link.sprache()),
+                        link.email(), link.sprache());
+            }
+            case PASSWORT_VERGESSEN -> {
+                NeuerLink link = links.erzeuge(auftrag.getKontoId(), true, false);
+                yield nachricht(vorlagen.passwortVergessen(linkBasis + link.token(), link.sprache()),
+                        link.email(), link.sprache());
+            }
+            case TESTMAIL -> nachricht(
+                    vorlagen.magicLink(auftrag.getAnrede(), startseite, auftrag.getSprache()),
+                    auftrag.getEmpfaenger(), auftrag.getSprache());
+        };
+    }
+
+    private MimeMessage nachricht(MailVorlagen.Mail mail, String adresse, Sprache sprache) {
         MimeMessage nachricht = smtp.createMimeMessage();
         try {
             MimeMessageHelper helfer = new MimeMessageHelper(nachricht, true, StandardCharsets.UTF_8.name());
-            helfer.setFrom(new InternetAddress(eigenschaften.mail().absender(), vorlagen.absenderName(link.sprache()),
+            helfer.setFrom(new InternetAddress(eigenschaften.mail().absender(), vorlagen.absenderName(sprache),
                     StandardCharsets.UTF_8.name()));
-            helfer.setTo(link.email());
+            helfer.setTo(adresse);
             helfer.setSubject(mail.betreff());
             helfer.setText(mail.text(), mail.html());
             // Kopfbild eingebettet (kein externes Bild); addInline erst nach setText.

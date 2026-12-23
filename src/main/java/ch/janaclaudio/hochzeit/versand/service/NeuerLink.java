@@ -5,7 +5,7 @@ import java.time.Instant;
 import java.util.Objects;
 
 /**
- * Ergebnis von {@link LinkErzeuger#erzeuge(long, boolean)}. Das Token steht nur hier im Klartext und wird
+ * Ergebnis von {@link LinkErzeuger#erzeuge(long, boolean, boolean)}. Das Token steht nur hier im Klartext und wird
  * nie gespeichert oder geloggt ({@link #toString()} verbirgt Token und Adresse).
  *
  * @param token Klartext-Token fuer den Link

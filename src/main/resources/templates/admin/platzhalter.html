@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <!--/* Admin-Seite ohne Inhalt (Uebersicht und Sidebar-Seiten bis zu ihrer Story): Titel und Empty State.
-     Modell: aktiv (Sidebar-Eintrag), titelSchluessel (Message-Schluessel des Titels). */-->
+     Modell: aktiv (Sidebar-Eintrag), titelSchluessel (Message-Schluessel des Titels), auf der
+     Uebersicht zusaetzlich versandLaeuft (Hinweis mit Link zum Fortschritt, Story 3.6). */-->
 <html th:replace="~{common/layout-admin :: seite(~{::title}, ~{::main}, ${aktiv})}">
 <head>
     <title th:text="|#{${titelSchluessel}} · #{admin.marke}|"></title>
@@ -8,6 +9,10 @@
 <body>
 <main id="inhalt">
     <h1 class="admin-seitentitel" th:text="#{${titelSchluessel}}"></h1>
+    <div class="alert admin-info" role="status" th:if="${versandLaeuft}">
+        <span th:text="#{admin.versand.banner}"></span>
+        <a th:href="@{/admin/versand}" th:text="#{admin.versand.zum-fortschritt}"></a>
+    </div>
     <div th:replace="~{common/fragmente :: leerzustand(#{admin.leer.bald}, #{admin.leer.zur-gaesteansicht}, '/gast')}"></div>
 </main>
 </body>

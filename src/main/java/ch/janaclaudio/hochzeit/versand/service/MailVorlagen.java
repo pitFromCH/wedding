@@ -57,6 +57,19 @@ class MailVorlagen {
                 engine.process("magic-link.txt", modell));
     }
 
+    /** Dieselben Texte wie {@link #magicLink} fuer die Vorschau im Admin, ohne Link. */
+    MailVorschau magicLinkVorschau(String vorname, Sprache sprache, String absender) {
+        Locale locale = sprache.locale();
+        return new MailVorschau(sprache,
+                absenderName(sprache) + " <" + absender + ">",
+                texte.getMessage("mail.link.betreff", null, locale),
+                texte.getMessage("mail.link.anrede", new Object[] {vorname}, locale),
+                texte.getMessage("mail.link.text", null, locale),
+                texte.getMessage("mail.link.knopf", null, locale),
+                texte.getMessage("mail.link.hinweis", new Object[] {LINK_TAGE}, locale),
+                texte.getMessage("mail.link.gruss", null, locale));
+    }
+
     /** Mail „Passwort vergessen“ mit persoenlichem Link, ohne Namen. */
     Mail passwortVergessen(String link, Sprache sprache) {
         Locale locale = sprache.locale();

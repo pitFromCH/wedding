@@ -122,6 +122,13 @@ class RollenmatrixIT {
         ROUTEN.put("POST /admin/gaeste/import", Zugriff.ADMINISTRATOR_SCHREIBEND);
         ROUTEN.put("GET /admin/gaeste/import/vorschau", Zugriff.ADMINISTRATOR_MIT_UMLEITUNG);
         ROUTEN.put("POST /admin/gaeste/import/uebernehmen", Zugriff.ADMINISTRATOR_SCHREIBEND);
+        ROUTEN.put("GET /admin/gaeste/einladungen", Zugriff.ADMINISTRATOR);
+        ROUTEN.put("POST /admin/gaeste/einladungen/testmail", Zugriff.ADMINISTRATOR_SCHREIBEND);
+        ROUTEN.put("GET /admin/gaeste/einladungen/senden", Zugriff.ADMINISTRATOR_MIT_UMLEITUNG);
+        ROUTEN.put("POST /admin/gaeste/einladungen/senden", Zugriff.ADMINISTRATOR_SCHREIBEND);
+        ROUTEN.put("GET /admin/versand", Zugriff.ADMINISTRATOR);
+        // /api/** verlangt nur eine Anmeldung, ADMINISTRATOR prueft der Service.
+        ROUTEN.put("GET /api/versand/fortschritt", Zugriff.ADMINISTRATOR);
         ROUTEN.put("GET /admin/rueckmeldungen", Zugriff.ADMINISTRATOR);
         ROUTEN.put("GET /admin/wunschliste", Zugriff.ADMINISTRATOR);
         ROUTEN.put("GET /admin/fotos", Zugriff.ADMINISTRATOR);

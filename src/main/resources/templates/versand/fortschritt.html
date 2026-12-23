@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<!--/* Versandfortschritt (Story 3.6), gemeinsam fuer alle Massenmails: laufender, sonst letzter Lauf.
+     Modell: fortschritt (FortschrittAntwort). js/versand-fortschritt.js laedt alle 5 s dieselben Texte als JSON
+     und setzt sie in die Elemente mit data-feld. Der Countdown steht ausserhalb der Live-Region. */-->
+<html th:replace="~{common/layout-admin :: seite(~{::title}, ~{::main}, 'gaeste')}">
+<head>
+    <title th:text="|#{admin.versand.titel} · #{admin.marke}|"></title>
+</head>
+<body>
+<main id="inhalt">
+    <div class="admin-kopf">
+        <h1 class="admin-seitentitel"
+            th:text="${fortschritt.laufId() == 0} ? #{admin.versand.titel} : #{${'admin.versand.titel.' + fortschritt.typ()}}"></h1>
+        <div class="admin-kopf__aktionen">
+            <a class="btn" th:href="@{/admin/gaeste}" th:text="#{admin.versand.zur-liste}"></a>
+        </div>
+    </div>
+
+    <th:block th:if="${fortschritt.laufId() == 0}">
+        <div th:replace="~{common/fragmente :: leerzustand(#{admin.versand.leer}, #{admin.gaeste.aktion.einladungen}, '/admin/gaeste/einladungen')}"></div>
+    </th:block>
+
+    <section class="card admin-versand" id="versand-fortschritt" th:if="${fortschritt.laufId() != 0}"
+             th:aria-label="#{admin.versand.titel}"
+             th:data-url="@{/api/versand/fortschritt}"
+             th:data-lauf="${fortschritt.laufId()}"
+             th:data-laeuft="${fortschritt.laeuft()}"
+             th:data-rest="${fortschritt.restSekunden()}"
+             th:data-text-naechste="#{admin.versand.naechste('{zeit}')}"
+             th:data-text-gleich="#{admin.versand.gleich}">
+        <div class="card-body">
+            <p class="admin-versand__kopf">
+                <span class="badge admin-chip admin-chip--info" data-feld="etappe" th:text="${fortschritt.etappe()}"></span>
+                <span class="admin-versand__pause" data-feld="pause" th:text="${fortschritt.pause()}"></span>
+            </p>
+            <p class="admin-versand__haupt">
+                <strong data-feld="haupt" th:text="${fortschritt.haupt()}"></strong>
+                <span class="admin-versand__fehler" data-feld="fehler" th:text="${fortschritt.fehler()}"></span>
+            </p>
+            <progress class="admin-versand__balken" data-feld="balken" th:aria-label="#{admin.versand.balken}"
+                      th:value="${fortschritt.verarbeitet()}" th:max="${fortschritt.anzahl()}"></progress>
+            <ol class="admin-etappen" th:aria-label="#{admin.versand.etappen}">
+                <li class="admin-etappe" th:each="k : ${fortschritt.kacheln()}"
+                    th:classappend="|admin-etappe--${k.zustand()}|">
+                    <span aria-hidden="true" th:text="${k.nummer()}"></span>
+                    <span class="visually-hidden" th:text="${k.text()}"></span>
+                </li>
+            </ol>
+            <p class="admin-versand__status" data-feld="status" th:text="${fortschritt.status()}"></p>
+            <p class="admin-versand__hinweis" data-feld="hinweis" th:hidden="${!fortschritt.laeuft()}"
+               th:text="#{admin.versand.schliessen}"></p>
+            <p class="visually-hidden" role="status" aria-live="polite" data-feld="ansage"
+               th:text="${fortschritt.ansage()}"></p>
+        </div>
+        <script th:src="@{/js/versand-fortschritt.js}" defer th:if="${fortschritt.laeuft()}"></script>
+    </section>
+</main>
+</body>
+</html>

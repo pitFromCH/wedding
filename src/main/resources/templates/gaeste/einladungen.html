@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<!--/* Einladungen senden (Story 3.6): Zusammenfassung, Mailvorschau je Sprache (?sprache=, Knopf ohne Link),
+     „Testmail an mich“ und weiter zur Bestaetigung. Modell: vorschau (EinladungsVorschau), optional meldung
+     bzw. fehler (Flash). */-->
+<html th:replace="~{common/layout-admin :: seite(~{::title}, ~{::main}, 'gaeste')}">
+<head>
+    <title th:text="|#{admin.einladungen.titel} · #{admin.marke}|"></title>
+</head>
+<body>
+<main id="inhalt">
+    <div class="admin-kopf">
+        <h1 class="admin-seitentitel" th:text="#{admin.einladungen.titel}"></h1>
+        <div class="admin-kopf__aktionen">
+            <a class="btn" th:href="@{/admin/gaeste}" th:text="#{admin.versand.zur-liste}"></a>
+        </div>
+    </div>
+
+    <div class="alert alert-success admin-meldung" role="status" aria-live="polite"
+         th:if="${meldung != null}" th:text="${meldung}"></div>
+    <div class="alert alert-danger admin-fehler" role="alert"
+         th:if="${fehler != null}" th:text="${fehler}"></div>
+    <div th:replace="~{gaeste/einladungen :: gate-warnung}"></div>
+
+    <ul class="admin-kacheln" th:if="${vorschau.empfaenger() > 0}" th:aria-label="#{admin.einladungen.zusammenfassung}">
+        <li class="card admin-kachel">
+            <span class="admin-kachel__zahl" th:text="${vorschau.empfaenger()}"></span>
+            <span class="admin-kachel__text" th:text="#{admin.einladungen.kachel.empfaenger}"></span>
+        </li>
+        <li class="card admin-kachel">
+            <span class="admin-kachel__zahl" th:text="${vorschau.plan().etappen()}"></span>
+            <span class="admin-kachel__text"
+                  th:text="#{admin.einladungen.kachel.etappen(${vorschau.plan().etappen()},${vorschau.plan().etappengroesse()})}"></span>
+        </li>
+        <li class="card admin-kachel">
+            <span class="admin-kachel__zahl" th:text="#{admin.einladungen.kachel.minuten(${vorschau.plan().minuten()})}"></span>
+            <span class="admin-kachel__text" th:text="#{admin.einladungen.kachel.dauer}"></span>
+        </li>
+    </ul>
+    <p th:if="${vorschau.plan().restAnFolgetagen()}"
+       th:text="#{admin.einladungen.folgetage(${vorschau.plan().tageskontingent()})}"></p>
+    <p th:if="${vorschau.gesperrt() > 0}" th:text="#{admin.einladungen.gesperrt(${vorschau.gesperrt()})}"></p>
+
+    <section class="card admin-mail" th:if="${vorschau.mail() != null}" aria-labelledby="mail-titel">
+        <div class="card-body">
+            <h2 class="admin-abschnitt" id="mail-titel" th:text="#{admin.einladungen.mail.titel}"></h2>
+            <nav class="admin-sprachwahl" th:aria-label="#{admin.einladungen.mail.sprache}">
+                <a class="btn btn-sm" th:each="s : ${vorschau.sprachen()}"
+                   th:classappend="${s.sprache() == vorschau.mail().sprache()} ? 'active'"
+                   th:attr="aria-current=${s.sprache() == vorschau.mail().sprache()} ? 'true'"
+                   th:href="@{/admin/gaeste/einladungen(sprache=${s.sprache().code()})}"
+                   th:title="#{${'admin.sprache.name.' + s.sprache().name()}}"
+                   th:text="|${s.sprache().name()} (${s.anzahl()})|"></a>
+            </nav>
+            <dl class="admin-mail__kopf">
+                <dt th:text="#{admin.einladungen.mail.von}"></dt>
+                <dd th:text="${vorschau.mail().absender()}"></dd>
+                <dt th:text="#{admin.einladungen.mail.betreff}"></dt>
+                <dd th:lang="${vorschau.mail().sprache().htmlTag()}" th:text="${vorschau.mail().betreff()}"></dd>
+            </dl>
+            <div class="admin-mail__text" th:lang="${vorschau.mail().sprache().htmlTag()}">
+                <p th:text="${vorschau.mail().anrede()}"></p>
+                <p th:text="${vorschau.mail().text()}"></p>
+                <p><span class="admin-mail__knopf" th:text="${vorschau.mail().knopf()}"></span></p>
+                <p th:text="${vorschau.mail().hinweis()}"></p>
+                <p th:text="${vorschau.mail().gruss()}"></p>
+            </div>
+        </div>
+        <form class="card-footer admin-mail__aktion" method="post" th:action="@{/admin/gaeste/einladungen/testmail}">
+            <input type="hidden" name="sprache" th:value="${vorschau.mail().sprache().code()}">
+            <button class="btn" type="submit" th:text="#{admin.einladungen.testmail}"></button>
+            <span class="admin-mail__hinweis" th:text="#{admin.einladungen.testmail.hinweis}"></span>
+        </form>
+    </section>
+
+    <div class="admin-einladungen__abschluss">
+        <a class="btn btn-primary" th:if="${vorschau.startbar()}"
+           th:href="@{/admin/gaeste/einladungen/senden(stand=${vorschau.stand()})}"
+           th:text="#{admin.einladungen.senden(${vorschau.empfaenger()})}"></a>
+        <th:block th:unless="${vorschau.startbar()}">
+            <button class="btn btn-primary" type="button" disabled aria-describedby="nicht-startbar"
+                    th:text="#{admin.einladungen.senden(${vorschau.empfaenger()})}"></button>
+            <p id="nicht-startbar" th:if="${vorschau.laufAktiv()}">
+                <span th:text="#{admin.einladungen.lauf-aktiv}"></span>
+                <a th:href="@{/admin/versand}" th:text="#{admin.versand.zum-fortschritt}"></a>
+            </p>
+            <p id="nicht-startbar" th:unless="${vorschau.laufAktiv()}" th:text="#{admin.einladungen.keine}"></p>
+        </th:block>
+    </div>
+</main>
+
+<!--/* Warnung, solange das Vorschau-Gate Gaeste mit ihrem Link aufhaelt; auch auf der Bestaetigungsseite. */-->
+<div th:fragment="gate-warnung" class="alert admin-warnung" role="note" th:if="${vorschau.gateAktiv()}"
+     th:text="#{admin.einladungen.gate}"></div>
+</body>
+</html>
