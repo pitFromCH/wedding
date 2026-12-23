@@ -1,9 +1,9 @@
 package ch.janaclaudio.hochzeit.zugang.service;
 
+import ch.janaclaudio.hochzeit.common.KontoBenutzer;
 import ch.janaclaudio.hochzeit.zugang.repository.Konto;
 import ch.janaclaudio.hochzeit.zugang.repository.KontoRepository;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
-import org.springframework.security.core.userdetails.User;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
@@ -45,11 +45,10 @@ public class KontoDetailsService implements UserDetailsService {
      * programmatische Anmeldung, damit die {@code SessionRegistry} dieselben Principals sieht.
      */
     static UserDetails benutzer(Konto konto) {
-        return User.withUsername(konto.getEmail())
-                .password(konto.getPasswortHash())
-                .authorities(konto.getRollen().stream()
+        return new KontoBenutzer(konto.getEmail(), konto.getPasswortHash(),
+                konto.getRollen().stream()
                         .map(rolle -> new SimpleGrantedAuthority(ROLLEN_PRAEFIX + rolle.name()))
-                        .toList())
-                .build();
+                        .toList(),
+                konto.getSprache());
     }
 }

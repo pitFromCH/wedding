@@ -93,6 +93,7 @@ context:
 - `fehlerkarte-mit-ziel` ist die allgemeine Fehlerkarte; `fehlerkarte` ruft sie mit „Zur Homepage“ auf.
 - FR/IT/EN-Texte sind neu formuliert und noch nicht gegengelesen.
 - `./mvnw clean verify` nach den Review-Korrekturen: 439 Tests, 0 Fehler, 0 übersprungen.
+- Nach dem Browser-Check (2026-12-23): Die Gäste-Seite erschien in der Browser- statt in der Profilsprache. Neu gilt nach dem Einlösen des Links die Sprache der Link-Seite, und der Login übernimmt die Profilsprache, solange kein Sprach-Cookie besteht (AR-23). Danach 441 Tests grün.
 
 ## Spec Change Log
 

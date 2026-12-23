@@ -65,6 +65,9 @@ class LinkController {
         }
         if (ergebnis.stand() == Einloesung.Stand.EINGELOEST) {
             anmeldung.anmelden(ergebnis.benutzer(), request, response);
+            // Die Gaeste-Seite erscheint in derselben Sprache wie die Link-Seite.
+            Sprache gewaehlt = sprache(anzeigesprache);
+            SprachKonfiguration.merke(request, response, gewaehlt != null ? gewaehlt : ergebnis.sprache());
             return "redirect:/gast";
         }
         return anzeigen(ergebnis, erneut, token, sprache(anzeigesprache), csrf, request, response, model);

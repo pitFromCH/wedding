@@ -280,6 +280,49 @@ class LinkSeitenIT {
     }
 
     @Test
+    void gaesteSeiteNachDemSetzenInDerSpracheDerLinkSeite() throws Exception {
+        // Browser auf Deutsch, Profil Italienisch: die Sprache der Link-Seite gilt weiter.
+        Gast anna = gast("anna@x.ch", Sprache.IT);
+        link(anna.konto(), TOKEN, Duration.ofDays(14));
+        assertThat(setzen(PASSWORT, PASSWORT, "it").statusCode()).isEqualTo(302);
+        assertThat(gast.get("/gast").body()).contains("<html lang=\"it-CH\"", ">Benvenuti</h1>");
+
+        // Auf der Link-Seite umgeschaltet: die gewaehlte Sprache gilt weiter, nicht das Profil.
+        Gast berta = gast("berta@x.ch", Sprache.IT);
+        link(berta.konto(), TOKEN + "2", Duration.ofDays(14));
+        Browser zweiter = Browser.http(port, KONTEXT);
+        HttpResponse<String> seite = zweiter.get("/link/" + TOKEN + "2?lang=en");
+        zweiter.post("/link/" + TOKEN + "2", Map.of("passwort", PASSWORT, "wiederholung", PASSWORT,
+                "anzeigesprache", "en", "_csrf", csrf(seite)));
+        assertThat(zweiter.get("/gast").body()).contains("<html lang=\"en\"", ">Welcome</h1>");
+    }
+
+    @Test
+    void loginUebernimmtProfilspracheNurOhneEigeneWahl() throws Exception {
+        Gast anna = gast("anna@x.ch", Sprache.IT);
+        jdbc.update("UPDATE konto SET passwort_hash = ? WHERE id = ?", passwortEncoder.encode(PASSWORT), anna.konto());
+
+        Browser ohneWahl = Browser.http(port, KONTEXT);
+        ohneWahl.post("/login", Map.of(
+                "email", "anna@x.ch", "passwort", PASSWORT, "_csrf", csrf(ohneWahl.get("/login"))));
+        assertThat(ohneWahl.get("/gast").body()).contains("<html lang=\"it-CH\"", ">Benvenuti</h1>");
+        // Umschalten auf der Gaeste-Seite bleibt fuer weitere Seiten.
+        ohneWahl.get("/gast?lang=fr");
+        assertThat(ohneWahl.get("/gast").body()).contains("<html lang=\"fr-CH\"");
+
+        Browser mitWahl = Browser.http(port, KONTEXT);
+        mitWahl.post("/login", Map.of(
+                "email", "anna@x.ch", "passwort", PASSWORT, "_csrf", csrf(mitWahl.get("/login?lang=en"))));
+        assertThat(mitWahl.get("/gast").body()).contains("<html lang=\"en\"");
+
+        // Fehlgeschlagener Login verraet und merkt keine Sprache.
+        Browser falsch = Browser.http(port, KONTEXT);
+        falsch.post("/login", Map.of(
+                "email", "anna@x.ch", "passwort", "falsch-falsch", "_csrf", csrf(falsch.get("/login"))));
+        assertThat(falsch.cookie("sprache")).isEmpty();
+    }
+
+    @Test
     void sperrenBeendetDieNeueSession() throws Exception {
         Gast anna = gast("anna@x.ch", Sprache.DE);
         link(anna.konto(), TOKEN, Duration.ofDays(14));

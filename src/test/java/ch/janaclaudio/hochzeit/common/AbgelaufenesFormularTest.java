@@ -149,7 +149,7 @@ class AbgelaufenesFormularTest {
             session.setAttribute(SicherheitsKonfiguration.ZIEL_NACH_LOGIN, gemerkt);
         }
 
-        new ZielNachRolle().onAuthenticationSuccess(anfrage, antwort,
+        new ZielNachRolle(new SprachKonfiguration("").localeResolver()).onAuthenticationSuccess(anfrage, antwort,
                 new TestingAuthenticationToken("x", "y", "ROLE_" + rolle));
 
         assertThat(session.getAttribute(SicherheitsKonfiguration.ZIEL_NACH_LOGIN)).as("aufgeraeumt").isNull();

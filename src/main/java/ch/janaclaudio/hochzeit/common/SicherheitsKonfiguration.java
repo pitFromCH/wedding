@@ -37,6 +37,7 @@ import org.springframework.security.web.csrf.MissingCsrfTokenException;
 import org.springframework.security.web.firewall.HttpStatusRequestRejectedHandler;
 import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter.ReferrerPolicy;
 import org.springframework.security.web.firewall.RequestRejectedHandler;
+import org.springframework.web.servlet.LocaleResolver;
 
 /**
  * Spring Security: Form-Login unter {@code /login} (Felder {@code email}, {@code passwort}),
@@ -71,7 +72,8 @@ public class SicherheitsKonfiguration {
     static final String CSRF_PARAMETER = "_csrf";
 
     @Bean
-    SecurityFilterChain sicherheitsKette(HttpSecurity http, SessionRegistry sessionRegistry) throws Exception {
+    SecurityFilterChain sicherheitsKette(HttpSecurity http, SessionRegistry sessionRegistry,
+            LocaleResolver sprachen) throws Exception {
         http
                 .authorizeHttpRequests(regeln -> regeln
                         .dispatcherTypeMatchers(DispatcherType.ERROR, DispatcherType.FORWARD).permitAll()
@@ -85,7 +87,7 @@ public class SicherheitsKonfiguration {
                         .usernameParameter("email")
                         .passwordParameter("passwort")
                         .failureUrl(LOGIN_FEHLER)
-                        .successHandler(new ZielNachRolle())
+                        .successHandler(new ZielNachRolle(sprachen))
                         .permitAll())
                 .logout(logout -> logout
                         .logoutUrl(LOGOUT)
@@ -267,12 +269,18 @@ public class SicherheitsKonfiguration {
      * abgelaufenen Session ({@link AbgelaufenesFormular}), eine unter {@code /admin} nur fuer
      * ADMINISTRATOR; sonst ADMINISTRATOR nach {@code /admin}, alle anderen nach {@code /gast}. Die
      * gemerkte Formularseite wird in jedem Fall aus der Session entfernt.
+     *
+     * <p>Hat der Browser noch keine Sprache gewaehlt (kein Cookie), gilt ab jetzt die Profilsprache des
+     * Kontos ({@link KontoBenutzer}).
      */
     static class ZielNachRolle extends SavedRequestAwareAuthenticationSuccessHandler {
 
         private static final String ADMIN_AUTHORITY = "ROLE_" + Rolle.ADMINISTRATOR.name();
 
-        ZielNachRolle() {
+        private final LocaleResolver sprachen;
+
+        ZielNachRolle(LocaleResolver sprachen) {
+            this.sprachen = sprachen;
             setDefaultTargetUrl(GAST_START);
         }
 
@@ -286,6 +294,10 @@ public class SicherheitsKonfiguration {
                 if (formularseite instanceof String ziel) {
                     request.setAttribute(ZIEL_NACH_LOGIN, ziel);
                 }
+            }
+            if (authentication.getPrincipal() instanceof KontoBenutzer konto
+                    && !SprachKonfiguration.hatGewaehlt(request)) {
+                sprachen.setLocale(request, response, konto.sprache().locale());
             }
             super.onAuthenticationSuccess(request, response, authentication);
         }

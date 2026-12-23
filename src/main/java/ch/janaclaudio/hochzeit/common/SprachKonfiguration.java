@@ -1,6 +1,8 @@
 package ch.janaclaudio.hochzeit.common;
 
+import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import java.time.Duration;
 import java.util.List;
 import java.util.Locale;
@@ -18,10 +20,13 @@ import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 import org.springframework.web.servlet.i18n.CookieLocaleResolver;
 import org.springframework.web.servlet.i18n.LocaleChangeInterceptor;
+import org.springframework.web.servlet.support.RequestContextUtils;
+import org.springframework.web.util.WebUtils;
 
 /**
  * Sprachwahl: Parameter {@code lang} (Umschalter) vor Cookie {@code sprache} vor
- * {@code Accept-Language} vor DE. Nur {@link Sprache} ist zulaessig; andere Werte werden
+ * {@code Accept-Language} vor DE. Ohne eigene Wahl merkt sich die Anmeldung die Profilsprache des
+ * Kontos im Cookie (AR-23). Nur {@link Sprache} ist zulaessig; andere Werte werden
  * still ignoriert (kein 500).
  */
 @Configuration(proxyBeanMethods = false)
@@ -84,6 +89,17 @@ public class SprachKonfiguration implements WebMvcConfigurer {
         // Der CookieLocaleResolver liest die Sprache aus diesem Attribut, sobald es gesetzt ist.
         request.setAttribute(CookieLocaleResolver.LOCALE_REQUEST_ATTRIBUTE_NAME, sprache.locale());
         return sprache;
+    }
+
+    /** Merkt {@code sprache} im Cookie wie der Umschalter (z. B. die Sprache der eingeloesten Link-Seite). */
+    public static void merke(HttpServletRequest request, HttpServletResponse response, Sprache sprache) {
+        RequestContextUtils.getLocaleResolver(request).setLocale(request, response, sprache.locale());
+    }
+
+    /** {@code true}, wenn der Browser ein Cookie mit einer unterstuetzten Sprache schickt. */
+    static boolean hatGewaehlt(HttpServletRequest request) {
+        Cookie cookie = WebUtils.getCookie(request, COOKIE);
+        return cookie != null && unterstuetzt(cookie.getValue()) != null;
     }
 
     /** Erste unterstuetzte Sprache aus {@code Accept-Language}, sonst DE. */
