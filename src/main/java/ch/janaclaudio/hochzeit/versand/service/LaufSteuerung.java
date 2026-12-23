@@ -16,6 +16,7 @@ import java.util.Optional;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.PessimisticLockingFailureException;
 import org.springframework.data.domain.Limit;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -24,7 +25,8 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 /**
  * Massenlauf starten und takten: entscheidet vor jeder MASSE-Mail neu, ob sie jetzt hinausdarf (Etappe,
- * Pause, Tageskontingent), und beendet den Lauf nach dem letzten Auftrag. Aller Zustand steht in der
+ * Pause, Tageskontingent), beendet den Lauf nach dem letzten Auftrag und bricht ihn ab. Takten und Abbrechen
+ * sperren den Lauf in der Datenbank und laufen darum nacheinander. Aller Zustand steht in der
  * Datenbank und uebersteht einen Neustart. Laeuft ohne Anmeldung (Scheduler); die Pruefung auf
  * ADMINISTRATOR macht {@link Massenversand}.
  */
@@ -32,8 +34,6 @@ import org.springframework.transaction.support.TransactionTemplate;
 class LaufSteuerung {
 
     private static final Logger LOG = LoggerFactory.getLogger(LaufSteuerung.class);
-
-    static final List<AuftragStatus> VERARBEITET = List.of(AuftragStatus.GESENDET, AuftragStatus.FEHLGESCHLAGEN);
 
     private final MailLaufRepository laeufe;
     private final MailAuftragRepository auftraege;
@@ -76,8 +76,9 @@ class LaufSteuerung {
     private long neuerLauf(MailLauf lauf) {
         try {
             return laeufe.saveAndFlush(lauf).getId();
-        } catch (DataIntegrityViolationException e) {
-            // Erwartet: uk_mail_lauf_aktiv, ein gleichzeitiger Start war schneller. Nur der Typ, keine Werte.
+        } catch (DataIntegrityViolationException | PessimisticLockingFailureException e) {
+            // Erwartet: uk_mail_lauf_aktiv, ein gleichzeitiger Start war schneller. MariaDB meldet das bei mehreren
+            // Wartenden manchmal als Deadlock. Nur der Typ, keine Werte.
             LOG.warn("Lauf nicht angelegt: {}", e.getMostSpecificCause().getClass().getName());
             throw new LaufAktivException();
         }
@@ -88,22 +89,27 @@ class LaufSteuerung {
      * Tageskontingent. Beginnt nach einer vollen Etappe die Pause und beendet einen fertigen Lauf.
      */
     Optional<Long> naechsterAuftrag() {
+        // Zwei Transaktionen: die Sperre muss die erste Abfrage sein (siehe MailLaufRepository.findeMitSperre).
+        Optional<Long> aktiv = aktiverLauf();
+        if (aktiv.isEmpty()) {
+            return Optional.empty();
+        }
         return Optional.ofNullable(neueTransaktion.execute(status ->
-                laeufe.findByAktivTrue().map(this::naechsterAuftrag).orElse(null)));
+                laeufe.findeMitSperre(aktiv.get()).filter(MailLauf::laeuft).map(this::naechsterAuftrag).orElse(null)));
+    }
+
+    private Optional<Long> aktiverLauf() {
+        return Optional.ofNullable(neueTransaktion.execute(status -> laeufe.aktiveId().orElse(null)));
     }
 
     private Long naechsterAuftrag(MailLauf lauf) {
         Instant jetzt = uhr.instant();
         List<Long> offen = auftraege.offeneIdsImLauf(lauf.getId(), Limit.of(1));
         if (offen.isEmpty()) {
-            if (auftraege.countByLaufIdAndStatusIn(lauf.getId(), List.of(AuftragStatus.IN_VERSAND)) == 0) {
-                lauf.beenden(jetzt);
-                LOG.info("Lauf {} beendet", lauf.getId());
-            }
+            beendeWennNichtsMehrAussteht(lauf, jetzt);
             return null;
         }
-        int etappe = (int) (auftraege.countByLaufIdAndStatusIn(lauf.getId(), VERARBEITET)
-                / lauf.getEtappengroesse()) + 1;
+        int etappe = (int) (auftraege.verarbeitetImLauf(lauf.getId()) / lauf.getEtappengroesse()) + 1;
         boolean neueEtappe = etappe > lauf.getEtappe();
         if (neueEtappe) {
             if (lauf.getNaechsteEtappeAb() == null) {
@@ -121,6 +127,46 @@ class LaufSteuerung {
             lauf.starteEtappe(etappe);
         }
         return offen.getFirst();
+    }
+
+    /** Nur Mails aus der Reihe des Laufs zaehlen; ein erneutes Senden haelt das Ende nicht auf. */
+    private void beendeWennNichtsMehrAussteht(MailLauf lauf, Instant jetzt) {
+        if (!auftraege.existsByLaufIdAndPrioritaetAndStatusIn(lauf.getId(), Prioritaet.MASSE,
+                List.of(AuftragStatus.OFFEN, AuftragStatus.IN_VERSAND))) {
+            lauf.beenden(jetzt);
+            LOG.info("Lauf {} beendet", lauf.getId());
+        }
+    }
+
+    /**
+     * Bricht den Lauf sofort ab: Offene MASSE-Auftraege gehen nicht mehr hinaus. Eine schon begonnene Mail wird
+     * fertig gesendet; erst danach endet der Lauf (im naechsten Takt), damit seine Zahlen stimmen.
+     */
+    AbbruchErgebnis brichAb(long laufId) {
+        AbbruchErgebnis ergebnis = neueTransaktion.execute(status -> {
+            Optional<MailLauf> lauf = laeufe.findeMitSperre(laufId);
+            if (lauf.isEmpty() || !lauf.get().laeuft()) {
+                return nichtsAbgebrochen(laufId);
+            }
+            List<MailAuftrag> offen = auftraege.sperreOffene(laufId);
+            if (offen.isEmpty()) {
+                return nichtsAbgebrochen(laufId);
+            }
+            offen.forEach(MailAuftrag::abbrechen);
+            LOG.info("Lauf {} abgebrochen, {} Auftraege nicht gesendet", laufId, offen.size());
+            beendeWennNichtsMehrAussteht(lauf.get(), uhr.instant());
+            return AbbruchErgebnis.ABGEBROCHEN;
+        });
+        return ergebnis;
+    }
+
+    /** Warum der Lauf keine offenen Auftraege hat: neuerer Lauf, schon abgebrochen oder fertig. */
+    AbbruchErgebnis nichtsAbgebrochen(long laufId) {
+        if (laeufe.aktiveId().filter(id -> id != laufId).isPresent()) {
+            return AbbruchErgebnis.ANDERER_LAUF;
+        }
+        return auftraege.existsByLaufIdAndStatus(laufId, AuftragStatus.ABGEBROCHEN)
+                ? AbbruchErgebnis.SCHON_ABGEBROCHEN : AbbruchErgebnis.SCHON_FERTIG;
     }
 
     /** Ob heute schon so viele Mails (auch einzelne und Testmails) hinausgingen wie erlaubt. */

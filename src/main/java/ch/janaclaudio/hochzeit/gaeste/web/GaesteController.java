@@ -34,8 +34,9 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 /**
  * Gaeste-Liste, Formular „Gast erfassen/bearbeiten“ und Bestaetigungsseiten fuer Sperren,
  * Reaktivieren und Loeschen als eigene Seiten (ohne JavaScript). Aktionen per POST mit CSRF und
- * Post/Redirect/Get mit Flash-Meldung ({@code meldung} bzw. {@code fehler}); bei Formularfehlern
+ * Post/Redirect/Get mit Flash-Meldung ({@code meldung}, {@code hinweis} oder {@code fehler}); bei Formularfehlern
  * bleiben die Eingaben erhalten. „Neuen Link senden“ sendet ohne Bestaetigungsschritt direkt.
+ * Nach dem Bearbeiten geht es zur Liste oder, mit {@code zurueck=versand}, zum Versandfortschritt.
  * Fachlogik liegt in {@link GaesteVerwaltung}.
  */
 @Controller
@@ -85,7 +86,7 @@ class GaesteController {
     @GetMapping("/neu")
     String neu(Model model) {
         model.addAttribute(FORMULAR_OBJEKT, new GastFormular());
-        return formularSeite(model, null);
+        return formularSeite(model, null, Ruecksprung.LISTE);
     }
 
     @PostMapping("/neu")
@@ -93,35 +94,37 @@ class GaesteController {
             Model model, RedirectAttributes flash, Locale locale) {
         pruefeAdminBestaetigung(formular, List.of(), bindung, locale);
         if (bindung.hasErrors()) {
-            return formularSeite(model, null);
+            return formularSeite(model, null, Ruecksprung.LISTE);
         }
         try {
             gaeste.erfassen(formular.daten());
         } catch (EmailVergebenException e) {
             emailVergeben(bindung, locale);
-            return formularSeite(model, null);
+            return formularSeite(model, null, Ruecksprung.LISTE);
         }
         flash.addFlashAttribute("meldung", text("admin.gaeste.erfasst", locale, formular.anzeigename()));
         return ZUR_LISTE;
     }
 
     @GetMapping("/{id:[0-9]+}")
-    String bearbeiten(@PathVariable long id, Model model) {
+    String bearbeiten(@PathVariable long id, @RequestParam(required = false) String zurueck, Model model) {
         GastAnsicht gast = gaeste.finde(id).orElseThrow(GaesteController::nichtGefunden);
         model.addAttribute(FORMULAR_OBJEKT, GastFormular.aus(gast));
-        return formularSeite(model, id);
+        return formularSeite(model, id, Ruecksprung.von(zurueck));
     }
 
     @PostMapping("/{id:[0-9]+}")
     String speichern(@PathVariable long id, @Valid @ModelAttribute(FORMULAR_OBJEKT) GastFormular formular,
-            BindingResult bindung, Model model, RedirectAttributes flash, Locale locale) {
+            BindingResult bindung, @RequestParam(required = false) String zurueck, Model model,
+            RedirectAttributes flash, Locale locale) {
+        Ruecksprung ziel = Ruecksprung.von(zurueck);
         GastAnsicht bisher = gaeste.finde(id).orElseThrow(GaesteController::nichtGefunden);
         pruefeAdminBestaetigung(formular, bisher.rollen(), bindung, locale);
         if (formular.getHaushaltVersion() == null || formular.getKontoVersion() == null) {
             konflikt(bindung, locale);
         }
         if (bindung.hasErrors()) {
-            return formularSeite(model, id);
+            return formularSeite(model, id, ziel);
         }
         try {
             gaeste.aendern(id, formular.getHaushaltVersion(), formular.getKontoVersion(), formular.daten());
@@ -129,13 +132,13 @@ class GaesteController {
             throw nichtGefunden();
         } catch (GastKonfliktException e) {
             konflikt(bindung, locale);
-            return formularSeite(model, id);
+            return formularSeite(model, id, ziel);
         } catch (EmailVergebenException e) {
             emailVergeben(bindung, locale);
-            return formularSeite(model, id);
+            return formularSeite(model, id, ziel);
         }
         flash.addFlashAttribute("meldung", text("admin.gaeste.gespeichert", locale, formular.anzeigename()));
-        return ZUR_LISTE;
+        return "redirect:" + ziel.pfad();
     }
 
     // ------------------------------------------- Sperren, Reaktivieren, Loeschen
@@ -187,6 +190,7 @@ class GaesteController {
         String schluessel = "admin.gaeste.link." + ergebnis.ergebnis().name();
         flash.addFlashAttribute(switch (ergebnis.ergebnis()) {
             case GESENDET -> "meldung";
+            case NOCH_UNTERWEGS -> "hinweis";
             case FEHLGESCHLAGEN, GESPERRT, PASSWORT_GESETZT -> "fehler";
         }, text(schluessel, locale, ergebnis.anzeigename()));
         return ZUR_LISTE;
@@ -234,7 +238,8 @@ class GaesteController {
         bindung.reject("konflikt", text("admin.gaeste.fehler.konflikt", locale));
     }
 
-    private static String formularSeite(Model model, Long id) {
+    private static String formularSeite(Model model, Long id, Ruecksprung zurueck) {
+        model.addAttribute("zurueck", zurueck);
         model.addAttribute("id", id);
         model.addAttribute("rollenAuswahl", GaesteVerwaltung.ROLLEN_REIHENFOLGE);
         return FORMULAR;

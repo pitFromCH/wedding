@@ -10,11 +10,16 @@ import ch.janaclaudio.hochzeit.common.Sprache;
 import ch.janaclaudio.hochzeit.gaeste.service.Einladungen;
 import ch.janaclaudio.hochzeit.gaeste.service.EmpfaengerGeaendertException;
 import ch.janaclaudio.hochzeit.gaeste.service.GaesteVerwaltung;
+import ch.janaclaudio.hochzeit.gaeste.service.GastAnsicht;
 import ch.janaclaudio.hochzeit.gaeste.service.GastDaten;
+import ch.janaclaudio.hochzeit.gaeste.service.LinkErgebnis;
 import ch.janaclaudio.hochzeit.testbasis.Testdaten;
 import ch.janaclaudio.hochzeit.testbasis.UhrKontext.StellbareUhr;
+import ch.janaclaudio.hochzeit.versand.service.AbbruchErgebnis;
 import ch.janaclaudio.hochzeit.versand.service.Ausgang;
 import ch.janaclaudio.hochzeit.versand.service.Empfaenger;
+import ch.janaclaudio.hochzeit.versand.service.ErneutErgebnis;
+import ch.janaclaudio.hochzeit.versand.service.Fehlergrund;
 import ch.janaclaudio.hochzeit.versand.service.Fortschritt;
 import ch.janaclaudio.hochzeit.versand.service.Fortschritt.EtappenZustand;
 import ch.janaclaudio.hochzeit.versand.service.Fortschritt.Zustand;
@@ -32,10 +37,12 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.Callable;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.CyclicBarrier;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 import java.util.stream.IntStream;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -48,9 +55,10 @@ import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 
 /**
- * Massenlauf (Story 3.6) gegen eine echte Datenbank mit stellbarer Uhr: Etappen zu 3, Pause 1 Minute,
- * Tageskontingent 8. SMTP ist ersetzt und merkt sich die Empfaenger in der Reihenfolge des Versands. Laeuft
- * ueber {@link MassenversandMariaDbIT} und {@link MassenversandPostgresIT}; der Scheduler laeuft nur von Hand.
+ * Massenlauf (Story 3.6), Abbrechen und erneutes Senden (Story 3.7) gegen eine echte Datenbank mit stellbarer
+ * Uhr: Etappen zu 3, Pause 1 Minute, Tageskontingent 8, Sofortversand wartet hoechstens 2 Sekunden. SMTP ist
+ * ersetzt und merkt sich die Empfaenger in der Reihenfolge des Versands. Laeuft ueber
+ * {@link MassenversandMariaDbIT} und {@link MassenversandPostgresIT}; der Scheduler laeuft nur von Hand.
  */
 @WithMockUser(roles = "ADMINISTRATOR")
 abstract class MassenversandIT {
@@ -82,7 +90,7 @@ abstract class MassenversandIT {
     private final List<String> gesendet = Collections.synchronizedList(new ArrayList<>());
 
     /** Laeuft nach jeder gesendeten Mail (z. B. um mitten in einer Etappe etwas auszuloesen). */
-    private Runnable nachJederMail = () -> { };
+    private volatile Runnable nachJederMail = () -> { };
 
     @BeforeEach
     void leer() {
@@ -443,7 +451,460 @@ abstract class MassenversandIT {
         assertThat(massenversand.fortschritt()).isEmpty();
     }
 
+    // --------------------------------------------------------------------- Abbrechen
+
+    @Test
+    void abbrechenInDerPauseWirktSofortUndEinNeuerLaufDarfStarten() {
+        gaeste(7);
+        starten();
+        versand.sendeOffene();
+        long lauf = stand().laufId();
+        assertThat(massenversand.offeneImLauf(lauf)).isEqualTo(4);
+        assertThat(stand().offeneEmpfaenger()).as("waehrend des Laufs nicht ermittelt").isZero();
+
+        assertThat(massenversand.abbrechen(lauf)).isEqualTo(AbbruchErgebnis.ABGEBROCHEN);
+
+        pruefe(Zustand.ABGEBROCHEN, 3, 1);
+        assertThat(massenversand.laeuft()).isFalse();
+        assertThat(stand().etappen()).containsExactly(EtappenZustand.ERLEDIGT, EtappenZustand.ABGEBROCHEN,
+                EtappenZustand.ABGEBROCHEN);
+        assertThat(stand().offeneEmpfaenger()).isEqualTo(4)
+                .isEqualTo(einladungen.vorschau(Optional.empty()).empfaenger());
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM mail_auftrag WHERE status = 'ABGEBROCHEN'"
+                + " AND anrede IS NULL", Long.class)).isEqualTo(4);
+
+        // Doppelklick, Neustart und die naechste Etappe aendern nichts mehr.
+        assertThat(massenversand.abbrechen(lauf)).isEqualTo(AbbruchErgebnis.SCHON_ABGEBROCHEN);
+        assertThat(massenversand.offeneImLauf(lauf)).isZero();
+        assertThat(versand.raeumeNachNeustartAuf()).isZero();
+        uhr.vor(Duration.ofHours(1));
+        assertThat(versand.sendeOffene()).isZero();
+        pruefe(Zustand.ABGEBROCHEN, 3, 1);
+
+        gaeste.erfassen(daten("neu@x.ch"));
+        assertThat(stand().offeneEmpfaenger()).as("auch neu erfasste").isEqualTo(5);
+        starten();
+        assertThat(massenversand.abbrechen(lauf)).as("alte Bestaetigung").isEqualTo(AbbruchErgebnis.ANDERER_LAUF);
+        assertThat(massenversand.offeneImLauf(stand().laufId())).isEqualTo(5);
+        versand.sendeOffene();
+        uhr.vor(Duration.ofMinutes(1));
+        uhr.stelle(uhr.instant().plus(Duration.ofDays(1)));
+        versand.sendeOffene();
+        pruefe(Zustand.FERTIG, 5, 2);
+        assertThat(gesendet).as("niemand doppelt").doesNotHaveDuplicates().hasSize(8);
+        gaeste.erfassen(daten("spaeter@x.ch"));
+        assertThat(stand().offeneEmpfaenger()).as("Lauf ohne Fehler").isZero();
+    }
+
+    @Test
+    void abbrechenBeiErreichtemKontingent() {
+        long einzel = kontoVon(gaeste.erfassen(daten("einzel@x.ch")).id());
+        for (int i = 0; i < 7; i++) {
+            versand.sendeLinkSofort(einzel, "Eva");
+        }
+        gaeste(3);
+        starten();
+        versand.sendeOffene();
+        pruefe(Zustand.KONTINGENT, 1, 1);
+
+        assertThat(massenversand.abbrechen(stand().laufId())).isEqualTo(AbbruchErgebnis.ABGEBROCHEN);
+
+        pruefe(Zustand.ABGEBROCHEN, 1, 1);
+    }
+
+    @Test
+    void abbrechenZuSpaetAendertNichts() {
+        gaeste(2);
+        starten();
+        versand.sendeOffene();
+
+        assertThat(massenversand.abbrechen(stand().laufId())).isEqualTo(AbbruchErgebnis.SCHON_FERTIG);
+        assertThat(massenversand.abbrechen(-1)).isEqualTo(AbbruchErgebnis.SCHON_FERTIG);
+
+        pruefe(Zustand.FERTIG, 2, 1);
+    }
+
+    @Test
+    void abbrechenLaesstEinzelneMailsStehen() {
+        long einzel = kontoVon(gaeste.erfassen(daten("einzel@x.ch")).id());
+        starten();
+        versand.neuerLinkAuftrag(einzel, "Eva");
+
+        massenversand.abbrechen(stand().laufId());
+
+        assertThat(versand.sendeOffene()).isEqualTo(1);
+        assertThat(gesendet).containsExactly("einzel@x.ch");
+    }
+
+    /** Der erneut freigegebene Auftrag gehoert zum selben Lauf, ist aber EINZEL. */
+    @Test
+    void abbrechenLaesstFreigegebeneMailDesselbenLaufsStehen() {
+        long id = gaeste.erfassen(daten("kaputt@x.ch")).id();
+        gaeste(5);
+        starten();
+        versand.sendeOffene();
+        long lauf = stand().laufId();
+        long auftrag = stand().fehler().getFirst().auftragId();
+        korrigiere(id, "richtig@x.ch");
+        jdbc.update("UPDATE mail_auftrag SET status = 'OFFEN', prioritaet = 'EINZEL', fehler = NULL WHERE id = ?",
+                auftrag);
+
+        assertThat(massenversand.abbrechen(lauf)).isEqualTo(AbbruchErgebnis.ABGEBROCHEN);
+
+        assertThat(jdbc.queryForObject("SELECT status FROM mail_auftrag WHERE id = ?", String.class, auftrag))
+                .isEqualTo("OFFEN");
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM mail_auftrag WHERE lauf_id = ?"
+                + " AND status = 'ABGEBROCHEN' AND prioritaet = 'MASSE'", Long.class, lauf)).isEqualTo(3);
+        assertThat(versand.sendeOffene()).isEqualTo(1);
+        assertThat(gesendet).containsExactly("gast1@x.ch", "gast2@x.ch", "richtig@x.ch");
+        pruefe(Zustand.ABGEBROCHEN, 3, 1);
+    }
+
+    @Test
+    void nichtMehrAbbrechbarWennNurNochDieLetzteMailUnterwegsIst() {
+        gaeste(2);
+        starten();
+        List<Boolean> abbrechbar = new ArrayList<>();
+        nachJederMail = () -> abbrechbar.add(stand().abbrechbar());
+
+        versand.sendeOffene();
+
+        assertThat(abbrechbar).containsExactly(true, false);
+    }
+
+    /** Eine Mail steckt gerade in SMTP: Abbrechen wartet nicht darauf, sie geht noch hinaus, sonst keine. */
+    @Test
+    void abbrechenMittenInDerEtappeLaesstNurDieBegonneneMailHinaus() throws Exception {
+        gaeste(5);
+        starten();
+        long lauf = stand().laufId();
+        CountDownLatch inSmtp = new CountDownLatch(1);
+        CountDownLatch weiter = new CountDownLatch(1);
+        nachJederMail = () -> {
+            if (gesendet.size() == 2) {
+                inSmtp.countDown();
+                warte(weiter);
+            }
+        };
+        try (ExecutorService scheduler = Executors.newSingleThreadExecutor()) {
+            Future<Integer> durchgang = scheduler.submit(versand::sendeOffene);
+            try {
+                warte(inSmtp);
+                assertThat(massenversand.abbrechen(lauf)).isEqualTo(AbbruchErgebnis.ABGEBROCHEN);
+                assertThat(durchgang.isDone()).isFalse();
+                assertThat(stand().zustand()).isEqualTo(Zustand.WIRD_ABGEBROCHEN);
+                assertThat(stand().laeuft()).isTrue();
+                assertThat(stand().abbrechbar()).isFalse();
+                assertThatThrownBy(this::starten).isInstanceOf(LaufAktivException.class);
+            } finally {
+                weiter.countDown();
+            }
+            assertThat(durchgang.get()).isEqualTo(2);
+        }
+
+        pruefe(Zustand.ABGEBROCHEN, 2, 1);
+        assertThat(gesendet).containsExactly("gast1@x.ch", "gast2@x.ch");
+        assertThat(massenversand.laeuft()).isFalse();
+    }
+
+    @Test
+    void neustartWaehrendDesAbbruchsBeendetDenLauf() {
+        gaeste(3);
+        starten();
+        jdbc.update("UPDATE mail_auftrag SET status = 'IN_VERSAND' WHERE id = (SELECT * FROM"
+                + " (SELECT MIN(id) FROM mail_auftrag) m)");
+        massenversand.abbrechen(stand().laufId());
+        assertThat(massenversand.laeuft()).isTrue();
+
+        versand.raeumeNachNeustartAuf();
+        assertThat(versand.sendeOffene()).isZero();
+
+        pruefe(Zustand.ABGEBROCHEN, 0, 1);
+        assertThat(stand().fehler()).extracting(Fortschritt.Fehler::grund).containsExactly(Fehlergrund.NEUSTART);
+    }
+
+    @Test
+    void abbrechenGegenDenLaufendenSchedulerOhneFehlerUndOhneDoppelteMail() throws Exception {
+        for (int runde = 0; runde < 15; runde++) {
+            leer();
+            gesendet.clear();
+            gaeste(5);
+            starten();
+            long lauf = stand().laufId();
+            int ab = runde % 5;
+            CountDownLatch los = new CountDownLatch(1);
+            nachJederMail = () -> {
+                if (gesendet.size() > ab) {
+                    los.countDown();
+                }
+            };
+            try (ExecutorService scheduler = Executors.newSingleThreadExecutor()) {
+                Future<Integer> durchgang = scheduler.submit(versand::sendeOffene);
+                if (ab < 3) {
+                    warte(los);
+                }
+                massenversand.abbrechen(lauf);
+                durchgang.get();
+            }
+            versand.sendeOffene();
+
+            assertThat(massenversand.laeuft()).isFalse();
+            assertThat(gesendet).doesNotHaveDuplicates().hasSize(stand().gesendet());
+            assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM mail_auftrag WHERE status IN"
+                    + " ('GESENDET', 'ABGEBROCHEN')", Long.class)).isEqualTo(5);
+        }
+    }
+
+    // ----------------------------------------------------------------- Erneut senden
+
+    @Test
+    void korrigierteAdresseBekommtDieEinladungUndDieZahlenStimmen() {
+        long id = gaeste.erfassen(daten("kaputt@x.ch")).id();
+        gaeste(1);
+        starten();
+        versand.sendeOffene();
+        Fortschritt.Fehler fehler = stand().fehler().getFirst();
+        assertThat(fehler.gast().email()).isEqualTo("kaputt@x.ch");
+        assertThat(fehler.gast().haushaltId()).isEqualTo(id);
+        assertThat(fehler.grund()).isEqualTo(Fehlergrund.SONST);
+        assertThat(fehler.erneutMoeglich()).isTrue();
+
+        ErneutErgebnis nochmals = massenversand.erneutSenden(fehler.auftragId());
+        assertThat(nochmals.gesendet()).isFalse();
+        assertThat(nochmals.grund()).isEqualTo(Fehlergrund.SONST);
+        assertThat(stand().fehlgeschlagen()).isEqualTo(1);
+
+        korrigiere(id, "richtig@x.ch");
+        assertThat(stand().fehler().getFirst().gast().email()).isEqualTo("richtig@x.ch");
+        assertThat(massenversand.erneutSenden(fehler.auftragId()).gesendet()).isTrue();
+
+        assertThat(gesendet).containsExactly("gast1@x.ch", "richtig@x.ch");
+        assertThat(stand().fehler()).isEmpty();
+        assertThat(stand().offeneEmpfaenger()).isZero();
+        pruefe(Zustand.FERTIG, 2, 1);
+        assertThat(gaeste.finde(id).orElseThrow().einladung()).isEqualTo("LINK_OFFEN");
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM mail_auftrag WHERE anrede IS NOT NULL", Long.class))
+                .isZero();
+        assertThat(massenversand.erneutSenden(fehler.auftragId()).grund()).as("veraltete Seite")
+                .isEqualTo(Fehlergrund.SCHON_EINGELADEN);
+        assertThat(gesendet).hasSize(2);
+    }
+
+    /** Waehrend der Auftrag erneut in Versand ist, darf der Takt die Etappe nicht wieder oeffnen. */
+    @Test
+    void erneutSendenInDerPauseLaesstPauseUndEtappeUnveraendert() {
+        long id = gaeste.erfassen(daten("kaputt@x.ch")).id();
+        gaeste(4);
+        starten();
+        assertThat(versand.sendeOffene()).isEqualTo(3);
+        long auftrag = stand().fehler().getFirst().auftragId();
+        korrigiere(id, "richtig@x.ch");
+        uhr.vor(Duration.ofSeconds(20));
+        List<Fortschritt> waehrenddessen = new ArrayList<>();
+        nachJederMail = () -> {
+            nachJederMail = () -> { };
+            waehrenddessen.add(stand());
+            assertThat(versand.sendeOffene()).as("Pause gilt weiter").isZero();
+        };
+
+        assertThat(massenversand.erneutSenden(auftrag).gesendet()).isTrue();
+
+        assertThat(waehrenddessen).singleElement().satisfies(f -> {
+            assertThat(f.verarbeitet()).isEqualTo(3);
+            assertThat(f.etappen()).first().isEqualTo(EtappenZustand.ERLEDIGT);
+        });
+        pruefe(Zustand.PAUSE, 3, 1);
+        assertThat(stand().restPause()).isEqualTo(Duration.ofSeconds(40));
+        assertThat(versand.sendeOffene()).isZero();
+        uhr.vor(Duration.ofSeconds(40));
+        assertThat(versand.sendeOffene()).isEqualTo(2);
+        pruefe(Zustand.FERTIG, 5, 2);
+        assertThat(gesendet).containsExactly("gast1@x.ch", "gast2@x.ch", "richtig@x.ch", "gast3@x.ch", "gast4@x.ch");
+    }
+
+    @Test
+    void doppelklickAufErneutSendenSendetEineMail() throws Exception {
+        long id = gaeste.erfassen(daten("kaputt@x.ch")).id();
+        starten();
+        versand.sendeOffene();
+        long auftrag = stand().fehler().getFirst().auftragId();
+        korrigiere(id, "richtig@x.ch");
+        nachJederMail = () -> warteKurz();
+
+        List<Object> ergebnisse = gleichzeitig(() -> massenversand.erneutSenden(auftrag));
+
+        assertThat(gesendet).containsExactly("richtig@x.ch");
+        assertThat(ergebnisse).allSatisfy(e -> assertThat(e).isInstanceOfSatisfying(ErneutErgebnis.class,
+                r -> assertThat(r.gesendet()).isTrue()));
+        assertThat(anzahl("magic_link")).isEqualTo(1);
+    }
+
+    /** Derselbe Gast steht im alten Lauf als Fehler und im neuen als offen; beide gehen gleichzeitig los. */
+    @Test
+    void erneutSendenUndNeuerLaufGleichzeitigErgebenEineEinladung() throws Exception {
+        for (int runde = 0; runde < 5; runde++) {
+            leer();
+            gesendet.clear();
+            long id = gaeste.erfassen(daten("kaputt@x.ch")).id();
+            starten();
+            versand.sendeOffene();
+            long alt = stand().fehler().getFirst().auftragId();
+            korrigiere(id, "richtig@x.ch");
+            starten();
+            nachJederMail = () -> warteKurz();
+            CyclicBarrier los = new CyclicBarrier(2);
+            try (ExecutorService scheduler = Executors.newSingleThreadExecutor()) {
+                Future<Integer> durchgang = scheduler.submit(() -> {
+                    los.await();
+                    return versand.sendeOffene();
+                });
+                los.await();
+                massenversand.erneutSenden(alt);
+                durchgang.get();
+            }
+
+            assertThat(gesendet).containsExactly("richtig@x.ch");
+            assertThat(anzahl("magic_link")).isEqualTo(1);
+        }
+    }
+
+    /** Kommt im Lauf noch dran: sofort gesendet, umginge die Mail Etappe, Pause und Kontingent. */
+    @Test
+    void erneutSendenEinerNochOffenenMailDesLaufsSendetNichts() {
+        gaeste(4);
+        starten();
+        versand.sendeOffene();
+        long offen = jdbc.queryForObject("SELECT id FROM mail_auftrag WHERE status = 'OFFEN'", Long.class);
+
+        assertThat(massenversand.erneutSenden(offen).art()).isEqualTo(ErneutErgebnis.Art.IM_LAUF);
+        jdbc.update("UPDATE mail_auftrag SET status = 'IN_VERSAND' WHERE id = ?", offen);
+        assertThat(massenversand.erneutSenden(offen).art()).isEqualTo(ErneutErgebnis.Art.IM_LAUF);
+        jdbc.update("UPDATE mail_auftrag SET status = 'OFFEN' WHERE id = ?", offen);
+
+        assertThat(gesendet).hasSize(3);
+        pruefe(Zustand.PAUSE, 3, 1);
+        assertThat(jdbc.queryForObject("SELECT prioritaet FROM mail_auftrag WHERE id = ?", String.class, offen))
+                .isEqualTo("MASSE");
+        uhr.vor(Duration.ofMinutes(1));
+        assertThat(versand.sendeOffene()).isEqualTo(1);
+    }
+
+    /** Der Scheduler steckt in SMTP: Wer sofort senden will, wartet begrenzt, und die Mails gehen danach hinaus. */
+    @Test
+    void sofortversandWartetBegrenztUndMeldetOffenenAusgang() throws Exception {
+        long kaputt = gaeste.erfassen(daten("kaputt@x.ch")).id();
+        starten();
+        versand.sendeOffene();
+        long auftrag = stand().fehler().getFirst().auftragId();
+        korrigiere(kaputt, "richtig@x.ch");
+        long blockiert = kontoVon(gaeste.erfassen(daten("blockiert@x.ch")).id());
+        long einzel = gaeste.erfassen(daten("einzel@x.ch")).id();
+        versand.neuerLinkAuftrag(blockiert, "Bea");
+        CountDownLatch inSmtp = new CountDownLatch(1);
+        CountDownLatch weiter = new CountDownLatch(1);
+        nachJederMail = () -> {
+            inSmtp.countDown();
+            warte(weiter);
+        };
+        try (ExecutorService scheduler = Executors.newSingleThreadExecutor()) {
+            Future<Integer> durchgang = scheduler.submit(versand::sendeOffene);
+            try {
+                warte(inSmtp);
+                long start = System.nanoTime();
+                assertThat(massenversand.erneutSenden(auftrag).art()).isEqualTo(ErneutErgebnis.Art.NOCH_UNTERWEGS);
+                assertThat(Duration.ofNanos(System.nanoTime() - start))
+                        .isBetween(Duration.ofSeconds(2), Duration.ofSeconds(4));
+                assertThat(gaeste.neuenLinkSenden(einzel).ergebnis()).isEqualTo(LinkErgebnis.NOCH_UNTERWEGS);
+                assertThat(massenversand.sendeTestmail("admin@x.ch", Sprache.DE, "Eva")).isEqualTo(Ausgang.OFFEN);
+                assertThat(gesendet).containsExactly("blockiert@x.ch");
+            } finally {
+                weiter.countDown();
+            }
+            assertThat(durchgang.get()).isEqualTo(4);
+        }
+
+        assertThat(gesendet).containsExactlyInAnyOrder("blockiert@x.ch", "richtig@x.ch", "einzel@x.ch", "admin@x.ch");
+        pruefe(Zustand.FERTIG, 1, 1);
+    }
+
+    @Test
+    void veraltetesErneutSendenSendetNichtsUndNenntDenGrund() {
+        List<Long> ids = IntStream.rangeClosed(1, 3)
+                .mapToObj(i -> gaeste.erfassen(daten("kaputt" + i + "@x.ch")).id()).toList();
+        starten();
+        versand.sendeOffene();
+        List<Long> auftraege = stand().fehler().stream().map(Fortschritt.Fehler::auftragId).toList();
+        gaeste.sperren(ids.get(0));
+        jdbc.update("UPDATE konto SET passwort_hash = '{noop}x' WHERE id = ?", kontoVon(ids.get(1)));
+        gaeste.loeschen(ids.get(2));
+
+        assertThat(auftraege).extracting(a -> massenversand.erneutSenden(a).grund())
+                .containsExactly(Fehlergrund.GESPERRT, Fehlergrund.PASSWORT_GESETZT, Fehlergrund.GELOESCHT);
+
+        assertThat(gesendet).isEmpty();
+        assertThat(stand().fehler()).hasSize(3).noneMatch(Fortschritt.Fehler::erneutMoeglich);
+        assertThat(stand().fehler().get(2).gast()).isNull();
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM mail_auftrag WHERE status = 'FEHLGESCHLAGEN'"
+                + " AND prioritaet = 'MASSE'", Long.class)).as("Auftraege unveraendert").isEqualTo(3);
+    }
+
+    @Test
+    void erneutSendenGiltNurFuerAuftraegeEinesLaufs() {
+        long id = gaeste.erfassen(daten("kaputt@x.ch")).id();
+        gaeste.neuenLinkSenden(id);
+        long einzel = jdbc.queryForObject("SELECT id FROM mail_auftrag", Long.class);
+        korrigiere(id, "richtig@x.ch");
+
+        assertThat(massenversand.erneutSenden(einzel).gesendet()).isFalse();
+        assertThat(massenversand.erneutSenden(-1).gesendet()).isFalse();
+        assertThat(gesendet).isEmpty();
+
+        starten();
+        assertThat(stand().fehler()).as("einzelne Mails nicht in der Liste").isEmpty();
+        massenversand.abbrechen(stand().laufId());
+        long abgebrochen = jdbc.queryForObject("SELECT id FROM mail_auftrag WHERE status = 'ABGEBROCHEN'", Long.class);
+        assertThat(massenversand.erneutSenden(abgebrochen).gesendet()).isFalse();
+        assertThat(gesendet).isEmpty();
+    }
+
+    /** Prozessende zwischen „freigegeben“ und Versand: der Scheduler sendet die Mail, der Lauf bleibt beendet. */
+    @Test
+    void freigegebenerAuftragUeberstehtDenNeustart() {
+        long id = gaeste.erfassen(daten("kaputt@x.ch")).id();
+        starten();
+        versand.sendeOffene();
+        korrigiere(id, "richtig@x.ch");
+        jdbc.update("UPDATE mail_auftrag SET status = 'OFFEN', prioritaet = 'EINZEL', fehler = NULL");
+
+        assertThat(versand.raeumeNachNeustartAuf()).isZero();
+        assertThat(versand.sendeOffene()).isEqualTo(1);
+
+        pruefe(Zustand.FERTIG, 1, 1);
+        assertThat(gesendet).containsExactly("richtig@x.ch");
+    }
+
     // ----------------------------------------------------------------------- Hilfen
+
+    private void korrigiere(long haushaltId, String email) {
+        GastAnsicht gast = gaeste.finde(haushaltId).orElseThrow();
+        gaeste.aendern(haushaltId, gast.haushaltVersion(), gast.kontoVersion(), daten(email));
+    }
+
+    private static void warte(CountDownLatch tor) {
+        try {
+            assertThat(tor.await(20, TimeUnit.SECONDS)).as("rechtzeitig").isTrue();
+        } catch (InterruptedException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    private static void warteKurz() {
+        try {
+            Thread.sleep(200);
+        } catch (InterruptedException e) {
+            throw new IllegalStateException(e);
+        }
+    }
 
     /** Fuehrt die Aktion in vier Threads gleichzeitig aus; Ergebnis oder Ausnahme je Thread. */
     private static List<Object> gleichzeitig(Callable<Object> aktion) throws Exception {

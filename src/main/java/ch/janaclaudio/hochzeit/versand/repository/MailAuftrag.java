@@ -21,7 +21,9 @@ import org.hibernate.type.SqlTypes;
  * {@code kontoId} und die Anrede (Vorname), nie Token, Link oder Adresse; „Passwort vergessen“ hat keine
  * Anrede. Nur eine Testmail (ohne Konto) traegt Adresse und Sprache. Nach dem Versand werden Adresse, Anrede
  * und Inhalt geleert. Den Wechsel {@code OFFEN -> IN_VERSAND} macht nur
- * {@link MailAuftragRepository#beanspruche(long)} (bedingtes UPDATE, nie doppelt).
+ * {@link MailAuftragRepository#beanspruche(long)} (bedingtes UPDATE, nie doppelt), {@code FEHLGESCHLAGEN
+ * -> OFFEN} ebenso {@link MailAuftragRepository#gibErneutFrei}. Ein erneut gesendeter Auftrag bleibt in seinem
+ * Lauf, wird aber {@code EINZEL} und zaehlt damit nicht mehr zur Reihe des Laufs.
  */
 @Entity
 @Table(name = "mail_auftrag")
@@ -128,6 +130,15 @@ public class MailAuftrag {
         this.anrede = null;
         this.inhalt = null;
         this.fehler = null;
+    }
+
+    /** Geht nicht mehr hinaus: Status ABGEBROCHEN, Anrede geleert. Nur fuer gesperrte offene Auftraege. */
+    public void abbrechen() {
+        if (status != AuftragStatus.OFFEN) {
+            throw new IllegalStateException("Nur offene Auftraege lassen sich abbrechen, ist " + status);
+        }
+        this.status = AuftragStatus.ABGEBROCHEN;
+        this.anrede = null;
     }
 
     /**

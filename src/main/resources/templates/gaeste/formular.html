@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <!--/* Gast erfassen (id == null) oder bearbeiten, als eigene Seite ohne JavaScript. Fehler: Zusammenfassung
      oben (Links auf die Felder) und Meldung am Feld; die Eingaben bleiben. Modell: formular (GastFormular),
-     id, rollenAuswahl, sprachen. */-->
+     id, rollenAuswahl, sprachen, zurueck (Ruecksprung: Ziel nach Speichern und Abbrechen). */-->
 <html th:replace="~{common/layout-admin :: seite(~{::title}, ~{::main}, 'gaeste')}">
 <head>
     <title th:text="|#{${id == null ? 'admin.gaeste.neu.titel' : 'admin.gaeste.bearbeiten.titel'}} · #{admin.marke}|"></title>
@@ -27,6 +27,7 @@
 
             <input type="hidden" th:field="*{haushaltVersion}" th:if="${id != null}">
             <input type="hidden" th:field="*{kontoVersion}" th:if="${id != null}">
+            <input type="hidden" name="zurueck" th:value="${zurueck.kennung()}" th:if="${id != null}">
 
             <div class="row g-3">
                 <div class="col-md-6">
@@ -97,7 +98,7 @@
         </div>
         <div class="card-footer admin-formular__aktionen">
             <button class="btn btn-primary" type="submit" th:text="#{admin.gaeste.speichern}"></button>
-            <a class="btn" th:href="@{/admin/gaeste}" th:text="#{admin.gaeste.abbrechen}"></a>
+            <a class="btn" th:href="@{${zurueck.pfad()}}" th:text="#{admin.gaeste.abbrechen}"></a>
         </div>
     </form>
 </main>

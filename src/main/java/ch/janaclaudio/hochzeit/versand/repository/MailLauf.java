@@ -87,7 +87,7 @@ public class MailLauf {
         this.naechsteEtappeAb = null;
     }
 
-    /** Alle Auftraege sind verarbeitet; ein neuer Lauf darf starten. */
+    /** Alle Auftraege sind verarbeitet oder abgebrochen; ein neuer Lauf darf starten. */
     public void beenden(Instant zeitpunkt) {
         this.beendetAm = Objects.requireNonNull(zeitpunkt, "zeitpunkt");
         this.naechsteEtappeAb = null;

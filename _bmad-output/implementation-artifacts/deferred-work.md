@@ -56,4 +56,4 @@
   evidence: Wer die Admin-Adresse kennt, kann mit einem falschen Login alle 5 Minuten die Wartezeit immer wieder neu starten; der Admin kommt dann nicht hinein, und eine IP-Sperre ist ausgeschlossen.
 - source_spec: `_bmad-output/implementation-artifacts/spec-3-6-einladungen-in-etappen-versenden.md`
   summary: Verhalten von `versand-fortschritt.js` automatisch testen (Nachladen, Countdown, Ende, Neuladen bei abgelaufener Session, Fehler beim Anzeigen nicht verschlucken), zusammen mit dem Browser-Testsetup in Story 4.1.
-  evidence: Review 2026-12-23 — kein JS-/Browser-Testsetup im Projekt; eine verdrehte Bedingung im Skript bricht keinen Test. In 3.6 nur von Hand im Browser geprüft.
+  evidence: Review 2026-12-23 — kein JS-/Browser-Testsetup im Projekt; eine verdrehte Bedingung im Skript bricht keinen Test. In 3.6 nur von Hand im Browser geprüft. Seit 3.7 auch die Fehlerliste: neue Einträge mit richtigen Links, unveränderte Einträge bleiben stehen, Fokus bleibt erhalten.

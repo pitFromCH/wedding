@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <!--/* Einladungen senden (Story 3.6): Zusammenfassung, Mailvorschau je Sprache (?sprache=, Knopf ohne Link),
-     „Testmail an mich“ und weiter zur Bestaetigung. Modell: vorschau (EinladungsVorschau), optional meldung
-     bzw. fehler (Flash). */-->
+     „Testmail an mich“ und weiter zur Bestaetigung. Modell: vorschau (EinladungsVorschau), optional meldung,
+     hinweis, fehler (Flash). */-->
 <html th:replace="~{common/layout-admin :: seite(~{::title}, ~{::main}, 'gaeste')}">
 <head>
     <title th:text="|#{admin.einladungen.titel} · #{admin.marke}|"></title>
@@ -17,6 +17,7 @@
 
     <div class="alert alert-success admin-meldung" role="status" aria-live="polite"
          th:if="${meldung != null}" th:text="${meldung}"></div>
+    <div class="alert admin-info" role="status" th:if="${hinweis != null}" th:text="${hinweis}"></div>
     <div class="alert alert-danger admin-fehler" role="alert"
          th:if="${fehler != null}" th:text="${fehler}"></div>
     <div th:replace="~{gaeste/einladungen :: gate-warnung}"></div>

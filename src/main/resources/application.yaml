@@ -102,7 +102,8 @@ app:
     # Absender "Jana & Claudio" <absender>
     absender: ${MAIL_ABSENDER:hochzeit@localhost}
   # Outbox-Scheduler: Pause zwischen zwei Laeufen (ISO-8601, z. B. PT10S); erster Lauf nach einer Pause.
-  # warten: so lange wartet "Neuen Link senden" auf einen Auftrag, den gerade der Scheduler versendet.
+  # warten: so lange warten "Neuen Link senden", "Erneut senden" und die Testmail hoechstens auf andere Mails;
+  # danach meldet die Seite "noch unterwegs", und der Scheduler sendet die Mail.
   # passwort-vergessen-fenster: hoechstens eine selbst angeforderte Link-Mail pro Konto in dieser Zeit.
   versand:
     intervall: ${APP_VERSAND_INTERVALL:PT10S}

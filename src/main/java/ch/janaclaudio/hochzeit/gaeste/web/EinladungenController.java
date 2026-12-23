@@ -54,10 +54,15 @@ class EinladungenController {
         Optional<Ausgang> ausgang = einladungen.testmail(sprache(sprache), adresse);
         if (ausgang.isEmpty()) {
             flash.addFlashAttribute("fehler", text("admin.einladungen.fehler.geaendert", locale));
-        } else if (ausgang.get() == Ausgang.GESENDET) {
-            flash.addFlashAttribute("meldung", text("admin.einladungen.testmail.gesendet", locale, adresse));
         } else {
-            flash.addFlashAttribute("fehler", text("admin.einladungen.testmail.fehlgeschlagen", locale, adresse));
+            switch (ausgang.get()) {
+                case GESENDET -> flash.addFlashAttribute("meldung",
+                        text("admin.einladungen.testmail.gesendet", locale, adresse));
+                case OFFEN -> flash.addFlashAttribute("hinweis",
+                        text("admin.einladungen.testmail.unterwegs", locale, adresse));
+                case FEHLGESCHLAGEN -> flash.addFlashAttribute("fehler",
+                        text("admin.einladungen.testmail.fehlgeschlagen", locale, adresse));
+            }
         }
         sprache(sprache).ifPresent(s -> flash.addAttribute("sprache", s.code()));
         return ZUR_VORSCHAU;

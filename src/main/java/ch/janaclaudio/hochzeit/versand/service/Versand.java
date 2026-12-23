@@ -16,6 +16,8 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.locks.ReentrantLock;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -38,7 +40,8 @@ import org.springframework.util.StringUtils;
  *   <li>bei einem Fehler rollt Schritt 2 zurueck (kein neues Token, aeltere Links bleiben gueltig), und
  *       eine dritte Transaktion setzt {@code FEHLGESCHLAGEN}.</li>
  * </ol>
- * MASSE-Auftraege gibt die {@link LaufSteuerung} einzeln frei. Kein automatischer Retry. Logs enthalten
+ * Mails gehen nacheinander hinaus ({@link #reihe}). MASSE-Auftraege gibt die {@link LaufSteuerung} einzeln
+ * frei. Kein automatischer Retry, erneut gesendet wird nur auf Knopfdruck ({@link #gibErneutFrei}). Logs enthalten
  * nie Token oder Adresse, nur Auftrags-IDs und den Fehlertyp.
  */
 @Service
@@ -47,7 +50,7 @@ public class Versand {
     private static final Logger LOG = LoggerFactory.getLogger(Versand.class);
 
     /** Grund fuer Auftraege, die beim Start noch {@code IN_VERSAND} waren. */
-    static final String GRUND_NEUSTART = "Abgebrochen durch Neustart";
+    static final String GRUND_NEUSTART = Fehlergrund.NEUSTART.text();
 
     private static final Duration ABFRAGE_PAUSE = Duration.ofMillis(200);
 
@@ -59,6 +62,11 @@ public class Versand {
     private final Clock uhr;
     private final VersandEigenschaften eigenschaften;
     private final LaufSteuerung laeufe;
+    /**
+     * Eine Mail nach der andern (eine App-Instanz), fair: Zwei Auftraege fuer denselben Gast (z. B. „Erneut
+     * senden“ und ein neuer Lauf) saehen sonst beide noch keine Einladung und gingen beide hinaus.
+     */
+    private final ReentrantLock reihe = new ReentrantLock(true);
     private final String linkBasis;
     private final String startseite;
 
@@ -102,7 +110,7 @@ public class Versand {
      * Legt einen EINZEL-Auftrag fuer einen neuen Link an und versendet ihn sofort.
      *
      * @param vorname fuer die Anrede, wird nach dem Versand geleert
-     * @return ob die Mail gesendet wurde
+     * @return Ausgang, {@link Ausgang#OFFEN}, wenn er nach der Wartezeit noch nicht feststeht
      */
     public Ausgang sendeLinkSofort(long kontoId, String vorname) {
         return sendeSofort(neuerLinkAuftrag(kontoId, vorname));
@@ -152,15 +160,39 @@ public class Versand {
     }
 
     /**
-     * Versendet den Auftrag sofort. Hat ihn schon der Scheduler, wartet der Aufruf hoechstens
-     * {@code app.versand.warten} auf dessen Ausgang.
+     * Gibt einen fehlgeschlagenen Auftrag eines Laufs als EINZEL wieder frei (eigene Transaktion). Er bleibt im
+     * Lauf; Etappe, Pause und Reihenfolge des Laufs aendern sich nicht.
+     *
+     * @param version Stand des Auftrags beim Lesen; hat ihn inzwischen ein anderer Aufruf freigegeben, passiert nichts
+     */
+    void gibErneutFrei(long auftragId, long version, String vorname) {
+        Integer frei = neueTransaktion.execute(status -> auftraege.gibErneutFrei(auftragId, version, vorname));
+        if (frei != null && frei == 1) {
+            LOG.info("Auftrag {} wird erneut gesendet", auftragId);
+        }
+    }
+
+    /**
+     * Versendet den Auftrag sofort. Ist gerade eine andere Mail an der Reihe oder hat ihn schon ein anderer
+     * Aufruf, wartet dieser insgesamt hoechstens {@code app.versand.warten}. Danach ist der Ausgang
+     * {@link Ausgang#OFFEN}: Den Rest macht der Scheduler.
      */
     public Ausgang sendeSofort(long auftragId) {
-        if (!versende(auftragId)) {
-            return warteAufAusgang(auftragId);
+        // Echte Zeit statt der Uhr der Fachlogik: hier geht es um einen wartenden Browser.
+        long ende = System.nanoTime() + eigenschaften.versand().warten().toNanos();
+        boolean selbst = false;
+        try {
+            if (reihe.tryLock(ende - System.nanoTime(), TimeUnit.NANOSECONDS)) {
+                try {
+                    selbst = versendeInDerReihe(auftragId);
+                } finally {
+                    reihe.unlock();
+                }
+            }
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
         }
-        return status(auftragId).filter(s -> s == AuftragStatus.GESENDET).isPresent()
-                ? Ausgang.GESENDET : Ausgang.FEHLGESCHLAGEN;
+        return selbst ? ausgang(auftragId) : warteAufAusgang(auftragId, ende);
     }
 
     /**
@@ -203,9 +235,20 @@ public class Versand {
     // -------------------------------------------------------------- Ablauf
 
     /**
+     * Fuer den Scheduler: wartet ohne Grenze, bis er an der Reihe ist.
+     *
      * @return {@code false}, wenn ein anderer den Auftrag schon beansprucht hat
      */
     private boolean versende(long auftragId) {
+        reihe.lock();
+        try {
+            return versendeInDerReihe(auftragId);
+        } finally {
+            reihe.unlock();
+        }
+    }
+
+    private boolean versendeInDerReihe(long auftragId) {
         Integer beansprucht = neueTransaktion.execute(status -> auftraege.beanspruche(auftragId));
         if (beansprucht == null || beansprucht == 0) {
             return false;
@@ -214,7 +257,7 @@ public class Versand {
             neueTransaktion.executeWithoutResult(status -> sende(auftragId));
             LOG.info("Auftrag {} gesendet", auftragId);
         } catch (RuntimeException e) {
-            String grund = grund(e);
+            String grund = Fehlergrund.text(e);
             neueTransaktion.executeWithoutResult(status ->
                     auftraege.findById(auftragId).ifPresent(a -> a.fehlgeschlagen(grund)));
             LOG.warn("Auftrag {} fehlgeschlagen: {}", auftragId, grund);
@@ -240,7 +283,8 @@ public class Versand {
     private MimeMessage nachricht(MailAuftrag auftrag) {
         return switch (auftrag.getTyp()) {
             case MAGIC_LINK -> {
-                boolean einladungslauf = auftrag.getPrioritaet() == Prioritaet.MASSE;
+                // Auch ein erneut gesendeter Auftrag (EINZEL) bleibt eine Einladung: nie eine zweite.
+                boolean einladungslauf = auftrag.getLaufId() != null;
                 NeuerLink link = links.erzeuge(auftrag.getKontoId(), false, einladungslauf);
                 yield nachricht(vorlagen.magicLink(auftrag.getAnrede(), linkBasis + link.token(), link.sprache()),
                         link.email(), link.sprache());
@@ -273,42 +317,35 @@ public class Versand {
         return nachricht;
     }
 
-    private Ausgang warteAufAusgang(long auftragId) {
-        Instant ende = uhr.instant().plus(eigenschaften.versand().warten());
+    private Ausgang warteAufAusgang(long auftragId, long ende) {
         while (true) {
-            Optional<AuftragStatus> status = status(auftragId);
-            if (status.isEmpty() || status.get() == AuftragStatus.FEHLGESCHLAGEN) {
-                return Ausgang.FEHLGESCHLAGEN;
+            Ausgang ausgang = ausgang(auftragId);
+            if (ausgang != Ausgang.OFFEN) {
+                return ausgang;
             }
-            if (status.get() == AuftragStatus.GESENDET) {
-                return Ausgang.GESENDET;
-            }
-            if (!uhr.instant().isBefore(ende)) {
+            if (System.nanoTime() - ende >= 0) {
                 LOG.warn("Auftrag {}: Ausgang nach {} noch offen", auftragId, eigenschaften.versand().warten());
-                return Ausgang.FEHLGESCHLAGEN;
+                return Ausgang.OFFEN;
             }
             try {
                 Thread.sleep(ABFRAGE_PAUSE);
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
-                return Ausgang.FEHLGESCHLAGEN;
+                return Ausgang.OFFEN;
             }
         }
+    }
+
+    private Ausgang ausgang(long auftragId) {
+        return status(auftragId).map(status -> switch (status) {
+            case GESENDET -> Ausgang.GESENDET;
+            case FEHLGESCHLAGEN, ABGEBROCHEN -> Ausgang.FEHLGESCHLAGEN;
+            case OFFEN, IN_VERSAND -> Ausgang.OFFEN;
+        }).orElse(Ausgang.FEHLGESCHLAGEN);
     }
 
     private Optional<AuftragStatus> status(long auftragId) {
         return Optional.ofNullable(neueTransaktion.execute(s ->
                 auftraege.findById(auftragId).map(MailAuftrag::getStatus).orElse(null)));
-    }
-
-    /**
-     * Kurzer Grund ohne Adresse oder Token: nur der Fehlertyp (SMTP-Meldungen koennen die Adresse
-     * enthalten), bei {@link LinkNichtMoeglichException} deren feste Meldung.
-     */
-    static String grund(RuntimeException e) {
-        if (e instanceof LinkNichtMoeglichException) {
-            return e.getMessage();
-        }
-        return e.getClass().getSimpleName();
     }
 }

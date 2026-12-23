@@ -15,7 +15,8 @@ class LinkBasisTest {
         assertThat(Versand.linkBasis("https://h.example:8086", "/produktion"))
                 .isEqualTo("https://h.example:8086/produktion/link/");
         assertThat(Versand.linkBasis("https://h.example/", "/")).isEqualTo("https://h.example/link/");
-        assertThat(Versand.linkBasis(" https://h.example// ", "produktion/")).isEqualTo("https://h.example/produktion/link/");
+        assertThat(Versand.linkBasis(" https://h.example// ", "produktion/"))
+                .isEqualTo("https://h.example/produktion/link/");
         assertThat(Versand.linkBasis("https://h.example", null)).isEqualTo("https://h.example/link/");
         assertThat(Versand.startseite("https://h.example:8086", "/produktion"))
                 .isEqualTo("https://h.example:8086/produktion/");
@@ -28,8 +29,8 @@ class LinkBasisTest {
 
     @Test
     void grundOhneAdresse() {
-        assertThat(Versand.grund(new MailSendException("anna@x.ch abgelehnt"))).isEqualTo("MailSendException");
-        assertThat(Versand.grund(new LinkNichtMoeglichException("Konto gesperrt"))).isEqualTo("Konto gesperrt");
+        assertThat(Fehlergrund.text(new MailSendException("anna@x.ch abgelehnt"))).isEqualTo("MailSendException");
+        assertThat(Fehlergrund.text(new LinkNichtMoeglichException("Konto gesperrt"))).isEqualTo("Konto gesperrt");
     }
 
     @Test

@@ -1,12 +1,16 @@
 package ch.janaclaudio.hochzeit.versand.repository;
 
+import jakarta.persistence.LockModeType;
+import jakarta.persistence.QueryHint;
 import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
 import org.springframework.data.domain.Limit;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.jpa.repository.QueryHints;
 import org.springframework.data.repository.query.Param;
 
 /** Mail-Auftraege; nur von versand genutzt. */
@@ -40,12 +44,58 @@ public interface MailAuftragRepository extends JpaRepository<MailAuftrag, Long> 
             + " ORDER BY a.erstelltAm, a.id")
     List<Long> offeneEinzelIds(Limit limit);
 
-    /** IDs offener Auftraege des Laufs in der Reihenfolge, in der sie angelegt wurden. */
+    /**
+     * Gibt einen fehlgeschlagenen Auftrag eines Laufs als EINZEL wieder frei, aber nur, wenn er seit dem Lesen
+     * unveraendert ist (Doppelklick).
+     *
+     * @return 1, wenn dieser Aufruf den Auftrag freigegeben hat, sonst 0
+     */
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query("UPDATE MailAuftrag a SET a.status = ch.janaclaudio.hochzeit.versand.repository.AuftragStatus.OFFEN,"
+            + " a.prioritaet = ch.janaclaudio.hochzeit.versand.repository.Prioritaet.EINZEL,"
+            + " a.anrede = :vorname, a.fehler = NULL, a.version = a.version + 1"
+            + " WHERE a.id = :id AND a.version = :version AND a.laufId IS NOT NULL"
+            + " AND a.status = ch.janaclaudio.hochzeit.versand.repository.AuftragStatus.FEHLGESCHLAGEN")
+    int gibErneutFrei(@Param("id") long id, @Param("version") long version, @Param("vorname") String vorname);
+
+    /**
+     * Sperrt die noch offenen MASSE-Auftraege des Laufs bis zum Ende der Transaktion, ohne zu warten ({@code SKIP
+     * LOCKED}): Eine Mail, die gerade hinausgeht, haelt ihre Zeile waehrend SMTP und wird uebergangen. Ein UPDATE
+     * ueber den ganzen Lauf wuerde auf MariaDB bis zum Ende dieser Mail warten.
+     */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @QueryHints(@QueryHint(name = "jakarta.persistence.lock.timeout", value = "-2"))
+    @Query("SELECT a FROM MailAuftrag a WHERE a.laufId = :laufId"
+            + " AND a.prioritaet = ch.janaclaudio.hochzeit.versand.repository.Prioritaet.MASSE"
+            + " AND a.status = ch.janaclaudio.hochzeit.versand.repository.AuftragStatus.OFFEN")
+    List<MailAuftrag> sperreOffene(@Param("laufId") long laufId);
+
+    /** IDs offener MASSE-Auftraege des Laufs in der Reihenfolge, in der sie angelegt wurden. */
     @Query("SELECT a.id FROM MailAuftrag a WHERE a.laufId = :laufId"
+            + " AND a.prioritaet = ch.janaclaudio.hochzeit.versand.repository.Prioritaet.MASSE"
             + " AND a.status = ch.janaclaudio.hochzeit.versand.repository.AuftragStatus.OFFEN ORDER BY a.id")
     List<Long> offeneIdsImLauf(@Param("laufId") long laufId, Limit limit);
 
-    long countByLaufIdAndStatusIn(long laufId, Collection<AuftragStatus> status);
+    /**
+     * Wie viele Auftraege des Laufs an der Reihe waren: gesendet, fehlgeschlagen oder danach erneut gesendet
+     * (EINZEL). Sinkt nie, auch nicht, waehrend ein Auftrag erneut gesendet wird.
+     */
+    @Query("SELECT COUNT(a) FROM MailAuftrag a WHERE a.laufId = :laufId AND (a.status IN ("
+            + "ch.janaclaudio.hochzeit.versand.repository.AuftragStatus.GESENDET,"
+            + " ch.janaclaudio.hochzeit.versand.repository.AuftragStatus.FEHLGESCHLAGEN)"
+            + " OR a.prioritaet = ch.janaclaudio.hochzeit.versand.repository.Prioritaet.EINZEL)")
+    long verarbeitetImLauf(@Param("laufId") long laufId);
+
+    long countByLaufIdAndStatus(long laufId, AuftragStatus status);
+
+    long countByLaufIdAndPrioritaetAndStatus(long laufId, Prioritaet prioritaet, AuftragStatus status);
+
+    boolean existsByLaufIdAndPrioritaetAndStatusIn(long laufId, Prioritaet prioritaet,
+            Collection<AuftragStatus> status);
+
+    boolean existsByLaufIdAndStatus(long laufId, AuftragStatus status);
+
+    List<MailAuftrag> findByLaufIdAndStatusOrderById(long laufId, AuftragStatus status);
 
     /** Anzahl Mails im Status, die seit dem Zeitpunkt (inklusive) hinausgingen, egal welcher Art. */
     long countByStatusAndGesendetAmGreaterThanEqual(AuftragStatus status, Instant seit);

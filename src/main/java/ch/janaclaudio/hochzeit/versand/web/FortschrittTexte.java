@@ -1,5 +1,6 @@
 package ch.janaclaudio.hochzeit.versand.web;
 
+import ch.janaclaudio.hochzeit.versand.service.Fehlergrund;
 import ch.janaclaudio.hochzeit.versand.service.Fortschritt;
 import ch.janaclaudio.hochzeit.versand.service.Fortschritt.EtappenZustand;
 import ch.janaclaudio.hochzeit.versand.service.Fortschritt.Zustand;
@@ -22,24 +23,44 @@ class FortschrittTexte {
     }
 
     FortschrittAntwort antwort(Fortschritt f, Locale locale) {
-        boolean fertig = f.zustand() == Zustand.FERTIG;
+        boolean fertig = !f.laeuft();
         boolean pause = f.zustand() == Zustand.PAUSE;
         String etappe = text("etappe", locale, f.etappe(), f.etappen().size());
         String haupt = fertig
-                ? text("fertig", locale, f.gesendet(), f.anzahl(), f.fehlgeschlagen())
+                ? text(f.zustand() == Zustand.ABGEBROCHEN ? "abgebrochen" : "fertig", locale,
+                        f.gesendet(), f.anzahl(), f.fehlgeschlagen())
                 : text("gesendet", locale, f.gesendet(), f.anzahl());
         String fehler = fertig || f.fehlgeschlagen() == 0 ? "" : text("fehlgeschlagen", locale, f.fehlgeschlagen());
         String status = switch (f.zustand()) {
             case LAEUFT -> text("laeuft", locale);
             case KONTINGENT -> text("kontingent", locale, f.tageskontingent());
-            case PAUSE, FERTIG -> "";
+            case WIRD_ABGEBROCHEN -> text("wird-abgebrochen", locale);
+            case PAUSE, FERTIG, ABGEBROCHEN -> "";
         };
         long rest = aufgerundeteSekunden(f.restPause());
         String ansage = fertig ? haupt : text("ansage", locale, etappe, haupt,
-                f.zustand() == Zustand.KONTINGENT ? status : fehler).strip();
+                f.zustand() == Zustand.KONTINGENT || f.zustand() == Zustand.WIRD_ABGEBROCHEN ? status : fehler)
+                .strip();
         return new FortschrittAntwort(f.laufId(), f.typ(), f.laeuft(), etappe, haupt, fehler, status,
                 pause ? pausenText(rest, locale) : "", pause ? rest : null, f.verarbeitet(), f.anzahl(),
-                kacheln(f.etappen(), locale), ansage);
+                kacheln(f.etappen(), locale), ansage, f.abbrechbar(),
+                f.offeneEmpfaenger() == 0 ? "" : text("offene", locale, f.offeneEmpfaenger()),
+                f.fehlgeschlagen() == 0 ? "" : text("fehlerliste", locale, f.fehlgeschlagen()),
+                f.fehler().stream().map(e -> fehler(e, locale)).toList());
+    }
+
+    private FortschrittAntwort.Fehler fehler(Fortschritt.Fehler e, Locale locale) {
+        if (e.gast() == null) {
+            return new FortschrittAntwort.Fehler(e.auftragId(), null, text("geloescht", locale), "",
+                    grund(e.grund(), locale), false);
+        }
+        return new FortschrittAntwort.Fehler(e.auftragId(), e.gast().haushaltId(), e.gast().anzeigename(),
+                e.gast().email(), grund(e.grund(), locale), e.erneutMoeglich());
+    }
+
+    /** Grund in verstaendlichem Deutsch, nie der Text des Mailservers. */
+    String grund(Fehlergrund grund, Locale locale) {
+        return text("grund." + grund.name(), locale);
     }
 
     private String pausenText(long rest, Locale locale) {

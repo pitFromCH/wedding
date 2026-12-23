@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<!--/* Bestaetigung „Versand abbrechen“ (Story 3.7) als eigene Seite ohne JavaScript, wie beim Sperren und Loeschen:
+     Fokus auf „Zurueck“. Der Knopf sendet per POST mit CSRF an dieselbe URL und bricht nur diesen Lauf ab.
+     Modell: id (Lauf), offene (Empfaenger, die nichts mehr bekaemen). */-->
+<html th:replace="~{common/layout-admin :: seite(~{::title}, ~{::main}, 'gaeste')}">
+<head>
+    <title th:text="|#{admin.versand.abbrechen.titel} · #{admin.marke}|"></title>
+</head>
+<body>
+<main id="inhalt">
+    <form class="card admin-bestaetigung admin-bestaetigung--gefahr" method="post"
+          th:action="@{/admin/versand/{id}/abbrechen(id=${id})}"
+          aria-labelledby="bestaetigung-titel" aria-describedby="bestaetigung-folgen">
+        <div class="card-body">
+            <h1 class="admin-seitentitel" id="bestaetigung-titel" th:text="#{admin.versand.abbrechen.titel}"></h1>
+            <p class="admin-bestaetigung__folgen" id="bestaetigung-folgen"
+               th:text="#{admin.versand.abbrechen.folgen(${offene})}"></p>
+        </div>
+        <div class="card-footer admin-formular__aktionen">
+            <a class="btn" th:href="@{/admin/versand}" autofocus th:text="#{admin.versand.abbrechen.zurueck}"></a>
+            <button class="btn btn-danger" type="submit" th:text="#{admin.versand.abbrechen}"></button>
+        </div>
+    </form>
+</main>
+</body>
+</html>

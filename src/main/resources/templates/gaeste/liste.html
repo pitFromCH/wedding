@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <!--/* Gaeste-Liste (Story 2.1, Sperren/Loeschen 2.2, Importieren 2.3 – auch im Empty State im Kopf): Tabs mit Trefferzahl (?filter=), Suche (?q=), Sortierung per Spaltenkopf
      (?sort=&richtung=), keine Pagination. Modell: liste, filter, filterArten, suche, sortierung, spalten,
-     links (ListenLinks), optional meldung bzw. fehler (Flash). Story 3.1: Status aus zugang mit Resttagen,
+     links (ListenLinks), optional meldung, hinweis, fehler (Flash). Story 3.1: Status aus zugang mit Resttagen,
      Menüpunkt „Neuen Link senden“ als POST-Formular (CSRF) ohne Bestätigung, nur wenn gast.linkSendbar(). */-->
 <html th:replace="~{common/layout-admin :: seite(~{::title}, ~{::main}, 'gaeste')}">
 <head>
@@ -22,6 +22,7 @@
 
     <div class="alert alert-success admin-meldung" role="status" aria-live="polite"
          th:if="${meldung != null}" th:text="${meldung}"></div>
+    <div class="alert admin-info" role="status" th:if="${hinweis != null}" th:text="${hinweis}"></div>
     <div class="alert alert-danger admin-fehler" role="alert"
          th:if="${fehler != null}" th:text="${fehler}"></div>
 

@@ -180,8 +180,11 @@ public class GaesteVerwaltung {
         }
         Ausgang ausgang = versand.sendeLinkSofort(konto.id(), haushalt.getVorname());
         LOG.info("Haushalt {}: neuer Link {}", id, ausgang);
-        return new LinkVersand(ausgang == Ausgang.GESENDET ? LinkErgebnis.GESENDET : LinkErgebnis.FEHLGESCHLAGEN,
-                anzeigename);
+        return new LinkVersand(switch (ausgang) {
+            case GESENDET -> LinkErgebnis.GESENDET;
+            case FEHLGESCHLAGEN -> LinkErgebnis.FEHLGESCHLAGEN;
+            case OFFEN -> LinkErgebnis.NOCH_UNTERWEGS;
+        }, anzeigename);
     }
 
     @Transactional(readOnly = true)

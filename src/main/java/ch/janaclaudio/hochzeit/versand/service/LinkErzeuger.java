@@ -13,7 +13,7 @@ public interface LinkErzeuger {
      *
      * @param auchMitPasswort ob auch ein Konto mit Passwort einen Link bekommt („Passwort vergessen“)
      * @param nurOhneBisherigenLink ob ein Konto, das schon einmal einen Link bekam, keinen weiteren bekommt
-     *        (Massenlauf der Einladungen); seine bisherigen Links bleiben unveraendert
+     *        (Auftraege eines Einladungslaufs, auch erneut gesendete); seine bisherigen Links bleiben unveraendert
      * @return Token (Klartext, nur fuer die Mail), Ablaufzeit sowie aktuelle Adresse und Sprache
      * @throws LinkNichtMoeglichException wenn das Konto gesperrt oder geloescht ist oder, ohne
      *         {@code auchMitPasswort}, schon ein Passwort hat oder, mit {@code nurOhneBisherigenLink}, schon

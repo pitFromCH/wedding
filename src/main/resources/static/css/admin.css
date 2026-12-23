@@ -690,6 +690,12 @@ body.admin {
   background: var(--admin-primary);
 }
 
+.admin-etappe--abgebrochen {
+  color: var(--admin-text-secondary);
+  text-decoration: line-through;
+  background: var(--admin-neutral-soft);
+}
+
 .admin-versand__status:empty {
   display: none;
 }
@@ -697,4 +703,66 @@ body.admin {
 .admin-versand__hinweis {
   margin-bottom: 0;
   color: var(--admin-text-secondary);
+}
+
+.admin-versand__aktionen {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+}
+
+.admin-versand__aktionen:has(> :not([hidden])) {
+  margin-top: 16px;
+}
+
+/* Tabler setzt display auf .btn; hidden muss trotzdem ausblenden. */
+.admin-versand__aktionen > [hidden] {
+  display: none;
+}
+
+.admin-fehlerliste {
+  margin-top: var(--admin-page-pad-y);
+}
+
+.admin-fehlerliste[hidden] {
+  display: none;
+}
+
+.admin-fehlerliste__eintraege {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.admin-fehlerliste__eintrag {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding: 12px 0;
+  border-top: 1px solid var(--admin-line);
+}
+
+.admin-fehlerliste__gast {
+  flex: 1 1 260px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.admin-fehlerliste__email {
+  margin-inline-start: 8px;
+  color: var(--admin-text-secondary);
+}
+
+.admin-fehlerliste__grund {
+  display: block;
+  color: var(--admin-danger);
+}
+
+.admin-fehlerliste__aktionen {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
 }

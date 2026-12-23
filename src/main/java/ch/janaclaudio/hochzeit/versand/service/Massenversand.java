@@ -3,15 +3,19 @@ package ch.janaclaudio.hochzeit.versand.service;
 import ch.janaclaudio.hochzeit.common.Sprache;
 import ch.janaclaudio.hochzeit.versand.repository.AuftragStatus;
 import ch.janaclaudio.hochzeit.versand.repository.LaufTyp;
+import ch.janaclaudio.hochzeit.versand.repository.MailAuftrag;
 import ch.janaclaudio.hochzeit.versand.repository.MailAuftragRepository;
 import ch.janaclaudio.hochzeit.versand.repository.MailLauf;
 import ch.janaclaudio.hochzeit.versand.repository.MailLaufRepository;
+import ch.janaclaudio.hochzeit.versand.repository.Prioritaet;
 import ch.janaclaudio.hochzeit.versand.service.Fortschritt.EtappenZustand;
+import ch.janaclaudio.hochzeit.versand.service.Fortschritt.Fehler;
 import ch.janaclaudio.hochzeit.versand.service.Fortschritt.Zustand;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.stream.IntStream;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -19,8 +23,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Massenversand fuer den Administrator: planen, starten, Testmail und Fortschritt. Den Versand selbst
- * macht der {@link VersandScheduler} ueber {@link Versand} und {@link LaufSteuerung}.
+ * Massenversand fuer den Administrator: planen, starten, abbrechen, Fehlgeschlagenes erneut
+ * senden, Testmail und Fortschritt. Den Versand selbst macht der {@link VersandScheduler} ueber
+ * {@link Versand} und {@link LaufSteuerung}.
  */
 @Service
 @PreAuthorize("hasRole('ADMINISTRATOR')")
@@ -30,16 +35,19 @@ public class Massenversand {
     private final MailAuftragRepository auftraege;
     private final LaufSteuerung steuerung;
     private final Versand versand;
+    private final EinladungsEmpfaenger einladungsEmpfaenger;
     private final MailVorlagen vorlagen;
     private final Clock uhr;
     private final VersandEigenschaften eigenschaften;
 
     Massenversand(MailLaufRepository laeufe, MailAuftragRepository auftraege, LaufSteuerung steuerung,
-            Versand versand, MailVorlagen vorlagen, Clock uhr, VersandEigenschaften eigenschaften) {
+            Versand versand, EinladungsEmpfaenger einladungsEmpfaenger, MailVorlagen vorlagen, Clock uhr,
+            VersandEigenschaften eigenschaften) {
         this.laeufe = laeufe;
         this.auftraege = auftraege;
         this.steuerung = steuerung;
         this.versand = versand;
+        this.einladungsEmpfaenger = einladungsEmpfaenger;
         this.vorlagen = vorlagen;
         this.uhr = uhr;
         this.eigenschaften = eigenschaften;
@@ -81,6 +89,84 @@ public class Massenversand {
         return versand.sendeTestmailSofort(adresse, sprache, vorname);
     }
 
+    /**
+     * Wie viele Empfaenger ein Abbruch jetzt noch traefe (Rueckfrage); 0, wenn der Lauf fertig, abgebrochen oder
+     * unbekannt ist.
+     */
+    @Transactional(readOnly = true)
+    public int offeneImLauf(long laufId) {
+        return Math.toIntExact(auftraege.countByLaufIdAndPrioritaetAndStatus(laufId, Prioritaet.MASSE,
+                AuftragStatus.OFFEN));
+    }
+
+    /** Warum es in diesem Lauf nichts abzubrechen gibt; nur sinnvoll, wenn {@link #offeneImLauf} 0 ist. */
+    @Transactional(readOnly = true)
+    public AbbruchErgebnis nichtsAbzubrechen(long laufId) {
+        return steuerung.nichtsAbgebrochen(laufId);
+    }
+
+    /**
+     * Bricht genau diesen Lauf sofort ab. Nur eine schon begonnene Mail geht noch hinaus; einzelne Mails und andere
+     * Laeufe bleiben unberuehrt.
+     */
+    public AbbruchErgebnis abbrechen(long laufId) {
+        return steuerung.brichAb(laufId);
+    }
+
+    /**
+     * Sendet eine fehlgeschlagene Mail eines Laufs sofort nochmals, an die aktuelle Adresse und mit dem aktuellen
+     * Vornamen. Wer inzwischen eingeladen, gesperrt oder geloescht ist oder ein Passwort hat, bekommt nichts. Zwei
+     * gleichzeitige Aufrufe senden eine Mail und melden denselben Ausgang. Bewusst ohne Transaktion: der Versand
+     * arbeitet in eigenen.
+     */
+    public ErneutErgebnis erneutSenden(long auftragId) {
+        MailAuftrag auftrag = auftraege.findById(auftragId).filter(a -> a.getLaufId() != null).orElse(null);
+        if (auftrag == null) {
+            return ErneutErgebnis.nichtGesendet(null, Fehlergrund.SONST);
+        }
+        EinladungsEmpfaenger.Gast gast = empfaenger(typ(auftrag)).fuer(List.of(auftrag.getKontoId()))
+                .get(auftrag.getKontoId());
+        if (gast == null) {
+            return ErneutErgebnis.nichtGesendet(null, Fehlergrund.GELOESCHT);
+        }
+        AuftragStatus status = auftrag.getStatus();
+        if (status == AuftragStatus.GESENDET || status == AuftragStatus.ABGEBROCHEN) {
+            return ErneutErgebnis.nichtGesendet(gast.anzeigename(),
+                    gast.hindernis() == null ? Fehlergrund.SONST : gast.hindernis());
+        }
+        if (status == AuftragStatus.FEHLGESCHLAGEN) {
+            // Hat ein gleichzeitiger Klick den Gast eben eingeladen, gilt dessen Ausgang.
+            if (gast.hindernis() != null && unveraendert(auftrag)) {
+                return ErneutErgebnis.nichtGesendet(gast.anzeigename(), gast.hindernis());
+            }
+            versand.gibErneutFrei(auftragId, auftrag.getVersion(), gast.vorname());
+        } else if (auftrag.getPrioritaet() == Prioritaet.MASSE) {
+            // Kommt im Lauf noch dran; sofort gesendet, umginge die Mail Etappe, Pause und Kontingent.
+            return new ErneutErgebnis(ErneutErgebnis.Art.IM_LAUF, gast.anzeigename(), null);
+        }
+        return switch (versand.sendeSofort(auftragId)) {
+            case GESENDET -> new ErneutErgebnis(ErneutErgebnis.Art.GESENDET, gast.anzeigename(), null);
+            case OFFEN -> new ErneutErgebnis(ErneutErgebnis.Art.NOCH_UNTERWEGS, gast.anzeigename(), null);
+            case FEHLGESCHLAGEN -> ErneutErgebnis.nichtGesendet(gast.anzeigename(), auftraege.findById(auftragId)
+                    .map(a -> Fehlergrund.von(a.getFehler())).orElse(Fehlergrund.SONST));
+        };
+    }
+
+    private boolean unveraendert(MailAuftrag auftrag) {
+        return auftraege.findById(auftrag.getId()).filter(a -> a.getVersion() == auftrag.getVersion()).isPresent();
+    }
+
+    private LaufTyp typ(MailAuftrag auftrag) {
+        return laeufe.findById(auftrag.getLaufId()).map(MailLauf::getTyp).orElseThrow();
+    }
+
+    /** Ohne {@code default}: ein neuer {@link LaufTyp} muss hier sagen, wer seine Mails noch braucht. */
+    private EinladungsEmpfaenger empfaenger(LaufTyp typ) {
+        return switch (typ) {
+            case EINLADUNG -> einladungsEmpfaenger;
+        };
+    }
+
     /** Stand des laufenden, sonst des letzten Laufs; leer, wenn es noch keinen gab. */
     @Transactional(readOnly = true)
     public Optional<Fortschritt> fortschritt() {
@@ -89,18 +175,39 @@ public class Massenversand {
 
     private Fortschritt fortschritt(MailLauf lauf) {
         int gesendet = zahl(lauf, AuftragStatus.GESENDET);
-        int fehlgeschlagen = zahl(lauf, AuftragStatus.FEHLGESCHLAGEN);
+        int verarbeitet = Math.toIntExact(auftraege.verarbeitetImLauf(lauf.getId()));
+        boolean abgebrochen = auftraege.existsByLaufIdAndStatus(lauf.getId(), AuftragStatus.ABGEBROCHEN);
+        List<Fehler> fehler = fehler(lauf);
+        // Nach einem Lauf ohne Fehler gibt es nichts nachzuholen.
+        boolean unvollstaendig = !lauf.laeuft() && (abgebrochen || !fehler.isEmpty());
         Instant pauseBis = lauf.getNaechsteEtappeAb();
-        Zustand zustand = zustand(lauf, pauseBis);
+        Zustand zustand = zustand(lauf, abgebrochen, pauseBis);
         Duration rest = zustand == Zustand.PAUSE ? Duration.between(uhr.instant(), pauseBis) : Duration.ZERO;
         return new Fortschritt(lauf.getId(), lauf.getTyp().name(), zustand, lauf.getAnzahl(), gesendet,
-                fehlgeschlagen, lauf.getEtappe(), etappen(lauf, gesendet + fehlgeschlagen),
-                rest.isNegative() ? Duration.ZERO : rest, eigenschaften.versand().tageskontingent());
+                verarbeitet, lauf.getEtappe(), etappen(lauf, verarbeitet, abgebrochen),
+                rest.isNegative() ? Duration.ZERO : rest, eigenschaften.versand().tageskontingent(), fehler,
+                offeneImLauf(lauf.getId()), unvollstaendig ? empfaenger(lauf.getTyp()).offene() : 0);
     }
 
-    private Zustand zustand(MailLauf lauf, Instant pauseBis) {
+    private List<Fehler> fehler(MailLauf lauf) {
+        List<MailAuftrag> fehlgeschlagen =
+                auftraege.findByLaufIdAndStatusOrderById(lauf.getId(), AuftragStatus.FEHLGESCHLAGEN);
+        if (fehlgeschlagen.isEmpty()) {
+            return List.of();
+        }
+        Map<Long, EinladungsEmpfaenger.Gast> gaeste = empfaenger(lauf.getTyp())
+                .fuer(fehlgeschlagen.stream().map(MailAuftrag::getKontoId).toList());
+        return fehlgeschlagen.stream()
+                .map(a -> new Fehler(a.getId(), gaeste.get(a.getKontoId()), Fehlergrund.von(a.getFehler())))
+                .toList();
+    }
+
+    private Zustand zustand(MailLauf lauf, boolean abgebrochen, Instant pauseBis) {
         if (!lauf.laeuft()) {
-            return Zustand.FERTIG;
+            return abgebrochen ? Zustand.ABGEBROCHEN : Zustand.FERTIG;
+        }
+        if (abgebrochen) {
+            return Zustand.WIRD_ABGEBROCHEN;
         }
         if (steuerung.kontingentErreicht()) {
             return Zustand.KONTINGENT;
@@ -108,12 +215,15 @@ public class Massenversand {
         return pauseBis == null ? Zustand.LAEUFT : Zustand.PAUSE;
     }
 
-    private static List<EtappenZustand> etappen(MailLauf lauf, int verarbeitet) {
+    private static List<EtappenZustand> etappen(MailLauf lauf, int verarbeitet, boolean abgebrochen) {
         int groesse = lauf.getEtappengroesse();
         return IntStream.rangeClosed(1, VersandPlan.etappen(lauf.getAnzahl(), groesse))
                 .mapToObj(nummer -> {
                     if (verarbeitet >= Math.min((long) nummer * groesse, lauf.getAnzahl())) {
                         return EtappenZustand.ERLEDIGT;
+                    }
+                    if (abgebrochen) {
+                        return EtappenZustand.ABGEBROCHEN;
                     }
                     return nummer <= lauf.getEtappe() ? EtappenZustand.LAUFEND : EtappenZustand.AUSSTEHEND;
                 })
@@ -121,6 +231,6 @@ public class Massenversand {
     }
 
     private int zahl(MailLauf lauf, AuftragStatus status) {
-        return Math.toIntExact(auftraege.countByLaufIdAndStatusIn(lauf.getId(), List.of(status)));
+        return Math.toIntExact(auftraege.countByLaufIdAndStatus(lauf.getId(), status));
     }
 }

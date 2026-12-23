@@ -290,7 +290,7 @@ abstract class VersandIT {
         jdbc.update("UPDATE mail_auftrag SET status = 'IN_VERSAND' WHERE id = ?", id);
 
         long start = System.nanoTime();
-        assertThat(versand.sendeSofort(id)).isEqualTo(Ausgang.FEHLGESCHLAGEN);
+        assertThat(versand.sendeSofort(id)).as("Ausgang steht nicht fest").isEqualTo(Ausgang.OFFEN);
         assertThat(Duration.ofNanos(System.nanoTime() - start)).isGreaterThanOrEqualTo(Duration.ofSeconds(2));
         assertThat(auftraege.findById(id).orElseThrow().getStatus()).isEqualTo(AuftragStatus.IN_VERSAND);
     }

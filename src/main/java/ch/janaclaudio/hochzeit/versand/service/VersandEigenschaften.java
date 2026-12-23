@@ -22,7 +22,7 @@ public record VersandEigenschaften(String basisUrl, @DefaultValue Mail mail, @De
 
     /**
      * @param intervall Pause zwischen zwei Laeufen des Schedulers
-     * @param warten wie lange der Sofortversand auf einen Auftrag wartet, den der Scheduler schon hat
+     * @param warten wie lange der Sofortversand insgesamt wartet, bis er an der Reihe ist und der Ausgang feststeht
      * @param passwortVergessenFenster hoechstens eine selbst angeforderte Link-Mail pro Konto in dieser Zeit,
      *        mindestens 1 Minute (sonst bricht der Start ab)
      * @param etappe Mails pro Etappe eines Massenlaufs, mindestens 1; ein Lauf behaelt den Wert vom Start
