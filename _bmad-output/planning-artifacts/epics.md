@@ -893,7 +893,7 @@ damit möglichst viele Haushalte ihr Passwort setzen (S1).
 
 ## Epic 4: Homepage & Anlässe: Gäste sehen, was sie erwartet
 
-Öffentliche Homepage mit Namen, Datum und Countdown, ohne Ort. Auf der Gäste-Seite stehen die Kurzvorstellung des Brautpaars und die Info-Karten zu Apéro, Hochzeit und Ferien in vier Sprachen.
+Öffentliche Homepage mit Namen, Datum und Countdown, ohne Ort. Nach dem Login kommen auf derselben Seite die Kurzvorstellung des Brautpaars und die Info-Karten zu Apéro, Hochzeit und Ferien dazu, in vier Sprachen. „Gäste-Seite“ und `/gast` meinen ab hier diese gemeinsame Seite für eingeloggte Gäste (Entscheid Peter, 2026-12-23).
 
 ### Story 4.1: Öffentliche Homepage mit Countdown
 
@@ -908,6 +908,13 @@ damit ich mich einstimmen und von dort einloggen kann, ohne dass Orte öffentlic
 **Then** sehe ich die Namen „Jana & Claudio“, das Datum „Samstag, 7. August 2027“ im Format meiner Sprache, einen Countdown und den Button „Anmelden“ (FR-1, UX-DR40)
 **And** die Seite, ihr `<title>` und ihre Meta-Angaben enthalten keine Ortsangaben (Trinkhalle, Matten, Interlaken, Hünegg, Toskana); ein Test prüft das für alle vier Sprachen (FR-1)
 **And** die Kurzvorstellung des Brautpaars ist ohne Login nicht sichtbar (FR-51)
+
+**Given** ich bin als Gast eingeloggt (Entscheid Peter, 2026-12-23: eine gemeinsame Seite statt Homepage und getrennter Gäste-Seite)
+**When** ich die Startseite öffne
+**Then** sehe ich oben dieselbe Seite wie ohne Login und darunter nur die Bereiche meiner Rollen, dazu Navigation und „Abmelden“ statt „Anmelden“; ein Konto ohne Rolle sieht statt der Bereiche den Hinweis aus Story 3.3 (FR-12)
+**And** der Server liefert die Bereiche nur an berechtigte Konten aus; ohne Login steht im HTML nichts davon (FR-13)
+**And** Gäste landen nach Login und Passwort-Setzen auf der Startseite, der Admin weiterhin auf `/admin`
+**And** bisherige Adressen funktionieren weiter: `/gast` führt auf die Startseite, `/gast/{bereich}` auf den Bereich darin; ohne Login zuerst zum Login, ohne Rolle 403
 
 **Given** der Countdown
 **When** die Seite offen ist
@@ -929,19 +936,19 @@ damit ich mich einstimmen und von dort einloggen kann, ohne dass Orte öffentlic
 ### Story 4.2: Begrüssung und Kurzvorstellung des Brautpaars
 
 Als eingeloggter Gast,
-möchte ich auf meiner Gäste-Seite persönlich begrüsst werden und das Brautpaar kurz kennenlernen,
+möchte ich auf der Startseite persönlich begrüsst werden und das Brautpaar kurz kennenlernen,
 damit sich die Einladung persönlich anfühlt.
 
 **Acceptance Criteria:**
 
 **Given** ich bin als Gast mit mindestens einer Rolle eingeloggt
-**When** ich `/gast` öffne
+**When** ich die Startseite öffne (gemeinsame Seite, Story 4.1)
 **Then** zeigt der Hero eine Begrüssung, die Namen, das Datum und den Countdown (gleiche Logik wie Story 4.1) (UX-DR8, UX-DR12)
 **And** die persönliche Anrede mit dem Haushaltsnamen ist (offen) und wird vorerst umgesetzt
 **And** die Sektion „Brautpaar“ zeigt zwei Porträts mit Rolle, Name und kurzem Text zu Braut und Bräutigam (FR-51, UX-DR13)
 
 **Given** ein eingeloggtes Konto ohne jede Rolle
-**When** es `/gast` öffnet
+**When** es die Startseite öffnet
 **Then** erscheint die Sektion „Brautpaar“ nicht (FR-51)
 
 **Given** die Texte der Kurzvorstellung

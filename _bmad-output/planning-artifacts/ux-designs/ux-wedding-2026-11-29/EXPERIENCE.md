@@ -46,6 +46,8 @@ Visuelle Referenzen (Spine gewinnt bei Konflikt):
 
 ### Gästebereich (nach Login)
 
+**Entschieden (Peter, 2026-12-23):** Homepage und Gäste-Seite sind **eine gemeinsame Seite**. Ohne Login zeigt sie Namen, Datum, Countdown und „Anmelden“; nach dem Login kommen darunter die eigenen Bereiche dazu (Story 4.1). „Gäste-Seite“ meint im Folgenden diese Seite für eingeloggte Gäste.
+
 Die **Gäste-Seite** ist wie V1 ein One-Pager mit fixer Navigation; der Server rendert **nur Sektionen, für die der Gast eine Rolle hat** (nicht bloss versteckt). `[ASSUMPTION: Jeder Bereich hat zusätzlich eine eigene URL (z. B. /gaeste/hochzeit), die auf den Anker springt; ohne Rolle → 403.]`
 
 | Sektion | Sichtbar mit Rolle | Inhalt |
