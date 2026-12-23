@@ -102,7 +102,7 @@ context:
 - „Erneut senden“ für einen Auftrag, der im laufenden Lauf noch an die Reihe kommt, sendet nichts (Hinweis).
 - Restore in `betrieb.md`: ab 3.7 setzt der Befehl offene Aufträge auf `ABGEBROCHEN`, für ältere Images auf `FEHLGESCHLAGEN`.
 - `LaufSteuerung.neuerLauf`: MariaDB meldet gleichzeitige Starts selten als Deadlock (Test aus 3.6 schlug einmal fehl); gilt jetzt auch als „läuft schon“.
-- Verifikation: `./mvnw clean verify -DforkCount=3` am 2026-12-23, 668 Tests (nach dem Review), 0 Fehler, 0 übersprungen. Skript und Seiten in Chrome (1200 und 360 px) gegen eine eigene Compose-Umgebung mit Mailpit geprüft, vor den Korrekturen aus dem Review (danach nur die Etappen-Kacheln); Browser-Check durch Peter offen.
+- Verifikation: `./mvnw clean verify -DforkCount=3` am 2026-12-23, 668 Tests (nach dem Review), 0 Fehler, 0 übersprungen. Skript und Seiten in Chrome (1200 und 360 px) gegen eine eigene Compose-Umgebung mit Mailpit geprüft, vor den Korrekturen aus dem Review (danach nur die Etappen-Kacheln); Browser-Check durch Peter am 2026-12-23 bestanden.
 
 ## Spec Change Log
 
