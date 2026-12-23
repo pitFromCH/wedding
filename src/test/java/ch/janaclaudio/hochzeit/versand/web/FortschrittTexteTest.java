@@ -3,6 +3,7 @@ package ch.janaclaudio.hochzeit.versand.web;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import ch.janaclaudio.hochzeit.gaeste.service.LinkErgebnis;
+import ch.janaclaudio.hochzeit.versand.repository.LaufTyp;
 import ch.janaclaudio.hochzeit.versand.service.AbbruchErgebnis;
 import ch.janaclaudio.hochzeit.versand.service.ErneutErgebnis;
 import ch.janaclaudio.hochzeit.versand.service.Fehlergrund;
@@ -49,6 +50,21 @@ class FortschrittTexteTest {
                 .allSatisfy(e -> assertThat(e.grund()).isNotBlank());
         boolean statusLeer = zustand == Zustand.PAUSE || zustand == Zustand.FERTIG || zustand == Zustand.ABGEBROCHEN;
         assertThat(antwort.status().isEmpty()).isEqualTo(statusLeer);
+    }
+
+    /** Titel, Meldungen und „offene“-Link je Art; ohne Vorschau fuer eine neue Art wirft die Seite. */
+    @ParameterizedTest
+    @EnumSource(LaufTyp.class)
+    void jedeArtVonLaufHatTexteUndVorschau(LaufTyp typ) {
+        assertThat(text("admin.versand.titel." + typ)).isNotBlank();
+        assertThat(text("admin.versand.erneut.gesendet." + typ)).contains("Anna");
+        assertThat(text("admin.versand.erneut.fehlgeschlagen." + typ)).contains("Anna");
+        assertThat(texte.antwort(new Fortschritt(7, typ.name(), Zustand.ABGEBROCHEN, 2, 1, 1, 1,
+                List.of(EtappenZustand.ABGEBROCHEN), Duration.ZERO, 500, List.of(), 0, 1), Locale.GERMAN).offenePfad())
+                .isEqualTo(switch (typ) {
+                    case EINLADUNG -> "/admin/gaeste/einladungen";
+                    case NEUE_LINKS -> "/admin/gaeste/neue-links?lauf=7";
+                });
     }
 
     @ParameterizedTest

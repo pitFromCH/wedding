@@ -106,6 +106,14 @@ public class MailAuftrag {
         return auftrag;
     }
 
+    /** Offener MASSE-Auftrag „Neuer Link“ eines Laufs, Anrede mit dem Vornamen. */
+    public static MailAuftrag neuerLink(long kontoId, String vorname, long laufId, Instant erstelltAm) {
+        MailAuftrag auftrag = new MailAuftrag(MailTyp.NEUER_LINK, Prioritaet.MASSE, laufId, erstelltAm);
+        auftrag.kontoId = kontoId;
+        auftrag.anrede = Objects.requireNonNull(vorname, "vorname");
+        return auftrag;
+    }
+
     /** Offener EINZEL-Auftrag „Passwort vergessen“ fuer das Konto, ohne Anrede. */
     public static MailAuftrag passwortVergessen(long kontoId, Instant erstelltAm) {
         MailAuftrag auftrag = new MailAuftrag(MailTyp.PASSWORT_VERGESSEN, Prioritaet.EINZEL, null, erstelltAm);
@@ -113,9 +121,13 @@ public class MailAuftrag {
         return auftrag;
     }
 
-    /** Offener EINZEL-Auftrag fuer eine Testmail an die Adresse, ohne Konto. */
-    public static MailAuftrag testmail(String empfaenger, Sprache sprache, String vorname, Instant erstelltAm) {
-        MailAuftrag auftrag = new MailAuftrag(MailTyp.TESTMAIL, Prioritaet.EINZEL, null, erstelltAm);
+    /** Offener EINZEL-Auftrag fuer eine Testmail ({@link MailTyp#testmail()}) an die Adresse, ohne Konto. */
+    public static MailAuftrag testmail(MailTyp typ, String empfaenger, Sprache sprache, String vorname,
+            Instant erstelltAm) {
+        if (!typ.testmail()) {
+            throw new IllegalArgumentException("Keine Testmail: " + typ);
+        }
+        MailAuftrag auftrag = new MailAuftrag(typ, Prioritaet.EINZEL, null, erstelltAm);
         auftrag.empfaenger = Objects.requireNonNull(empfaenger, "empfaenger");
         auftrag.sprache = Objects.requireNonNull(sprache, "sprache");
         auftrag.anrede = Objects.requireNonNull(vorname, "vorname");
@@ -148,7 +160,7 @@ public class MailAuftrag {
     public void fehlgeschlagen(String grund) {
         this.status = AuftragStatus.FEHLGESCHLAGEN;
         this.fehler = grund == null || grund.length() <= FEHLER_LAENGE ? grund : grund.substring(0, FEHLER_LAENGE);
-        if (typ == MailTyp.TESTMAIL) {
+        if (typ.testmail()) {
             this.empfaenger = null;
             this.anrede = null;
         }

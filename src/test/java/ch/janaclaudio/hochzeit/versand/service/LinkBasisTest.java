@@ -3,6 +3,7 @@ package ch.janaclaudio.hochzeit.versand.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import ch.janaclaudio.hochzeit.common.Sprache;
 import java.time.Instant;
 import org.junit.jupiter.api.Test;
 import org.springframework.mail.MailSendException;
@@ -35,7 +36,7 @@ class LinkBasisTest {
 
     @Test
     void neuerLinkVerbirgtTokenUndAdresse() {
-        NeuerLink link = new NeuerLink("geheim", Instant.EPOCH, "anna@x.ch", ch.janaclaudio.hochzeit.common.Sprache.DE);
+        NeuerLink link = new NeuerLink("geheim", Instant.EPOCH, "anna@x.ch", Sprache.DE, true);
         assertThat(link.toString()).doesNotContain("geheim", "anna@x.ch");
     }
 }

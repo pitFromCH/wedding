@@ -162,6 +162,9 @@ abstract class VersandIT {
         List<JsonNode> mails = mailpit.warteAuf(2);
         assertThat(mails).hasSize(2);
         assertThat(mailpit.nachricht(mails.getFirst().path("ID").asString()).path("Subject").asString())
+                .as("wer schon einen Link hat, bekommt keine zweite Einladung")
+                .isEqualTo("Euer neuer Link zu unserer Hochzeit");
+        assertThat(mailpit.nachricht(mails.getLast().path("ID").asString()).path("Subject").asString())
                 .isEqualTo("Wir heiraten – eure persönliche Einladung");
         String neuesterText = mailpit.nachricht(mails.getFirst().path("ID").asString()).path("Text").asString();
         Matcher neu = Pattern.compile("/link/([A-Za-z0-9_-]{43})").matcher(neuesterText);

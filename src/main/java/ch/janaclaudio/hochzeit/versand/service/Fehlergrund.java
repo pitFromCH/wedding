@@ -24,6 +24,8 @@ public enum Fehlergrund {
     GESPERRT(LinkNichtMoeglichException.GESPERRT),
     PASSWORT_GESETZT(LinkNichtMoeglichException.PASSWORT_GESETZT),
     SCHON_EINGELADEN(LinkNichtMoeglichException.SCHON_EINGELADEN),
+    /** Der Gast bekam seit dem Start des Laufs schon einen Link, einzeln oder ueber „Passwort vergessen“. */
+    NEUERER_LINK(LinkNichtMoeglichException.NEUERER_LINK),
     GELOESCHT(LinkNichtMoeglichException.UNBEKANNT),
     /** War beim Start noch in Versand; ob die Mail ankam, ist offen. */
     NEUSTART("Abgebrochen durch Neustart"),

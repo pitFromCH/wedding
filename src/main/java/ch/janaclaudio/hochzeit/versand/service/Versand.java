@@ -107,7 +107,8 @@ public class Versand {
     // ------------------------------------------------------------ Auftraege
 
     /**
-     * Legt einen EINZEL-Auftrag fuer einen neuen Link an und versendet ihn sofort.
+     * Legt einen EINZEL-Auftrag fuer einen neuen Link an und versendet ihn sofort. Die erste Mail an ein Konto ist
+     * die Einladung, jede weitere hat den Text „Neuer Link“.
      *
      * @param vorname fuer die Anrede, wird nach dem Versand geleert
      * @return Ausgang, {@link Ausgang#OFFEN}, wenn er nach der Wartezeit noch nicht feststeht
@@ -149,12 +150,16 @@ public class Versand {
     }
 
     /**
-     * Sendet eine Einladung zur Ansicht sofort an die Adresse, ohne Link (der Knopf fuehrt auf die Homepage).
-     * Adresse und Anrede werden nach dem Versand geleert.
+     * Sendet eine Mail mit diesem Text zur Ansicht sofort an die Adresse, ohne Link (der Knopf fuehrt auf die
+     * Homepage). Adresse und Anrede werden nach dem Versand geleert.
      */
-    Ausgang sendeTestmailSofort(String adresse, Sprache sprache, String vorname) {
+    Ausgang sendeTestmailSofort(LinkText text, String adresse, Sprache sprache, String vorname) {
+        MailTyp typ = switch (text) {
+            case EINLADUNG -> MailTyp.TESTMAIL;
+            case NEUER_LINK -> MailTyp.TESTMAIL_NEUER_LINK;
+        };
         MailAuftrag auftrag = neueTransaktion.execute(status -> auftraege.save(
-                MailAuftrag.testmail(adresse, sprache, vorname, uhr.instant())));
+                MailAuftrag.testmail(typ, adresse, sprache, vorname, uhr.instant())));
         LOG.info("Auftrag {} angelegt (Testmail)", auftrag.getId());
         return sendeSofort(auftrag.getId());
     }
@@ -283,21 +288,32 @@ public class Versand {
     private MimeMessage nachricht(MailAuftrag auftrag) {
         return switch (auftrag.getTyp()) {
             case MAGIC_LINK -> {
-                // Auch ein erneut gesendeter Auftrag (EINZEL) bleibt eine Einladung: nie eine zweite.
-                boolean einladungslauf = auftrag.getLaufId() != null;
-                NeuerLink link = links.erzeuge(auftrag.getKontoId(), false, einladungslauf);
-                yield nachricht(vorlagen.magicLink(auftrag.getAnrede(), linkBasis + link.token(), link.sprache()),
-                        link.email(), link.sprache());
+                // In einem Lauf ist MAGIC_LINK die Einladung, auch erneut gesendet (EINZEL): nie eine zweite.
+                NeuerLink link = links.erzeuge(auftrag.getKontoId(),
+                        auftrag.getLaufId() == null ? LinkRegel.EINZELN : LinkRegel.ERSTER_LINK);
+                yield linkMail(link.erster() ? LinkText.EINLADUNG : LinkText.NEUER_LINK, auftrag, link);
             }
+            // Auch erneut gesendet gilt der Stand beim Start des Laufs: pro Lauf nie zwei Mails.
+            case NEUER_LINK -> linkMail(LinkText.NEUER_LINK, auftrag, links.erzeuge(auftrag.getKontoId(),
+                    LinkRegel.keinNeuererAls(laeufe.letzterLinkBeimStart(auftrag.getLaufId()))));
             case PASSWORT_VERGESSEN -> {
-                NeuerLink link = links.erzeuge(auftrag.getKontoId(), true, false);
+                NeuerLink link = links.erzeuge(auftrag.getKontoId(), LinkRegel.PASSWORT_VERGESSEN);
                 yield nachricht(vorlagen.passwortVergessen(linkBasis + link.token(), link.sprache()),
                         link.email(), link.sprache());
             }
-            case TESTMAIL -> nachricht(
-                    vorlagen.magicLink(auftrag.getAnrede(), startseite, auftrag.getSprache()),
-                    auftrag.getEmpfaenger(), auftrag.getSprache());
+            case TESTMAIL -> testmail(LinkText.EINLADUNG, auftrag);
+            case TESTMAIL_NEUER_LINK -> testmail(LinkText.NEUER_LINK, auftrag);
         };
+    }
+
+    private MimeMessage linkMail(LinkText text, MailAuftrag auftrag, NeuerLink link) {
+        return nachricht(vorlagen.magicLink(text, auftrag.getAnrede(), linkBasis + link.token(), link.sprache()),
+                link.email(), link.sprache());
+    }
+
+    private MimeMessage testmail(LinkText text, MailAuftrag auftrag) {
+        return nachricht(vorlagen.magicLink(text, auftrag.getAnrede(), startseite, auftrag.getSprache()),
+                auftrag.getEmpfaenger(), auftrag.getSprache());
     }
 
     private MimeMessage nachricht(MailVorlagen.Mail mail, String adresse, Sprache sprache) {

@@ -14,7 +14,8 @@ import java.util.List;
  * @param fehler fehlgeschlagene Mails in der Reihenfolge des Laufs
  * @param offeneMails wie viele Mails des Laufs noch nicht begonnen sind
  * @param offeneEmpfaenger wer nach einem abgebrochenen Lauf oder einem mit Fehlern noch eine Mail dieser Art
- *        braeuchte, auch seit dem Start neu Dazugekommene; sonst 0
+ *        braeuchte: bei Einladungen auch seit dem Start neu Dazugekommene, bei neuen Links nur Empfaenger dieses
+ *        Laufs; sonst 0
  */
 public record Fortschritt(long laufId, String typ, Zustand zustand, int anzahl, int gesendet, int verarbeitet,
         int etappe, List<EtappenZustand> etappen, Duration restPause, int tageskontingent, List<Fehler> fehler,
@@ -50,7 +51,7 @@ public record Fortschritt(long laufId, String typ, Zustand zustand, int anzahl, 
      *
      * @param gast aktuelle Daten, {@code null} bei einem geloeschten Gast
      */
-    public record Fehler(long auftragId, EinladungsEmpfaenger.Gast gast, Fehlergrund grund) {
+    public record Fehler(long auftragId, LaufGast gast, Fehlergrund grund) {
 
         /** Ob „Erneut senden“ moeglich ist. */
         public boolean erneutMoeglich() {

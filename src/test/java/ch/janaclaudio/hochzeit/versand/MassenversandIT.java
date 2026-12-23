@@ -7,12 +7,15 @@ import static org.mockito.Mockito.doAnswer;
 
 import ch.janaclaudio.hochzeit.common.Rolle;
 import ch.janaclaudio.hochzeit.common.Sprache;
-import ch.janaclaudio.hochzeit.gaeste.service.Einladungen;
 import ch.janaclaudio.hochzeit.gaeste.service.EmpfaengerGeaendertException;
 import ch.janaclaudio.hochzeit.gaeste.service.GaesteVerwaltung;
 import ch.janaclaudio.hochzeit.gaeste.service.GastAnsicht;
 import ch.janaclaudio.hochzeit.gaeste.service.GastDaten;
 import ch.janaclaudio.hochzeit.gaeste.service.LinkErgebnis;
+import ch.janaclaudio.hochzeit.gaeste.service.NachsendenVeraltetException;
+import ch.janaclaudio.hochzeit.gaeste.service.SammelAuswahl;
+import ch.janaclaudio.hochzeit.gaeste.service.SammelVorschau;
+import ch.janaclaudio.hochzeit.gaeste.service.Sammelversand;
 import ch.janaclaudio.hochzeit.testbasis.Testdaten;
 import ch.janaclaudio.hochzeit.testbasis.UhrKontext.StellbareUhr;
 import ch.janaclaudio.hochzeit.versand.service.AbbruchErgebnis;
@@ -24,8 +27,11 @@ import ch.janaclaudio.hochzeit.versand.service.Fortschritt;
 import ch.janaclaudio.hochzeit.versand.service.Fortschritt.EtappenZustand;
 import ch.janaclaudio.hochzeit.versand.service.Fortschritt.Zustand;
 import ch.janaclaudio.hochzeit.versand.service.LaufAktivException;
+import ch.janaclaudio.hochzeit.versand.service.LinkErzeuger;
+import ch.janaclaudio.hochzeit.versand.service.LinkText;
 import ch.janaclaudio.hochzeit.versand.service.Massenversand;
 import ch.janaclaudio.hochzeit.versand.service.Versand;
+import ch.janaclaudio.hochzeit.zugang.service.PasswortVergessen;
 import jakarta.mail.Message;
 import jakarta.mail.internet.MimeMessage;
 import java.sql.Timestamp;
@@ -33,6 +39,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -55,9 +62,9 @@ import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 
 /**
- * Massenlauf (Story 3.6), Abbrechen und erneutes Senden (Story 3.7) gegen eine echte Datenbank mit stellbarer
- * Uhr: Etappen zu 3, Pause 1 Minute, Tageskontingent 8, Sofortversand wartet hoechstens 2 Sekunden. SMTP ist
- * ersetzt und merkt sich die Empfaenger in der Reihenfolge des Versands. Laeuft ueber
+ * Massenlauf (Story 3.6), Abbrechen und erneutes Senden (Story 3.7) und neue Links (Story 3.8) gegen eine echte
+ * Datenbank mit stellbarer Uhr: Etappen zu 3, Pause 1 Minute, Tageskontingent 8, Sofortversand wartet hoechstens
+ * 2 Sekunden. SMTP ist ersetzt und merkt sich die Empfaenger in der Reihenfolge des Versands. Laeuft ueber
  * {@link MassenversandMariaDbIT} und {@link MassenversandPostgresIT}; der Scheduler laeuft nur von Hand.
  */
 @WithMockUser(roles = "ADMINISTRATOR")
@@ -73,10 +80,13 @@ abstract class MassenversandIT {
     private Versand versand;
 
     @Autowired
-    private Einladungen einladungen;
+    private Sammelversand sammelversand;
 
     @Autowired
     private GaesteVerwaltung gaeste;
+
+    @Autowired
+    private PasswortVergessen passwortVergessen;
 
     @Autowired
     private StellbareUhr uhr;
@@ -87,7 +97,13 @@ abstract class MassenversandIT {
     @MockitoSpyBean
     private JavaMailSender smtp;
 
+    @MockitoSpyBean
+    private LinkErzeuger links;
+
     private final List<String> gesendet = Collections.synchronizedList(new ArrayList<>());
+
+    /** Adressen, die der Mailserver gerade ablehnt (neben denen mit {@code kaputt}). */
+    private final Set<String> abgelehnt = Collections.synchronizedSet(new HashSet<>());
 
     /** Laeuft nach jeder gesendeten Mail (z. B. um mitten in einer Etappe etwas auszuloesen). */
     private volatile Runnable nachJederMail = () -> { };
@@ -99,7 +115,7 @@ abstract class MassenversandIT {
         doAnswer(aufruf -> {
             MimeMessage mail = aufruf.getArgument(0);
             String adresse = mail.getRecipients(Message.RecipientType.TO)[0].toString();
-            if (adresse.startsWith("kaputt")) {
+            if (adresse.startsWith("kaputt") || abgelehnt.contains(adresse)) {
                 throw new MailSendException("abgelehnt");
             }
             gesendet.add(adresse);
@@ -192,7 +208,8 @@ abstract class MassenversandIT {
         for (int i = 0; i < 5; i++) {
             versand.sendeLinkSofort(einzel, "Eva");
         }
-        assertThat(massenversand.sendeTestmail("admin@x.ch", Sprache.DE, "Eva")).isEqualTo(Ausgang.GESENDET);
+        assertThat(massenversand.sendeTestmail(LinkText.EINLADUNG, "admin@x.ch", Sprache.DE, "Eva"))
+                .isEqualTo(Ausgang.GESENDET);
         assertThat(massenversand.plan(2).restAnFolgetagen()).isFalse();
         assertThat(massenversand.plan(3).restAnFolgetagen()).isTrue();
         gaeste(4);
@@ -362,7 +379,7 @@ abstract class MassenversandIT {
 
         pruefe(Zustand.FERTIG, 1, 1);
         assertThat(gaeste.finde(kaputt).orElseThrow().einladung()).isEqualTo("NICHT_EINGELADEN");
-        assertThat(einladungen.vorschau(Optional.empty()).empfaenger()).isEqualTo(1);
+        assertThat(sammelversand.vorschau(SammelAuswahl.EINLADUNGEN, Optional.empty()).empfaenger()).isEqualTo(1);
         starten();
         assertThat(stand().anzahl()).isEqualTo(1);
     }
@@ -383,12 +400,14 @@ abstract class MassenversandIT {
     @Test
     void getauschterEmpfaengerIstEineAenderungAuchBeiGleicherAnzahl() {
         List<Long> ids = gaeste(2);
-        String stand = einladungen.vorschau(Optional.empty()).stand();
+        String stand = sammelversand.vorschau(SammelAuswahl.EINLADUNGEN, Optional.empty()).stand();
         gaeste.loeschen(ids.get(0));
         gaeste.erfassen(daten("neu@x.ch"));
 
-        assertThatThrownBy(() -> einladungen.starten(stand)).isInstanceOf(EmpfaengerGeaendertException.class);
-        assertThatThrownBy(() -> einladungen.starten(null)).isInstanceOf(EmpfaengerGeaendertException.class);
+        assertThatThrownBy(() -> sammelversand.starten(SammelAuswahl.EINLADUNGEN, stand))
+                .isInstanceOf(EmpfaengerGeaendertException.class);
+        assertThatThrownBy(() -> sammelversand.starten(SammelAuswahl.EINLADUNGEN, null))
+                .isInstanceOf(EmpfaengerGeaendertException.class);
         assertThat(anzahl("mail_lauf")).isZero();
         assertThat(anzahl("mail_auftrag")).isZero();
     }
@@ -398,10 +417,10 @@ abstract class MassenversandIT {
     @Test
     void zweiGleichzeitigeKlicksStartenNurEinenLauf() throws Exception {
         gaeste(5);
-        String stand = einladungen.vorschau(Optional.empty()).stand();
+        String stand = sammelversand.vorschau(SammelAuswahl.EINLADUNGEN, Optional.empty()).stand();
 
         List<Object> ergebnisse = gleichzeitig(() -> {
-            einladungen.starten(stand);
+            sammelversand.starten(SammelAuswahl.EINLADUNGEN, stand);
             return "gestartet";
         });
 
@@ -469,7 +488,7 @@ abstract class MassenversandIT {
         assertThat(stand().etappen()).containsExactly(EtappenZustand.ERLEDIGT, EtappenZustand.ABGEBROCHEN,
                 EtappenZustand.ABGEBROCHEN);
         assertThat(stand().offeneEmpfaenger()).isEqualTo(4)
-                .isEqualTo(einladungen.vorschau(Optional.empty()).empfaenger());
+                .isEqualTo(sammelversand.vorschau(SammelAuswahl.EINLADUNGEN, Optional.empty()).empfaenger());
         assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM mail_auftrag WHERE status = 'ABGEBROCHEN'"
                 + " AND anrede IS NULL", Long.class)).isEqualTo(4);
 
@@ -663,6 +682,8 @@ abstract class MassenversandIT {
         gaeste(1);
         starten();
         versand.sendeOffene();
+        // Wie ein Einladungslauf von vor V8: Einladungen brauchen den Stand der Links nicht.
+        jdbc.update("UPDATE mail_lauf SET letzter_link = NULL");
         Fortschritt.Fehler fehler = stand().fehler().getFirst();
         assertThat(fehler.gast().email()).isEqualTo("kaputt@x.ch");
         assertThat(fehler.gast().haushaltId()).isEqualTo(id);
@@ -815,7 +836,8 @@ abstract class MassenversandIT {
                 assertThat(Duration.ofNanos(System.nanoTime() - start))
                         .isBetween(Duration.ofSeconds(2), Duration.ofSeconds(4));
                 assertThat(gaeste.neuenLinkSenden(einzel).ergebnis()).isEqualTo(LinkErgebnis.NOCH_UNTERWEGS);
-                assertThat(massenversand.sendeTestmail("admin@x.ch", Sprache.DE, "Eva")).isEqualTo(Ausgang.OFFEN);
+                assertThat(massenversand.sendeTestmail(LinkText.EINLADUNG, "admin@x.ch", Sprache.DE, "Eva"))
+                        .isEqualTo(Ausgang.OFFEN);
                 assertThat(gesendet).containsExactly("blockiert@x.ch");
             } finally {
                 weiter.countDown();
@@ -883,7 +905,306 @@ abstract class MassenversandIT {
         assertThat(gesendet).containsExactly("richtig@x.ch");
     }
 
+    // ------------------------------------------------------------------ Neue Links
+
+    @Test
+    void neueLinksGehenAnOffeneUndAbgelaufeneUndErsetzenDieAlten() {
+        List<Long> ids = mitLink(5);
+        jdbc.update("UPDATE magic_link SET gueltig_bis = ? WHERE konto_id IN (?, ?)",
+                Timestamp.from(MORGEN.minus(Duration.ofDays(1))),
+                kontoVon(ids.get(1)), kontoVon(ids.get(3)));
+        setzePasswort(ids.get(2));
+        gaeste.sperren(ids.get(3));
+        gaeste.erfassen(daten("neu@x.ch"));
+        assertThat(gaeste.finde(ids.get(1)).orElseThrow().einladung()).isEqualTo("LINK_ABGELAUFEN");
+
+        SammelVorschau vorschau = vorschauNeueLinks();
+        assertThat(vorschau.empfaenger()).isEqualTo(3);
+        assertThat(vorschau.gesperrt()).isEqualTo(1);
+        assertThat(vorschau.frische()).isZero();
+        startenNeueLinks();
+        assertThat(jdbc.queryForList("SELECT DISTINCT typ FROM mail_auftrag WHERE lauf_id = ?", String.class,
+                stand().laufId())).containsExactly("NEUER_LINK");
+
+        assertThat(versand.sendeOffene()).isEqualTo(3);
+
+        assertThat(gesendet).containsExactly("gast1@x.ch", "gast2@x.ch", "gast5@x.ch");
+        pruefe(Zustand.FERTIG, 3, 1);
+        assertThat(stand().typ()).isEqualTo("NEUE_LINKS");
+        assertThat(stand().offeneEmpfaenger()).as("alle erreicht").isZero();
+        for (int gast : new int[] {0, 1, 4}) {
+            assertThat(gueltigeLinks(ids.get(gast))).isEqualTo(1);
+            assertThat(gaeste.finde(ids.get(gast)).orElseThrow().resttage()).isEqualTo(14);
+        }
+        assertThat(linksVon(ids.get(2))).isEqualTo(1);
+        assertThat(linksVon(ids.get(3))).isEqualTo(1);
+    }
+
+    /** Die Uhr steht: Alle Links haben denselben Zeitpunkt wie der Start, nur die Reihenfolge entscheidet. */
+    @Test
+    void linkAusDerselbenSekundeVorDemStartZaehltNichtDanachSchon() {
+        List<Long> ids = gaeste(2);
+        ids.forEach(gaeste::neuenLinkSenden);
+        startenNeueLinks();
+        gaeste.neuenLinkSenden(ids.get(1));
+        gesendet.clear();
+
+        assertThat(versand.sendeOffene()).isEqualTo(2);
+
+        assertThat(gesendet).as("vorher: bekommt den neuen, danach: keinen zweiten").containsExactly("gast1@x.ch");
+        assertThat(stand().fehler()).singleElement().satisfies(f -> {
+            assertThat(f.grund()).isEqualTo(Fehlergrund.NEUERER_LINK);
+            assertThat(f.gast().email()).isEqualTo("gast2@x.ch");
+            assertThat(f.erneutMoeglich()).isFalse();
+        });
+        assertThat(linksVon(ids.get(1))).isEqualTo(2);
+        assertThat(gueltigeLinks(ids.get(1))).as("der einzeln gesendete gilt weiter").isEqualTo(1);
+        assertThat(stand().offeneEmpfaenger()).isZero();
+    }
+
+    @Test
+    void passwortVergessenOderPasswortWaehrendDesLaufsErgibtKeineMailAusDemLauf() {
+        List<Long> ids = mitLink(3);
+        startenNeueLinks();
+        passwortVergessen.anfordern("gast1@x.ch");
+        setzePasswort(ids.get(1));
+
+        assertThat(versand.sendeOffene()).as("Passwort vergessen und drei aus dem Lauf").isEqualTo(4);
+
+        assertThat(gesendet).containsExactly("gast1@x.ch", "gast3@x.ch");
+        assertThat(stand().fehler()).extracting(Fortschritt.Fehler::grund)
+                .containsExactly(Fehlergrund.NEUERER_LINK, Fehlergrund.PASSWORT_GESETZT);
+        assertThat(gueltigeLinks(ids.get(0))).isEqualTo(1);
+    }
+
+    @Test
+    void fehlerLaesstDenAltenLinkGueltigUndErneutSendenSendetGenauEineMail() throws Exception {
+        long id = mitLink(1).getFirst();
+        String alt = jdbc.queryForObject("SELECT token_hash FROM magic_link", String.class);
+        abgelehnt.add("gast1@x.ch");
+        startenNeueLinks();
+        versand.sendeOffene();
+
+        pruefe(Zustand.FERTIG, 0, 1);
+        assertThat(jdbc.queryForList("SELECT token_hash FROM magic_link WHERE ungueltig = ?", String.class, false))
+                .containsExactly(alt);
+        assertThat(stand().offeneEmpfaenger()).isEqualTo(1);
+        long auftrag = stand().fehler().getFirst().auftragId();
+
+        abgelehnt.clear();
+        nachJederMail = () -> warteKurz();
+        List<Object> ergebnisse = gleichzeitig(() -> massenversand.erneutSenden(auftrag));
+
+        assertThat(gesendet).containsExactly("gast1@x.ch");
+        assertThat(ergebnisse).allSatisfy(e -> assertThat(e).isInstanceOfSatisfying(ErneutErgebnis.class, r -> {
+            assertThat(r.gesendet()).isTrue();
+            assertThat(r.typ()).isEqualTo("NEUE_LINKS");
+        }));
+        assertThat(gueltigeLinks(id)).isEqualTo(1);
+        assertThat(massenversand.erneutSenden(auftrag).grund()).as("veraltete Seite")
+                .isEqualTo(Fehlergrund.NEUERER_LINK);
+        assertThat(gesendet).hasSize(1);
+    }
+
+    /** Prozessende nach der Uebergabe an SMTP: kein zweiter Versuch von selbst, der alte Link gilt weiter. */
+    @Test
+    void neustartWaehrendNeuerLinksSendetNiemandemDoppelt() {
+        List<Long> ids = mitLink(2);
+        startenNeueLinks();
+        nachJederMail = () -> {
+            throw new Absturz();
+        };
+        assertThatThrownBy(versand::sendeOffene).isInstanceOf(Absturz.class);
+        nachJederMail = () -> { };
+
+        versand.raeumeNachNeustartAuf();
+        versand.sendeOffene();
+
+        assertThat(gesendet).containsExactly("gast1@x.ch", "gast2@x.ch");
+        assertThat(stand().fehler()).extracting(Fortschritt.Fehler::grund).containsExactly(Fehlergrund.NEUSTART);
+        assertThat(linksVon(ids.get(0))).isEqualTo(1);
+        assertThat(gueltigeLinks(ids.get(0))).isEqualTo(1);
+    }
+
+    @Test
+    void abbrechenUndNachsendenErreichtJedenGenauEinmal() {
+        mitLink(7);
+        abgelehnt.add("gast2@x.ch");
+        startenNeueLinks();
+        versand.sendeOffene();
+        long lauf = stand().laufId();
+        assertThatThrownBy(() -> sammelversand.vorschau(SammelAuswahl.nachsenden(lauf), Optional.empty()))
+                .as("laeuft noch").isInstanceOf(NachsendenVeraltetException.class);
+        massenversand.abbrechen(lauf);
+        abgelehnt.clear();
+        assertThat(stand().offeneEmpfaenger()).as("gast2 und vier abgebrochene").isEqualTo(5);
+
+        // Seither: einer bekam einzeln einen Link, einer setzte sein Passwort, einer ist gesperrt.
+        List<Long> ids = jdbc.queryForList("SELECT id FROM haushalt ORDER BY id", Long.class);
+        gaeste.neuenLinkSenden(ids.get(3));
+        setzePasswort(ids.get(4));
+        gaeste.sperren(ids.get(5));
+        // Nicht aus diesem Lauf, aber mit offenem Link.
+        gaeste.neuenLinkSenden(gaeste.erfassen(daten("spaeter@x.ch")).id());
+        assertThat(stand().offeneEmpfaenger()).isEqualTo(2);
+        SammelAuswahl nachsenden = SammelAuswahl.nachsenden(lauf);
+        SammelVorschau vorschau = sammelversand.vorschau(nachsenden, Optional.empty());
+        assertThat(vorschau.empfaenger()).isEqualTo(2);
+        assertThat(vorschau.gesperrt()).isEqualTo(1);
+        assertThat(vorschauNeueLinks().empfaenger()).as("normale Vorschau: alle").isEqualTo(6);
+
+        sammelversand.starten(nachsenden, vorschau.stand());
+        uhr.vor(Duration.ofDays(1));
+        versand.sendeOffene();
+
+        pruefe(Zustand.FERTIG, 2, 1);
+        assertThat(gesendet).containsExactly("gast1@x.ch", "gast3@x.ch", "gast4@x.ch", "spaeter@x.ch",
+                "gast2@x.ch", "gast7@x.ch");
+        assertThatThrownBy(() -> sammelversand.starten(nachsenden, vorschau.stand()))
+                .isInstanceOf(NachsendenVeraltetException.class);
+    }
+
+    @Test
+    void nachsendenNurFuerDenNeuestenLaufNeuerLinks() {
+        mitLink(1);
+        gaeste.erfassen(daten("kaputt@x.ch"));
+        starten();
+        versand.sendeOffene();
+        long einladungslauf = stand().laufId();
+        abgelehnt.add("gast1@x.ch");
+        startenNeueLinks();
+        versand.sendeOffene();
+        long neueLinks = stand().laufId();
+        assertThat(massenversand.nichtErreicht(neueLinks)).isPresent();
+
+        for (long lauf : new long[] {einladungslauf, -1, neueLinks + 1000}) {
+            assertThatThrownBy(() -> sammelversand.vorschau(SammelAuswahl.nachsenden(lauf), Optional.empty()))
+                    .isInstanceOf(NachsendenVeraltetException.class);
+        }
+        starten();
+        versand.sendeOffene();
+        assertThat(massenversand.nichtErreicht(neueLinks)).as("inzwischen anderer Lauf").isEmpty();
+        assertThat(massenversand.nichtErreicht(stand().laufId())).as("Einladungen").isEmpty();
+    }
+
+    /** Nach dem Lauf sind dieselben Gaeste wieder Empfaenger; die alte Bestaetigung gilt trotzdem nicht mehr. */
+    @Test
+    void alteBestaetigungStartetNachDemLaufKeinenZweiten() {
+        mitLink(2);
+        String stand = vorschauNeueLinks().stand();
+        sammelversand.starten(SammelAuswahl.NEUE_LINKS, stand);
+        assertThatThrownBy(() -> sammelversand.starten(SammelAuswahl.NEUE_LINKS, stand))
+                .isInstanceOf(LaufAktivException.class);
+        versand.sendeOffene();
+
+        assertThatThrownBy(() -> sammelversand.starten(SammelAuswahl.NEUE_LINKS, stand))
+                .isInstanceOf(EmpfaengerGeaendertException.class);
+
+        assertThat(versand.sendeOffene()).isZero();
+        assertThat(gesendet).hasSize(2);
+    }
+
+    /** Der Lauf ersetzte sonst den gerade gesendeten Link, von dem die Vorschau nichts wusste. */
+    @Test
+    void linkZwischenVorschauUndStartVerhindertDenStart() {
+        List<Long> ids = mitLink(2);
+        String vorEinzelnem = vorschauNeueLinks().stand();
+        gaeste.neuenLinkSenden(ids.get(0));
+        assertThatThrownBy(() -> sammelversand.starten(SammelAuswahl.NEUE_LINKS, vorEinzelnem))
+                .isInstanceOf(EmpfaengerGeaendertException.class);
+
+        String vorPasswortVergessen = vorschauNeueLinks().stand();
+        passwortVergessen.anfordern("gast2@x.ch");
+        assertThat(versand.sendeOffene()).isEqualTo(1);
+        assertThatThrownBy(() -> sammelversand.starten(SammelAuswahl.NEUE_LINKS, vorPasswortVergessen))
+                .isInstanceOf(EmpfaengerGeaendertException.class);
+
+        assertThat(anzahl("mail_lauf")).isZero();
+        startenNeueLinks();
+        assertThat(anzahl("mail_lauf")).as("mit neuer Vorschau").isEqualTo(1);
+    }
+
+    /** Der Stand der Links wird vor der Auswahl gelesen: Ein Link genau dazwischen darf nicht unbemerkt bleiben. */
+    @Test
+    void linkWaehrendDesStartsVerhindertDenStart() {
+        List<Long> ids = mitLink(1);
+        String stand = vorschauNeueLinks().stand();
+        doAnswer(aufruf -> {
+            gaeste.neuenLinkSenden(ids.getFirst());
+            return aufruf.callRealMethod();
+        }).when(links).letzterLink();
+
+        assertThatThrownBy(() -> sammelversand.starten(SammelAuswahl.NEUE_LINKS, stand))
+                .isInstanceOf(EmpfaengerGeaendertException.class);
+
+        assertThat(anzahl("mail_lauf")).isZero();
+        assertThat(versand.sendeOffene()).isZero();
+        assertThat(gesendet).as("nur der einzelne Link").containsExactly("gast1@x.ch");
+    }
+
+    @Test
+    void hoechstensEinLaufEgalWelcherArt() {
+        mitLink(1);
+        String stand = vorschauNeueLinks().stand();
+        gaeste.erfassen(daten("neu@x.ch"));
+        starten();
+
+        assertThat(vorschauNeueLinks().startbar()).isFalse();
+        assertThatThrownBy(() -> sammelversand.starten(SammelAuswahl.NEUE_LINKS, stand))
+                .isInstanceOf(LaufAktivException.class);
+        assertThatThrownBy(() -> massenversand.starteNeueLinks(List.of(new Empfaenger(1, "A")), 0))
+                .isInstanceOf(LaufAktivException.class);
+        assertThat(anzahl("mail_lauf")).isEqualTo(1);
+    }
+
+    @Test
+    void frischSindLinksDerLetzten72StundenUndBleibenDabei() {
+        List<Long> ids = gaeste(3);
+        gaeste.neuenLinkSenden(ids.get(0));
+        uhr.vor(Duration.ofSeconds(1));
+        gaeste.neuenLinkSenden(ids.get(1));
+        uhr.vor(Duration.ofHours(72));
+        gaeste.neuenLinkSenden(ids.get(2));
+
+        SammelVorschau vorschau = vorschauNeueLinks();
+
+        assertThat(vorschau.frische()).as("genau 72 Stunden zaehlt noch").isEqualTo(2);
+        assertThat(vorschau.empfaenger()).isEqualTo(3);
+    }
+
     // ----------------------------------------------------------------------- Hilfen
+
+    /** Gaeste gast1 bis gast{n}@x.ch mit einem Link von vor 4 Tagen; die Mails dazu sind vergessen. */
+    private List<Long> mitLink(int anzahl) {
+        uhr.stelle(MORGEN.minus(Duration.ofDays(4)));
+        List<Long> ids = gaeste(anzahl);
+        ids.forEach(gaeste::neuenLinkSenden);
+        gesendet.clear();
+        uhr.stelle(MORGEN);
+        return ids;
+    }
+
+    private SammelVorschau vorschauNeueLinks() {
+        return sammelversand.vorschau(SammelAuswahl.NEUE_LINKS, Optional.empty());
+    }
+
+    private void startenNeueLinks() {
+        sammelversand.starten(SammelAuswahl.NEUE_LINKS, vorschauNeueLinks().stand());
+    }
+
+    private void setzePasswort(long haushaltId) {
+        jdbc.update("UPDATE konto SET passwort_hash = '{noop}x' WHERE id = ?", kontoVon(haushaltId));
+    }
+
+    private long linksVon(long haushaltId) {
+        return jdbc.queryForObject("SELECT COUNT(*) FROM magic_link WHERE konto_id = ?", Long.class,
+                kontoVon(haushaltId));
+    }
+
+    private long gueltigeLinks(long haushaltId) {
+        return jdbc.queryForObject("SELECT COUNT(*) FROM magic_link WHERE konto_id = ? AND ungueltig = ?"
+                + " AND gueltig_bis > ?", Long.class, kontoVon(haushaltId), false, Timestamp.from(uhr.instant()));
+    }
 
     private void korrigiere(long haushaltId, String email) {
         GastAnsicht gast = gaeste.finde(haushaltId).orElseThrow();
@@ -937,7 +1258,8 @@ abstract class MassenversandIT {
     }
 
     private void starten() {
-        einladungen.starten(einladungen.vorschau(Optional.empty()).stand());
+        sammelversand.starten(SammelAuswahl.EINLADUNGEN,
+                sammelversand.vorschau(SammelAuswahl.EINLADUNGEN, Optional.empty()).stand());
     }
 
     private Fortschritt stand() {

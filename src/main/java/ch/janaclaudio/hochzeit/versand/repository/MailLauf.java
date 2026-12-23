@@ -52,6 +52,9 @@ public class MailLauf {
     @Column(name = "beendet_am")
     private Instant beendetAm;
 
+    @Column(name = "letzter_link", updatable = false)
+    private Long letzterLink;
+
     @Column(name = "aktiv", unique = true)
     private Boolean aktiv;
 
@@ -63,8 +66,12 @@ public class MailLauf {
         // fuer JPA
     }
 
-    /** Neuer laufender Lauf, die erste Etappe ist freigegeben. */
-    public MailLauf(LaufTyp typ, int anzahl, int etappengroesse, Instant gestartetAm) {
+    /**
+     * Neuer laufender Lauf, die erste Etappe ist freigegeben.
+     *
+     * @param letzterLink Nummer des neuesten Links beim Start, 0 ohne Links
+     */
+    public MailLauf(LaufTyp typ, int anzahl, int etappengroesse, Instant gestartetAm, long letzterLink) {
         if (anzahl < 1 || etappengroesse < 1) {
             throw new IllegalArgumentException("Ein Lauf braucht mindestens einen Empfaenger und Etappen ab 1");
         }
@@ -73,6 +80,7 @@ public class MailLauf {
         this.anzahl = anzahl;
         this.etappengroesse = etappengroesse;
         this.etappe = 1;
+        this.letzterLink = letzterLink;
         this.aktiv = Boolean.TRUE;
     }
 
@@ -126,6 +134,11 @@ public class MailLauf {
 
     public Instant getBeendetAm() {
         return beendetAm;
+    }
+
+    /** Nummer des neuesten Links beim Start; {@code null} nur bei Einladungslaeufen von vor Story 3.8. */
+    public Long getLetzterLink() {
+        return letzterLink;
     }
 
     public boolean laeuft() {

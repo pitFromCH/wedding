@@ -1,27 +1,28 @@
 <!DOCTYPE html>
-<!--/* Bestaetigung vor dem Einladungsversand (Story 3.6) als eigene Seite ohne JavaScript, wie beim Sperren und
+<!--/* Bestaetigung vor einem gesammelten Versand (Story 3.6, 3.8) als eigene Seite ohne JavaScript, wie beim Sperren und
      Loeschen: Fokus auf „Abbrechen“ (zurueck zur Vorschau). Das Formular traegt den Stand der Empfaenger aus der
-     Vorschau. Modell: vorschau (EinladungsVorschau). */-->
+     Vorschau. Modell: vorschau (SammelVorschau), links (SammelLinks). */-->
 <html th:replace="~{common/layout-admin :: seite(~{::title}, ~{::main}, 'gaeste')}">
 <head>
-    <title th:text="|#{admin.einladungen.bestaetigung.titel(${vorschau.empfaenger()})} · #{admin.marke}|"></title>
+    <title th:text="|#{${links.texte() + '.bestaetigung.titel'}(${vorschau.empfaenger()})} · #{admin.marke}|"></title>
 </head>
 <body>
 <main id="inhalt">
     <div th:replace="~{gaeste/einladungen :: gate-warnung}"></div>
-    <form class="card admin-bestaetigung" method="post" th:action="@{/admin/gaeste/einladungen/senden}"
+    <form class="card admin-bestaetigung" method="post" th:action="@{${links.senden()}}"
           aria-labelledby="bestaetigung-titel" aria-describedby="bestaetigung-folgen">
         <input type="hidden" name="stand" th:value="${vorschau.stand()}">
+        <input type="hidden" name="lauf" th:if="${links.auswahl().nachLauf() != null}" th:value="${links.auswahl().nachLauf()}">
         <div class="card-body">
             <h1 class="admin-seitentitel" id="bestaetigung-titel"
-                th:text="#{admin.einladungen.bestaetigung.titel(${vorschau.empfaenger()})}"></h1>
+                th:text="#{${links.texte() + '.bestaetigung.titel'}(${vorschau.empfaenger()})}"></h1>
             <p class="admin-bestaetigung__folgen" id="bestaetigung-folgen"
-               th:text="#{admin.einladungen.bestaetigung.folgen(${vorschau.empfaenger()})}"></p>
+               th:text="#{${links.texte() + '.bestaetigung.folgen'}(${vorschau.empfaenger()})}"></p>
         </div>
         <div class="card-footer admin-formular__aktionen">
-            <a class="btn" th:href="@{/admin/gaeste/einladungen}" autofocus th:text="#{admin.gaeste.abbrechen}"></a>
+            <a class="btn" th:href="@{${links.vorschau()}}" autofocus th:text="#{admin.gaeste.abbrechen}"></a>
             <button class="btn btn-primary" type="submit"
-                    th:text="#{admin.einladungen.senden(${vorschau.empfaenger()})}"></button>
+                    th:text="#{${links.texte() + '.senden'}(${vorschau.empfaenger()})}"></button>
         </div>
     </form>
 </main>

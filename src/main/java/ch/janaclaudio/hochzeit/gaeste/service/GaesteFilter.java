@@ -6,6 +6,8 @@ import java.util.Arrays;
 public enum GaesteFilter {
     ALLE("alle"),
     NICHT_EINGELADEN("nicht-eingeladen"),
+    /** Link offen oder abgelaufen, also eingeladen, aber noch ohne Passwort. */
+    LINK_OFFEN("link-offen"),
     GESPERRT("gesperrt");
 
     private final String parameter;

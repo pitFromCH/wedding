@@ -161,7 +161,8 @@ public class GaesteVerwaltung {
     /**
      * Sendet dem Gast sofort einen neuen persoenlichen Link (EINZEL-Auftrag im versand, aeltere Links
      * werden erst mit dem erfolgreichen Versand ungueltig). Gesperrte Gaeste und Gaeste mit Passwort
-     * bekommen nichts. Bewusst ohne Transaktion: der Versand arbeitet in eigenen Transaktionen.
+     * bekommen nichts. Wer schon einmal einen Link bekam, erhaelt den Text „Neuer Link“ statt der
+     * Einladung. Bewusst ohne Transaktion: der Versand arbeitet in eigenen Transaktionen.
      *
      * @throws GastNichtGefundenException bei unbekannter ID
      */
@@ -219,6 +220,7 @@ public class GaesteVerwaltung {
             }
         }
         long nichtEingeladen = gaeste.stream().filter(g -> passt(g, GaesteFilter.NICHT_EINGELADEN)).count();
+        long linkOffen = gaeste.stream().filter(g -> passt(g, GaesteFilter.LINK_OFFEN)).count();
         long gesperrt = gaeste.stream().filter(g -> passt(g, GaesteFilter.GESPERRT)).count();
 
         String begriff = suche == null ? "" : suche.strip().toLowerCase(Locale.ROOT);
@@ -228,13 +230,15 @@ public class GaesteVerwaltung {
                 .filter(g -> begriff.isEmpty() || enthaelt(g, begriff))
                 .sorted(richtung == Richtung.AB ? reihenfolge.reversed() : reihenfolge)
                 .toList();
-        return new GaesteListe(treffer, gaeste.size(), nichtEingeladen, gesperrt);
+        return new GaesteListe(treffer, gaeste.size(), nichtEingeladen, linkOffen, gesperrt);
     }
 
     private static boolean passt(GastAnsicht gast, GaesteFilter filter) {
         return switch (filter) {
             case ALLE -> true;
             case NICHT_EINGELADEN -> Einladungsstatus.NICHT_EINGELADEN.name().equals(gast.einladung());
+            case LINK_OFFEN -> Einladungsstatus.LINK_OFFEN.name().equals(gast.einladung())
+                    || Einladungsstatus.LINK_ABGELAUFEN.name().equals(gast.einladung());
             case GESPERRT -> gast.gesperrt();
         };
     }

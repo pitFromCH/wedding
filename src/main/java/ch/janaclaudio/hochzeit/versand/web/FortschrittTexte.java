@@ -44,9 +44,18 @@ class FortschrittTexte {
         return new FortschrittAntwort(f.laufId(), f.typ(), f.laeuft(), etappe, haupt, fehler, status,
                 pause ? pausenText(rest, locale) : "", pause ? rest : null, f.verarbeitet(), f.anzahl(),
                 kacheln(f.etappen(), locale), ansage, f.abbrechbar(),
-                f.offeneEmpfaenger() == 0 ? "" : text("offene", locale, f.offeneEmpfaenger()),
+                f.offeneEmpfaenger() == 0 ? "" : text("offene", locale, f.offeneEmpfaenger()), offenePfad(f),
                 f.fehlgeschlagen() == 0 ? "" : text("fehlerliste", locale, f.fehlgeschlagen()),
                 f.fehler().stream().map(e -> fehler(e, locale)).toList());
+    }
+
+    /** Vorschau, in der „An die offenen n Empfaenger senden“ weitergeht. */
+    private static String offenePfad(Fortschritt f) {
+        return switch (f.typ()) {
+            case "EINLADUNG" -> "/admin/gaeste/einladungen";
+            case "NEUE_LINKS" -> "/admin/gaeste/neue-links?lauf=" + f.laufId();
+            default -> throw new IllegalStateException("Keine Vorschau fuer Laeufe " + f.typ());
+        };
     }
 
     private FortschrittAntwort.Fehler fehler(Fortschritt.Fehler e, Locale locale) {

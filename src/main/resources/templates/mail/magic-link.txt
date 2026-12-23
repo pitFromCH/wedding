@@ -1,9 +1,9 @@
 [# th:utext="#{mail.link.anrede(${vorname})}" /]
 
-[# th:utext="#{mail.link.text}" /]
+[# th:utext="${text}" /]
 
 [# th:utext="#{mail.link.knopf}" /]: [(${link})]
 
-[# th:utext="#{mail.link.hinweis(${tage})}" /]
+[# th:utext="${hinweis}" /]
 
 [# th:utext="#{mail.link.gruss}" /]

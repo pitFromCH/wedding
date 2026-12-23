@@ -43,31 +43,45 @@ class MailVorlagen {
     record Mail(String betreff, String html, String text) {
     }
 
-    /** Mail mit persoenlichem Link. */
-    Mail magicLink(String vorname, String link, Sprache sprache) {
+    /** Mail mit persoenlichem Link; Betreff, Text und Hinweis je nach {@link LinkText}. */
+    Mail magicLink(LinkText art, String vorname, String link, Sprache sprache) {
         Locale locale = sprache.locale();
         Context modell = new Context(locale, Map.of(
+                "betreff", betreff(art, locale),
                 "vorname", vorname,
+                "text", text(art, locale),
                 "link", link,
-                "tage", LINK_TAGE,
+                "hinweis", hinweis(art, locale),
                 "lang", sprache.htmlTag()));
         return new Mail(
-                texte.getMessage("mail.link.betreff", null, locale),
+                betreff(art, locale),
                 engine.process("magic-link.html", modell),
                 engine.process("magic-link.txt", modell));
     }
 
     /** Dieselben Texte wie {@link #magicLink} fuer die Vorschau im Admin, ohne Link. */
-    MailVorschau magicLinkVorschau(String vorname, Sprache sprache, String absender) {
+    MailVorschau magicLinkVorschau(LinkText art, String vorname, Sprache sprache, String absender) {
         Locale locale = sprache.locale();
         return new MailVorschau(sprache,
                 absenderName(sprache) + " <" + absender + ">",
-                texte.getMessage("mail.link.betreff", null, locale),
+                betreff(art, locale),
                 texte.getMessage("mail.link.anrede", new Object[] {vorname}, locale),
-                texte.getMessage("mail.link.text", null, locale),
+                text(art, locale),
                 texte.getMessage("mail.link.knopf", null, locale),
-                texte.getMessage("mail.link.hinweis", new Object[] {LINK_TAGE}, locale),
+                hinweis(art, locale),
                 texte.getMessage("mail.link.gruss", null, locale));
+    }
+
+    private String betreff(LinkText art, Locale locale) {
+        return texte.getMessage(art.schluessel() + ".betreff", null, locale);
+    }
+
+    private String text(LinkText art, Locale locale) {
+        return texte.getMessage(art.schluessel() + ".text", null, locale);
+    }
+
+    private String hinweis(LinkText art, Locale locale) {
+        return texte.getMessage(art.schluessel() + ".hinweis", new Object[] {LINK_TAGE}, locale);
     }
 
     /** Mail „Passwort vergessen“ mit persoenlichem Link, ohne Namen. */

@@ -9,15 +9,19 @@ package ch.janaclaudio.hochzeit.versand.service;
 public interface LinkErzeuger {
 
     /**
-     * Erzeugt ein neues Token fuer das Konto und macht alle aelteren Links des Kontos ungueltig.
+     * Erzeugt ein neues Token fuer das Konto und macht alle aelteren Links des Kontos ungueltig. Die Regel wird in
+     * derselben Transaktion geprueft; lehnt sie ab, bleiben die bisherigen Links unveraendert.
      *
-     * @param auchMitPasswort ob auch ein Konto mit Passwort einen Link bekommt („Passwort vergessen“)
-     * @param nurOhneBisherigenLink ob ein Konto, das schon einmal einen Link bekam, keinen weiteren bekommt
-     *        (Auftraege eines Einladungslaufs, auch erneut gesendete); seine bisherigen Links bleiben unveraendert
      * @return Token (Klartext, nur fuer die Mail), Ablaufzeit sowie aktuelle Adresse und Sprache
-     * @throws LinkNichtMoeglichException wenn das Konto gesperrt oder geloescht ist oder, ohne
-     *         {@code auchMitPasswort}, schon ein Passwort hat oder, mit {@code nurOhneBisherigenLink}, schon
-     *         einen Link bekam
+     * @throws LinkNichtMoeglichException wenn das Konto nach der Regel keinen Link bekommt
      */
-    NeuerLink erzeuge(long kontoId, boolean auchMitPasswort, boolean nurOhneBisherigenLink);
+    NeuerLink erzeuge(long kontoId, LinkRegel regel);
+
+    /**
+     * Stand der Links aller Konten: ein spaeter erzeugter Link hat immer eine hoehere Nummer. Fuer
+     * {@link LinkRegel#keinNeuererAls(long)}; genauer als ein Zeitpunkt, den MariaDB auf Sekunden kuerzt.
+     *
+     * @return Nummer des neuesten Links, 0 ohne Links
+     */
+    long letzterLink();
 }

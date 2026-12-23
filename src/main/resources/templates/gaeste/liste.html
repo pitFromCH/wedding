@@ -2,7 +2,8 @@
 <!--/* Gaeste-Liste (Story 2.1, Sperren/Loeschen 2.2, Importieren 2.3 – auch im Empty State im Kopf): Tabs mit Trefferzahl (?filter=), Suche (?q=), Sortierung per Spaltenkopf
      (?sort=&richtung=), keine Pagination. Modell: liste, filter, filterArten, suche, sortierung, spalten,
      links (ListenLinks), optional meldung, hinweis, fehler (Flash). Story 3.1: Status aus zugang mit Resttagen,
-     Menüpunkt „Neuen Link senden“ als POST-Formular (CSRF) ohne Bestätigung, nur wenn gast.linkSendbar(). */-->
+     Menüpunkt „Neuen Link senden“ als POST-Formular (CSRF) ohne Bestätigung, nur wenn gast.linkSendbar().
+     Story 3.8: Tab „Link offen“ mit „Neue Links senden“, solange der Tab Treffer hat; die Suche zaehlt nicht. */-->
 <html th:replace="~{common/layout-admin :: seite(~{::title}, ~{::main}, 'gaeste')}">
 <head>
     <title th:text="|#{admin.nav.gaeste} · #{admin.marke}|"></title>
@@ -15,6 +16,9 @@
             <a class="btn" th:href="@{/admin/gaeste/import}" th:text="#{admin.gaeste.aktion.importieren}"></a>
             <a class="btn" th:href="@{/admin/gaeste/einladungen}" th:if="${liste.alle() > 0}"
                th:text="#{admin.gaeste.aktion.einladungen}"></a>
+            <a class="btn" th:href="@{/admin/gaeste/neue-links}"
+               th:if="${filter.name() == 'LINK_OFFEN' and liste.anzahl(filter) > 0}"
+               th:text="#{admin.gaeste.aktion.neue-links}"></a>
             <a class="btn btn-primary" th:href="@{/admin/gaeste/neu}" th:if="${liste.alle() > 0}"
                th:text="#{admin.gaeste.aktion.neu}"></a>
         </div>

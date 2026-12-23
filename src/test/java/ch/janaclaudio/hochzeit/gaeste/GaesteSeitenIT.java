@@ -294,7 +294,9 @@ class GaesteSeitenIT {
                 .contains("href=\"/produktion/admin/gaeste?filter=nicht-eingeladen\"")
                 .containsPattern("Alle</span>\\s*<span class=\"badge admin-zahl\">2</span>")
                 .containsPattern("Nicht eingeladen</span>\\s*<span class=\"badge admin-zahl\">2</span>")
+                .containsPattern("Link offen</span>\\s*<span class=\"badge admin-zahl\">0</span>")
                 .containsPattern("Gesperrt</span>\\s*<span class=\"badge admin-zahl\">0</span>")
+                .containsSubsequence("?filter=nicht-eingeladen\"", "?filter=link-offen\"", "?filter=gesperrt\"")
                 .contains("▲");
 
         String absteigend = admin.get("/admin/gaeste?sort=haushalt&richtung=ab").body();

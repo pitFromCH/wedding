@@ -63,9 +63,9 @@
                 <a class="btn" data-feld="abbrechen" th:hidden="${!fortschritt.abbrechbar()}"
                    th:href="@{/admin/versand/{id}/abbrechen(id=${fortschritt.laufId()})}"
                    th:text="#{admin.versand.abbrechen}"></a>
-                <!--/* Bisher nur Einladungen; weitere Arten von Laeufen bekommen ihre eigene Vorschau. */-->
+                <!--/* Jede Art von Lauf hat ihre eigene Vorschau. */-->
                 <a class="btn btn-primary" data-feld="offene" th:hidden="${#strings.isEmpty(fortschritt.offene())}"
-                   th:href="@{/admin/gaeste/einladungen}" th:text="${fortschritt.offene()}"></a>
+                   th:href="@{${fortschritt.offenePfad()}}" th:text="${fortschritt.offene()}"></a>
             </p>
         </div>
     </section>

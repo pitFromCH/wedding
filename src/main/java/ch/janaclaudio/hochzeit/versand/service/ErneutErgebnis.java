@@ -3,10 +3,11 @@ package ch.janaclaudio.hochzeit.versand.service;
 /**
  * Ausgang von {@link Massenversand#erneutSenden(long)}.
  *
+ * @param typ Name der Art des Laufs, z. B. {@code EINLADUNG}; {@code null}, wenn es den Auftrag nicht gibt
  * @param anzeigename „Vorname Name“, {@code null} bei einem geloeschten Gast
  * @param grund warum nichts hinausging, nur bei {@link Art#NICHT_GESENDET}, sonst {@code null}
  */
-public record ErneutErgebnis(Art art, String anzeigename, Fehlergrund grund) {
+public record ErneutErgebnis(Art art, String typ, String anzeigename, Fehlergrund grund) {
 
     /** Was mit der Mail passiert ist. */
     public enum Art {
@@ -18,8 +19,8 @@ public record ErneutErgebnis(Art art, String anzeigename, Fehlergrund grund) {
         NICHT_GESENDET
     }
 
-    static ErneutErgebnis nichtGesendet(String anzeigename, Fehlergrund grund) {
-        return new ErneutErgebnis(Art.NICHT_GESENDET, anzeigename, grund);
+    static ErneutErgebnis nichtGesendet(String typ, String anzeigename, Fehlergrund grund) {
+        return new ErneutErgebnis(Art.NICHT_GESENDET, typ, anzeigename, grund);
     }
 
     public boolean gesendet() {
@@ -28,6 +29,6 @@ public record ErneutErgebnis(Art art, String anzeigename, Fehlergrund grund) {
 
     @Override
     public String toString() {
-        return "ErneutErgebnis[art=" + art + ", grund=" + grund + "]";
+        return "ErneutErgebnis[art=" + art + ", typ=" + typ + ", grund=" + grund + "]";
     }
 }

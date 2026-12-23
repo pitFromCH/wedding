@@ -16,16 +16,18 @@ import java.util.Objects;
  * @param ansage Text fuer Screenreader, ohne Countdown
  * @param abbrechbar ob „Versand abbrechen“ noch etwas aufhaelt
  * @param offene „An die offenen n Empfaenger senden“, leer waehrend des Laufs und wenn niemand mehr offen ist
+ * @param offenePfad Vorschau dazu, ohne Kontextpfad (nur fuer die Seite)
  * @param fehlerTitel „Fehlgeschlagen (n)“, leer ohne Fehler
  */
 record FortschrittAntwort(long laufId, String typ, boolean laeuft, String etappe, String haupt, String fehler,
         String status, String pause, Long restSekunden, int verarbeitet, int anzahl, List<Kachel> kacheln,
-        String ansage, boolean abbrechbar, String offene, String fehlerTitel, List<Fehler> fehlerliste) {
+        String ansage, boolean abbrechbar, String offene, String offenePfad,
+        String fehlerTitel, List<Fehler> fehlerliste) {
 
     /** Noch nie ein Massenlauf. */
     static final FortschrittAntwort KEIN_LAUF =
             new FortschrittAntwort(0, "", false, "", "", "", "", "", null, 0, 0, List.of(), "", false,
-                    "", "", List.of());
+                    "", "", "", List.of());
 
     /** Leerer Eintrag mit allen Aktionen: Vorlage fuer Eintraege, die das Skript ergaenzt. */
     public Fehler vorlage() {

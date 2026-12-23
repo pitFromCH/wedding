@@ -2,6 +2,7 @@ package ch.janaclaudio.hochzeit.zugang.service;
 
 import ch.janaclaudio.hochzeit.versand.service.LinkErzeuger;
 import ch.janaclaudio.hochzeit.versand.service.LinkNichtMoeglichException;
+import ch.janaclaudio.hochzeit.versand.service.LinkRegel;
 import ch.janaclaudio.hochzeit.versand.service.NeuerLink;
 import ch.janaclaudio.hochzeit.zugang.repository.Konto;
 import ch.janaclaudio.hochzeit.zugang.repository.KontoRepository;
@@ -50,17 +51,22 @@ class MagicLinks implements LinkErzeuger {
 
     @Override
     @Transactional
-    public NeuerLink erzeuge(long kontoId, boolean auchMitPasswort, boolean nurOhneBisherigenLink) {
+    public NeuerLink erzeuge(long kontoId, LinkRegel regel) {
         Konto konto = konten.findById(kontoId).orElseThrow(() -> new LinkNichtMoeglichException(
                 LinkNichtMoeglichException.UNBEKANNT));
         if (konto.isGesperrt()) {
             throw new LinkNichtMoeglichException(LinkNichtMoeglichException.GESPERRT);
         }
-        if (!auchMitPasswort && konto.getPasswortHash() != null) {
+        if (regel.art() != LinkRegel.Art.PASSWORT_VERGESSEN && konto.getPasswortHash() != null) {
             throw new LinkNichtMoeglichException(LinkNichtMoeglichException.PASSWORT_GESETZT);
         }
-        if (nurOhneBisherigenLink && links.existsByKontoId(kontoId)) {
+        boolean erster = !links.existsByKontoId(kontoId);
+        if (regel.art() == LinkRegel.Art.ERSTER_LINK && !erster) {
             throw new LinkNichtMoeglichException(LinkNichtMoeglichException.SCHON_EINGELADEN);
+        }
+        if (regel.art() == LinkRegel.Art.KEIN_NEUERER_LINK
+                && links.existsByKontoIdAndIdGreaterThan(kontoId, regel.letzterLink())) {
+            throw new LinkNichtMoeglichException(LinkNichtMoeglichException.NEUERER_LINK);
         }
         String email = konto.getEmail();
         int ersetzt = links.machUngueltig(kontoId);
@@ -71,7 +77,13 @@ class MagicLinks implements LinkErzeuger {
         Instant gueltigBis = jetzt.plus(GUELTIGKEIT);
         links.save(new MagicLink(kontoId, hash(token), jetzt, gueltigBis));
         LOG.info("Neuer Link fuer Konto {} ({} aeltere ungueltig)", kontoId, ersetzt);
-        return new NeuerLink(token, gueltigBis, email, konto.getSprache());
+        return new NeuerLink(token, gueltigBis, email, konto.getSprache(), erster);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public long letzterLink() {
+        return links.letzteId().orElse(0L);
     }
 
     /** SHA-256 des Tokens als Kleinbuchstaben-Hex (64 Zeichen). */

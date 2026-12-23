@@ -177,13 +177,13 @@ public class KontoVerwaltung {
             MagicLink link = neuester.get(konto.getId());
             LinkStand stand;
             if (konto.getPasswortHash() != null) {
-                stand = new LinkStand(LinkStand.Zustand.PASSWORT_GESETZT, null);
+                stand = LinkStand.PASSWORT_GESETZT;
             } else if (link == null) {
                 stand = LinkStand.KEIN_LINK;
-            } else if (link.verwendbar(jetzt)) {
-                stand = new LinkStand(LinkStand.Zustand.OFFEN, link.getGueltigBis());
             } else {
-                stand = new LinkStand(LinkStand.Zustand.ABGELAUFEN, link.getGueltigBis());
+                stand = new LinkStand(
+                        link.verwendbar(jetzt) ? LinkStand.Zustand.OFFEN : LinkStand.Zustand.ABGELAUFEN,
+                        link.getGueltigBis(), link.getErstelltAm(), link.getId());
             }
             staende.put(konto.getId(), stand);
         }

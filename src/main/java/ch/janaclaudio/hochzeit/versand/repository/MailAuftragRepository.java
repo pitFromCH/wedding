@@ -30,10 +30,10 @@ public interface MailAuftragRepository extends JpaRepository<MailAuftrag, Long> 
     /** Setzt alle Auftraege im Status {@code alt} auf {@code neu} mit Grund; Testmails verlieren Adresse und Anrede. */
     @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query("UPDATE MailAuftrag a SET a.status = :neu, a.fehler = :grund, a.version = a.version + 1,"
-            + " a.empfaenger = CASE WHEN a.typ = ch.janaclaudio.hochzeit.versand.repository.MailTyp.TESTMAIL"
-            + " THEN NULL ELSE a.empfaenger END,"
-            + " a.anrede = CASE WHEN a.typ = ch.janaclaudio.hochzeit.versand.repository.MailTyp.TESTMAIL"
-            + " THEN NULL ELSE a.anrede END"
+            + " a.empfaenger = CASE WHEN a.typ IN (ch.janaclaudio.hochzeit.versand.repository.MailTyp.TESTMAIL,"
+            + " ch.janaclaudio.hochzeit.versand.repository.MailTyp.TESTMAIL_NEUER_LINK) THEN NULL ELSE a.empfaenger END,"
+            + " a.anrede = CASE WHEN a.typ IN (ch.janaclaudio.hochzeit.versand.repository.MailTyp.TESTMAIL,"
+            + " ch.janaclaudio.hochzeit.versand.repository.MailTyp.TESTMAIL_NEUER_LINK) THEN NULL ELSE a.anrede END"
             + " WHERE a.status = :alt")
     int setzeAlle(@Param("alt") AuftragStatus alt, @Param("neu") AuftragStatus neu, @Param("grund") String grund);
 
@@ -96,6 +96,8 @@ public interface MailAuftragRepository extends JpaRepository<MailAuftrag, Long> 
     boolean existsByLaufIdAndStatus(long laufId, AuftragStatus status);
 
     List<MailAuftrag> findByLaufIdAndStatusOrderById(long laufId, AuftragStatus status);
+
+    List<MailAuftrag> findByLaufIdAndStatusIn(long laufId, Collection<AuftragStatus> status);
 
     /** Anzahl Mails im Status, die seit dem Zeitpunkt (inklusive) hinausgingen, egal welcher Art. */
     long countByStatusAndGesendetAmGreaterThanEqual(AuftragStatus status, Instant seit);

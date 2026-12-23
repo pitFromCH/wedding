@@ -3,12 +3,13 @@
      eingebettet, kein externes Bild), Elfenbein/Papier/Gold, durchgehend eine Schrift (Cormorant Garamond,
      sonst Georgia). Mail-Programme kennen kein externes CSS: Stile stehen inline, Werte wie in
      theme-guest.css. Tabellen-Layout fuer Outlook. Ohne Orte und Passwoerter; Text-Alternative in
-     magic-link.txt. Modell: vorname, link, tage, lang. */-->
+     magic-link.txt. Auch fuer „Neuer Link“ (Story 3.8, LinkText). Modell: betreff, vorname, text, link,
+     hinweis, lang. */-->
 <html th:lang="${lang}">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title th:text="#{mail.link.betreff}"></title>
+    <title th:text="${betreff}"></title>
 </head>
 <body style="margin:0;padding:0;background-color:#f6f1ea;">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"
@@ -34,7 +35,7 @@
                             </tr>
                         </table>
                         <p style="margin:0 0 16px;" th:text="#{mail.link.anrede(${vorname})}"></p>
-                        <p style="margin:0 0 28px;" th:text="#{mail.link.text}"></p>
+                        <p style="margin:0 0 28px;" th:text="${text}"></p>
                         <table role="presentation" cellpadding="0" cellspacing="0" border="0" align="center"
                                style="margin:0 auto 28px;">
                             <tr>
@@ -46,7 +47,7 @@
                             </tr>
                         </table>
                         <p style="margin:0 0 28px;text-align:center;font-size:16px;color:#73685d;"
-                           th:text="#{mail.link.hinweis(${tage})}"></p>
+                           th:text="${hinweis}"></p>
                         <p style="margin:0;" th:text="#{mail.link.gruss}"></p>
                     </td>
                 </tr>

@@ -79,14 +79,15 @@ class VersandController {
         ErneutErgebnis ergebnis = massenversand.erneutSenden(id);
         String name = ergebnis.anzeigename();
         switch (ergebnis.art()) {
-            case GESENDET -> flash.addFlashAttribute("meldung", text("admin.versand.erneut.gesendet", locale, name));
+            case GESENDET -> flash.addFlashAttribute("meldung",
+                    text("admin.versand.erneut.gesendet." + ergebnis.typ(), locale, name));
             case NOCH_UNTERWEGS, IM_LAUF -> flash.addFlashAttribute("hinweis",
                     text("admin.versand.erneut." + ergebnis.art().name(), locale, name));
             case NICHT_GESENDET -> {
                 String grund = texte.grund(ergebnis.grund(), locale);
                 flash.addFlashAttribute("fehler", name == null
                         ? text("admin.versand.erneut.ohne-gast", locale, grund)
-                        : text("admin.versand.erneut.fehlgeschlagen", locale, name, grund));
+                        : text("admin.versand.erneut.fehlgeschlagen." + ergebnis.typ(), locale, name, grund));
             }
         }
         return ZUM_FORTSCHRITT;

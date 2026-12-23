@@ -5,15 +5,16 @@ import java.time.Instant;
 import java.util.Objects;
 
 /**
- * Ergebnis von {@link LinkErzeuger#erzeuge(long, boolean, boolean)}. Das Token steht nur hier im Klartext und wird
+ * Ergebnis von {@link LinkErzeuger#erzeuge(long, LinkRegel)}. Das Token steht nur hier im Klartext und wird
  * nie gespeichert oder geloggt ({@link #toString()} verbirgt Token und Adresse).
  *
  * @param token Klartext-Token fuer den Link
  * @param gueltigBis Ablaufzeitpunkt (UTC)
  * @param email aktuelle Adresse des Kontos
  * @param sprache Profilsprache des Kontos (Sprache der Mail)
+ * @param erster ob das Konto vorher noch nie einen Link bekam
  */
-public record NeuerLink(String token, Instant gueltigBis, String email, Sprache sprache) {
+public record NeuerLink(String token, Instant gueltigBis, String email, Sprache sprache, boolean erster) {
 
     public NeuerLink {
         Objects.requireNonNull(token, "token");
@@ -24,6 +25,7 @@ public record NeuerLink(String token, Instant gueltigBis, String email, Sprache 
 
     @Override
     public String toString() {
-        return "NeuerLink[token=***, gueltigBis=" + gueltigBis + ", email=***, sprache=" + sprache + "]";
+        return "NeuerLink[token=***, gueltigBis=" + gueltigBis + ", email=***, sprache=" + sprache
+                + ", erster=" + erster + "]";
     }
 }

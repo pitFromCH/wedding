@@ -9,10 +9,11 @@ import static org.mockito.Mockito.doAnswer;
 import ch.janaclaudio.hochzeit.common.Browser;
 import ch.janaclaudio.hochzeit.common.Rolle;
 import ch.janaclaudio.hochzeit.common.Sprache;
-import ch.janaclaudio.hochzeit.gaeste.service.Einladungen;
 import ch.janaclaudio.hochzeit.gaeste.service.GaesteVerwaltung;
 import ch.janaclaudio.hochzeit.gaeste.service.GastAnsicht;
 import ch.janaclaudio.hochzeit.gaeste.service.GastDaten;
+import ch.janaclaudio.hochzeit.gaeste.service.SammelAuswahl;
+import ch.janaclaudio.hochzeit.gaeste.service.Sammelversand;
 import ch.janaclaudio.hochzeit.testbasis.Mailpit;
 import ch.janaclaudio.hochzeit.testbasis.MailpitKontext;
 import ch.janaclaudio.hochzeit.testbasis.MariaDbKontext;
@@ -92,7 +93,7 @@ class VersandAktionenSeitenIT {
     private GaesteVerwaltung gaeste;
 
     @Autowired
-    private Einladungen einladungen;
+    private Sammelversand sammelversand;
 
     @Autowired
     private Versand versand;
@@ -395,7 +396,7 @@ class VersandAktionenSeitenIT {
     // ------------------------------------------------------------------------ Hilfen
 
     private void starten() {
-        einladungen.starten(einladungen.vorschau(Optional.empty()).stand());
+        sammelversand.starten(SammelAuswahl.EINLADUNGEN, sammelversand.vorschau(SammelAuswahl.EINLADUNGEN, Optional.empty()).stand());
     }
 
     private HttpResponse<String> erneutSenden(long auftrag) throws Exception {

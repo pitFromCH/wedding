@@ -17,6 +17,13 @@ public interface MagicLinkRepository extends JpaRepository<MagicLink, Long> {
     /** Ob das Konto schon einmal einen Link bekommen hat, auch einen abgelaufenen oder ersetzten. */
     boolean existsByKontoId(long kontoId);
 
+    /** Ob das Konto einen Link mit hoeherer ID hat, also einen spaeter erzeugten. */
+    boolean existsByKontoIdAndIdGreaterThan(long kontoId, long id);
+
+    /** ID des neuesten Links aller Konten, leer ohne Links. */
+    @Query("SELECT MAX(m.id) FROM MagicLink m")
+    Optional<Long> letzteId();
+
     /** Alle Links der Konten, neueste zuerst. */
     @Query("SELECT m FROM MagicLink m WHERE m.kontoId IN :kontoIds ORDER BY m.erstelltAm DESC, m.id DESC")
     List<MagicLink> neuesteZuerst(@Param("kontoIds") Collection<Long> kontoIds);

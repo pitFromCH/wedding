@@ -126,6 +126,10 @@ class RollenmatrixIT {
         ROUTEN.put("POST /admin/gaeste/einladungen/testmail", Zugriff.ADMINISTRATOR_SCHREIBEND);
         ROUTEN.put("GET /admin/gaeste/einladungen/senden", Zugriff.ADMINISTRATOR_MIT_UMLEITUNG);
         ROUTEN.put("POST /admin/gaeste/einladungen/senden", Zugriff.ADMINISTRATOR_SCHREIBEND);
+        ROUTEN.put("GET /admin/gaeste/neue-links", Zugriff.ADMINISTRATOR);
+        ROUTEN.put("POST /admin/gaeste/neue-links/testmail", Zugriff.ADMINISTRATOR_SCHREIBEND);
+        ROUTEN.put("GET /admin/gaeste/neue-links/senden", Zugriff.ADMINISTRATOR_MIT_UMLEITUNG);
+        ROUTEN.put("POST /admin/gaeste/neue-links/senden", Zugriff.ADMINISTRATOR_SCHREIBEND);
         ROUTEN.put("GET /admin/versand", Zugriff.ADMINISTRATOR);
         ROUTEN.put("GET /admin/versand/{id:[0-9]+}/abbrechen", Zugriff.ADMINISTRATOR_MIT_UMLEITUNG);
         ROUTEN.put("POST /admin/versand/{id:[0-9]+}/abbrechen", Zugriff.ADMINISTRATOR_SCHREIBEND);

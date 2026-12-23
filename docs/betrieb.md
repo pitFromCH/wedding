@@ -114,7 +114,7 @@ Flyway migriert nur vorwärts. Ein Rollback ist darum **vorheriges Image + Resto
    ```
    (Bei neuen Tabellen vorher die Datenbank leeren oder neu anlegen, damit keine Reste bleiben.)
    Das Passwort geht per `MYSQL_PWD` nur innerhalb des Containers an den Client, nicht über die Kommandozeile.
-3. Stammt der Dump aus einem laufenden Massenversand oder ist das unklar: **vor dem Start der App** die offenen Aufträge stilllegen, sonst gehen schon versendete Einladungen nochmals hinaus. Welcher Befehl, hängt von der Version ab, die danach **startet**.
+3. Stammt der Dump aus einem laufenden Massenversand oder ist das unklar: **vor dem Start der App** die offenen Aufträge stilllegen, sonst gehen schon versendete Einladungen oder neue Links nochmals hinaus. Welcher Befehl, hängt von der Version ab, die danach **startet**.
 
    Ab Version mit Story 3.7 („Versand abbrechen“); der Lauf steht nach dem Start als „Abgebrochen“ im Fortschritt:
    ```sh
@@ -128,7 +128,9 @@ Flyway migriert nur vorwärts. Ein Rollback ist darum **vorheriges Image + Resto
 
    Nach einem späteren Update auf 3.7 stehen diese in der Fehlerliste: dort nicht einfach „Erneut senden“, die Mails können schon angekommen sein.
 
-   Beide Befehle halten auch offene einzelne Mails an („Neuen Link senden“, „Passwort vergessen“): bei Bedarf neu auslösen. Links, die nach dem Dump versendet wurden, kennt die Datenbank nicht mehr: Diese Gäste stehen wieder auf „Nicht eingeladen“ und brauchen einen neuen Link. Darum auch „An die offenen n Empfänger senden“ erst nutzen, wenn klar ist, wer schon eine Mail bekommen hat.
+   Sobald es einen Versand neuer Links („Neue Links senden“, ab Story 3.8) oder auch nur eine Testmail aus dessen Vorschau gab, kann nur eine Version ab 3.8 die Datenbank lesen, ältere kennen diese Arten nicht. Das gilt für einen Dump genauso wie für den Wechsel auf ein älteres Image ohne Restore.
+
+   Beide Befehle halten auch offene einzelne Mails an („Neuen Link senden“, „Passwort vergessen“): bei Bedarf neu auslösen. Links, die nach dem Dump versendet wurden, kennt die Datenbank nicht mehr: Diese Gäste stehen wieder auf „Nicht eingeladen“ und brauchen einen neuen Link. Wer vorher schon eingeladen war, steht mit dem Link aus dem Dump auf „Link offen“ oder „Link abgelaufen“; der später gesendete Link in seinem Postfach funktioniert nicht mehr, auch er braucht einen neuen. Darum auch „An die offenen n Empfänger senden“ erst nutzen, wenn klar ist, wer schon eine Mail bekommen hat.
 4. In `.env` die vorherige `WEDDING_VERSION` setzen, `docker compose up -d`.
 
 ## Schalter
@@ -144,7 +146,7 @@ Flyway migriert nur vorwärts. Ein Rollback ist darum **vorheriges Image + Resto
 | `APP_VERSAND_PAUSE` | `PT1M` | Pause zwischen zwei Etappen (ISO-8601, mindestens `PT1S`) |
 | `APP_VERSAND_TAGESKONTINGENT` | `500` | Mails pro Kalendertag (Europe/Zurich, mindestens 1). Es zählen alle gesendeten Mails; ist es erreicht, wartet nur der Massenversand bis 00:00, einzelne Mails gehen weiter hinaus |
 
-Ungültige Werte bei den drei Massenversand-Schaltern brechen den Start ab. Ein Neustart während eines Versands ist unkritisch: Der Lauf geht weiter, eine Pause bleibt. Nur eine Mail, die gerade gesendet wurde, gilt danach als fehlgeschlagen (kein automatischer zweiter Versuch); sie steht in der Fehlerliste, vor „Erneut senden“ beim Gast nachfragen, ob sie ankam. Dasselbe gilt beim Grund „Verbindung beim Senden abgebrochen“: Der Mailserver kann die Mail schon angenommen haben. Ein abgebrochener Versand bleibt abgebrochen.
+Ungültige Werte bei den drei Massenversand-Schaltern brechen den Start ab. Ein Neustart während eines Versands ist unkritisch: Der Lauf geht weiter, eine Pause bleibt. Nur eine Mail, die gerade gesendet wurde, gilt danach als fehlgeschlagen (kein automatischer zweiter Versuch); sie steht in der Fehlerliste, vor „Erneut senden“ beim Gast nachfragen, ob sie ankam. Dasselbe gilt beim Grund „Verbindung beim Senden abgebrochen“: Der Mailserver kann die Mail schon angenommen haben. Nur beim Versand neuer Links brauchst du in beiden Fällen nicht nachzufragen, sondern kannst gleich erneut senden: Der Link aus einer solchen Mail funktioniert nicht, der bisherige gilt weiter. Ein abgebrochener Versand bleibt abgebrochen.
 
 Bleibt ein Versand stehen, obwohl weder Pause noch Tageskontingent angezeigt wird (z. B. nach einem Ausfall der Datenbank), hängt ein Auftrag in Versand und blockiert auch neue Läufe: `docker compose restart app`. Der Auftrag gilt danach als fehlgeschlagen, der Lauf geht weiter. „Versand abbrechen“ allein löst das nicht, weil der Lauf auf die begonnene Mail wartet.
 

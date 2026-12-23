@@ -37,14 +37,16 @@ class LaufSteuerung {
 
     private final MailLaufRepository laeufe;
     private final MailAuftragRepository auftraege;
+    private final LinkErzeuger links;
     private final TransactionTemplate neueTransaktion;
     private final Clock uhr;
     private final VersandEigenschaften.Takt takt;
 
-    LaufSteuerung(MailLaufRepository laeufe, MailAuftragRepository auftraege,
+    LaufSteuerung(MailLaufRepository laeufe, MailAuftragRepository auftraege, LinkErzeuger links,
             PlatformTransactionManager transaktionen, Clock uhr, VersandEigenschaften eigenschaften) {
         this.laeufe = laeufe;
         this.auftraege = auftraege;
+        this.links = links;
         this.neueTransaktion = new TransactionTemplate(transaktionen);
         this.neueTransaktion.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
         this.uhr = uhr;
@@ -54,23 +56,44 @@ class LaufSteuerung {
     /**
      * Legt den Lauf und einen offenen MASSE-Auftrag pro Empfaenger in einer Transaktion an.
      *
+     * @param letzterLink {@link #letzterLink()} von vor der Auswahl der Empfaenger
      * @return ID des Laufs
      * @throws LaufAktivException wenn schon ein Lauf laeuft, auch bei gleichzeitigen Aufrufen
      */
-    long starte(LaufTyp typ, List<Empfaenger> empfaenger) {
+    long starte(LaufTyp typ, List<Empfaenger> empfaenger, long letzterLink) {
         Instant jetzt = uhr.instant();
         Long id = neueTransaktion.execute(status -> {
             if (laeufe.existsByAktivTrue()) {
                 throw new LaufAktivException();
             }
-            long laufId = neuerLauf(new MailLauf(typ, empfaenger.size(), takt.etappe(), jetzt));
+            long laufId = neuerLauf(new MailLauf(typ, empfaenger.size(), takt.etappe(), jetzt,
+                    letzterLink));
             auftraege.saveAll(empfaenger.stream()
-                    .map(e -> MailAuftrag.magicLink(e.kontoId(), e.vorname(), Prioritaet.MASSE, laufId, jetzt))
+                    .map(e -> auftrag(typ, e, laufId, jetzt))
                     .toList());
             return laufId;
         });
         LOG.info("Lauf {} gestartet ({}, {} Auftraege, Etappen zu {})", id, typ, empfaenger.size(), takt.etappe());
         return id;
+    }
+
+    /** Ohne {@code default}: ein neuer {@link LaufTyp} muss hier seine Mail nennen. */
+    private static MailAuftrag auftrag(LaufTyp typ, Empfaenger e, long laufId, Instant jetzt) {
+        return switch (typ) {
+            case EINLADUNG -> MailAuftrag.magicLink(e.kontoId(), e.vorname(), Prioritaet.MASSE, laufId, jetzt);
+            case NEUE_LINKS -> MailAuftrag.neuerLink(e.kontoId(), e.vorname(), laufId, jetzt);
+        };
+    }
+
+    /** Stand der Links jetzt, siehe {@link LinkErzeuger#letzterLink()}. */
+    long letzterLink() {
+        return links.letzterLink();
+    }
+
+    /** Stand der Links beim Start eines Laufs „Neue Links“; laeuft in der Transaktion des Versands. */
+    long letzterLinkBeimStart(long laufId) {
+        return laeufe.findById(laufId).map(MailLauf::getLetzterLink)
+                .orElseThrow(() -> new IllegalStateException("Lauf ohne Stand der Links"));
     }
 
     private long neuerLauf(MailLauf lauf) {

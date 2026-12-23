@@ -14,9 +14,11 @@ import ch.janaclaudio.hochzeit.versand.service.Fortschritt.Zustand;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
@@ -36,18 +38,20 @@ public class Massenversand {
     private final LaufSteuerung steuerung;
     private final Versand versand;
     private final EinladungsEmpfaenger einladungsEmpfaenger;
+    private final NeueLinksEmpfaenger neueLinksEmpfaenger;
     private final MailVorlagen vorlagen;
     private final Clock uhr;
     private final VersandEigenschaften eigenschaften;
 
     Massenversand(MailLaufRepository laeufe, MailAuftragRepository auftraege, LaufSteuerung steuerung,
-            Versand versand, EinladungsEmpfaenger einladungsEmpfaenger, MailVorlagen vorlagen, Clock uhr,
-            VersandEigenschaften eigenschaften) {
+            Versand versand, EinladungsEmpfaenger einladungsEmpfaenger, NeueLinksEmpfaenger neueLinksEmpfaenger,
+            MailVorlagen vorlagen, Clock uhr, VersandEigenschaften eigenschaften) {
         this.laeufe = laeufe;
         this.auftraege = auftraege;
         this.steuerung = steuerung;
         this.versand = versand;
         this.einladungsEmpfaenger = einladungsEmpfaenger;
+        this.neueLinksEmpfaenger = neueLinksEmpfaenger;
         this.vorlagen = vorlagen;
         this.uhr = uhr;
         this.eigenschaften = eigenschaften;
@@ -72,21 +76,59 @@ public class Massenversand {
      * @throws IllegalArgumentException ohne Empfaenger
      */
     public long starteEinladungen(List<Empfaenger> empfaenger) {
-        return steuerung.starte(LaufTyp.EINLADUNG, empfaenger);
-    }
-
-    /** Texte der Einladung in der Sprache, mit dem Vornamen in der Anrede. */
-    public MailVorschau einladungVorschau(String vorname, Sprache sprache) {
-        return vorlagen.magicLinkVorschau(vorname, sprache, eigenschaften.mail().absender());
+        return steuerung.starte(LaufTyp.EINLADUNG, empfaenger, steuerung.letzterLink());
     }
 
     /**
-     * Sendet die Einladung sofort als Testmail; der Knopf fuehrt auf die Homepage, ein Link entsteht nie.
+     * Startet einen Lauf „Neue Links“, sonst wie {@link #starteEinladungen}. Wer nach {@code letzterLink} schon
+     * anders einen Link bekam oder bekommt, bekommt aus dem Lauf keinen mehr.
+     *
+     * @param letzterLink {@link #letzterLink()}, gelesen vor der Auswahl der Empfaenger
+     */
+    public long starteNeueLinks(List<Empfaenger> empfaenger, long letzterLink) {
+        return steuerung.starte(LaufTyp.NEUE_LINKS, empfaenger, letzterLink);
+    }
+
+    /** Nummer des neuesten Links aller Konten, 0 ohne Links. */
+    public long letzterLink() {
+        return steuerung.letzterLink();
+    }
+
+    /** ID des neuesten Laufs jeder Art, 0 ohne Lauf. */
+    @Transactional(readOnly = true)
+    public long letzterLauf() {
+        return laeufe.findFirstByOrderByIdDesc().map(MailLauf::getId).orElse(0L);
+    }
+
+    /**
+     * Wessen Mail in diesem Lauf „Neue Links“ nicht hinausging; leer, wenn die ID unbekannt ist, der Lauf noch
+     * laeuft, eine andere Art hat oder nicht mehr der neueste ist.
+     */
+    @Transactional(readOnly = true)
+    public Optional<NichtErreicht> nichtErreicht(long laufId) {
+        return laeufe.findFirstByOrderByIdDesc()
+                .filter(l -> l.getId() == laufId && l.getTyp() == LaufTyp.NEUE_LINKS && !l.laeuft())
+                .map(this::nichtErreicht);
+    }
+
+    private NichtErreicht nichtErreicht(MailLauf lauf) {
+        return new NichtErreicht(auftraege.findByLaufIdAndStatusIn(lauf.getId(),
+                        List.of(AuftragStatus.ABGEBROCHEN, AuftragStatus.FEHLGESCHLAGEN)).stream()
+                .map(MailAuftrag::getKontoId).collect(Collectors.toSet()), lauf.getLetzterLink());
+    }
+
+    /** Texte der Mail in der Sprache, mit dem Vornamen in der Anrede. */
+    public MailVorschau mailVorschau(LinkText text, String vorname, Sprache sprache) {
+        return vorlagen.magicLinkVorschau(text, vorname, sprache, eigenschaften.mail().absender());
+    }
+
+    /**
+     * Sendet die Mail mit diesem Text sofort als Testmail; der Knopf fuehrt auf die Homepage, ein Link entsteht nie.
      *
      * @param adresse Adresse des eingeloggten Administrators
      */
-    public Ausgang sendeTestmail(String adresse, Sprache sprache, String vorname) {
-        return versand.sendeTestmailSofort(adresse, sprache, vorname);
+    public Ausgang sendeTestmail(LinkText text, String adresse, Sprache sprache, String vorname) {
+        return versand.sendeTestmailSofort(text, adresse, sprache, vorname);
     }
 
     /**
@@ -115,39 +157,40 @@ public class Massenversand {
 
     /**
      * Sendet eine fehlgeschlagene Mail eines Laufs sofort nochmals, an die aktuelle Adresse und mit dem aktuellen
-     * Vornamen. Wer inzwischen eingeladen, gesperrt oder geloescht ist oder ein Passwort hat, bekommt nichts. Zwei
-     * gleichzeitige Aufrufe senden eine Mail und melden denselben Ausgang. Bewusst ohne Transaktion: der Versand
-     * arbeitet in eigenen.
+     * Vornamen. Wer inzwischen eingeladen, gesperrt oder geloescht ist, ein Passwort oder (bei neuen Links)
+     * schon einen neueren Link hat, bekommt nichts. Zwei gleichzeitige Aufrufe senden eine Mail und melden denselben
+     * Ausgang. Bewusst ohne Transaktion: der Versand arbeitet in eigenen.
      */
     public ErneutErgebnis erneutSenden(long auftragId) {
         MailAuftrag auftrag = auftraege.findById(auftragId).filter(a -> a.getLaufId() != null).orElse(null);
         if (auftrag == null) {
-            return ErneutErgebnis.nichtGesendet(null, Fehlergrund.SONST);
+            return ErneutErgebnis.nichtGesendet(null, null, Fehlergrund.SONST);
         }
-        EinladungsEmpfaenger.Gast gast = empfaenger(typ(auftrag)).fuer(List.of(auftrag.getKontoId()))
-                .get(auftrag.getKontoId());
+        MailLauf lauf = laeufe.findById(auftrag.getLaufId()).orElseThrow();
+        String typ = lauf.getTyp().name();
+        LaufGast gast = gaeste(lauf, List.of(auftrag.getKontoId())).get(auftrag.getKontoId());
         if (gast == null) {
-            return ErneutErgebnis.nichtGesendet(null, Fehlergrund.GELOESCHT);
+            return ErneutErgebnis.nichtGesendet(typ, null, Fehlergrund.GELOESCHT);
         }
         AuftragStatus status = auftrag.getStatus();
         if (status == AuftragStatus.GESENDET || status == AuftragStatus.ABGEBROCHEN) {
-            return ErneutErgebnis.nichtGesendet(gast.anzeigename(),
+            return ErneutErgebnis.nichtGesendet(typ, gast.anzeigename(),
                     gast.hindernis() == null ? Fehlergrund.SONST : gast.hindernis());
         }
         if (status == AuftragStatus.FEHLGESCHLAGEN) {
             // Hat ein gleichzeitiger Klick den Gast eben eingeladen, gilt dessen Ausgang.
             if (gast.hindernis() != null && unveraendert(auftrag)) {
-                return ErneutErgebnis.nichtGesendet(gast.anzeigename(), gast.hindernis());
+                return ErneutErgebnis.nichtGesendet(typ, gast.anzeigename(), gast.hindernis());
             }
             versand.gibErneutFrei(auftragId, auftrag.getVersion(), gast.vorname());
         } else if (auftrag.getPrioritaet() == Prioritaet.MASSE) {
             // Kommt im Lauf noch dran; sofort gesendet, umginge die Mail Etappe, Pause und Kontingent.
-            return new ErneutErgebnis(ErneutErgebnis.Art.IM_LAUF, gast.anzeigename(), null);
+            return new ErneutErgebnis(ErneutErgebnis.Art.IM_LAUF, typ, gast.anzeigename(), null);
         }
         return switch (versand.sendeSofort(auftragId)) {
-            case GESENDET -> new ErneutErgebnis(ErneutErgebnis.Art.GESENDET, gast.anzeigename(), null);
-            case OFFEN -> new ErneutErgebnis(ErneutErgebnis.Art.NOCH_UNTERWEGS, gast.anzeigename(), null);
-            case FEHLGESCHLAGEN -> ErneutErgebnis.nichtGesendet(gast.anzeigename(), auftraege.findById(auftragId)
+            case GESENDET -> new ErneutErgebnis(ErneutErgebnis.Art.GESENDET, typ, gast.anzeigename(), null);
+            case OFFEN -> new ErneutErgebnis(ErneutErgebnis.Art.NOCH_UNTERWEGS, typ, gast.anzeigename(), null);
+            case FEHLGESCHLAGEN -> ErneutErgebnis.nichtGesendet(typ, gast.anzeigename(), auftraege.findById(auftragId)
                     .map(a -> Fehlergrund.von(a.getFehler())).orElse(Fehlergrund.SONST));
         };
     }
@@ -156,14 +199,21 @@ public class Massenversand {
         return auftraege.findById(auftrag.getId()).filter(a -> a.getVersion() == auftrag.getVersion()).isPresent();
     }
 
-    private LaufTyp typ(MailAuftrag auftrag) {
-        return laeufe.findById(auftrag.getLaufId()).map(MailLauf::getTyp).orElseThrow();
+    /** Ohne {@code default}: ein neuer {@link LaufTyp} muss hier sagen, wer seine Mails noch braucht. */
+    private Map<Long, LaufGast> gaeste(MailLauf lauf, Collection<Long> kontoIds) {
+        return switch (lauf.getTyp()) {
+            case EINLADUNG -> einladungsEmpfaenger.fuer(kontoIds);
+            case NEUE_LINKS -> neueLinksEmpfaenger.fuer(kontoIds, lauf.getLetzterLink());
+        };
     }
 
-    /** Ohne {@code default}: ein neuer {@link LaufTyp} muss hier sagen, wer seine Mails noch braucht. */
-    private EinladungsEmpfaenger empfaenger(LaufTyp typ) {
-        return switch (typ) {
-            case EINLADUNG -> einladungsEmpfaenger;
+    /** An wie viele Gaeste „An die offenen n Empfaenger senden“ nach diesem Lauf ginge. */
+    private int offeneEmpfaenger(MailLauf lauf) {
+        return switch (lauf.getTyp()) {
+            case EINLADUNG -> einladungsEmpfaenger.offene();
+            // Nur dieser Lauf: alle uebrigen mit offenem Link haben ihren neuen eben bekommen.
+            case NEUE_LINKS -> (int) gaeste(lauf, nichtErreicht(lauf).kontoIds()).values().stream()
+                    .filter(g -> g.hindernis() == null).count();
         };
     }
 
@@ -186,7 +236,7 @@ public class Massenversand {
         return new Fortschritt(lauf.getId(), lauf.getTyp().name(), zustand, lauf.getAnzahl(), gesendet,
                 verarbeitet, lauf.getEtappe(), etappen(lauf, verarbeitet, abgebrochen),
                 rest.isNegative() ? Duration.ZERO : rest, eigenschaften.versand().tageskontingent(), fehler,
-                offeneImLauf(lauf.getId()), unvollstaendig ? empfaenger(lauf.getTyp()).offene() : 0);
+                offeneImLauf(lauf.getId()), unvollstaendig ? offeneEmpfaenger(lauf) : 0);
     }
 
     private List<Fehler> fehler(MailLauf lauf) {
@@ -195,8 +245,8 @@ public class Massenversand {
         if (fehlgeschlagen.isEmpty()) {
             return List.of();
         }
-        Map<Long, EinladungsEmpfaenger.Gast> gaeste = empfaenger(lauf.getTyp())
-                .fuer(fehlgeschlagen.stream().map(MailAuftrag::getKontoId).toList());
+        Map<Long, LaufGast> gaeste =
+                gaeste(lauf, fehlgeschlagen.stream().map(MailAuftrag::getKontoId).toList());
         return fehlgeschlagen.stream()
                 .map(a -> new Fehler(a.getId(), gaeste.get(a.getKontoId()), Fehlergrund.von(a.getFehler())))
                 .toList();
