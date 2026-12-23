@@ -522,12 +522,12 @@ class GaesteSeitenIT {
         assertThat(ort(danach)).isEqualTo(KONTEXT + "/login");
         assertThat(admin.get("/admin/gaeste").statusCode()).as("Admin-Session bleibt").isEqualTo(200);
 
-        // Neuer Login schlaegt mit der generischen Meldung fehl.
+        // Neuer Login schlaegt mit der Meldung "gesperrt" fehl (Story 3.4).
         Browser neu = Browser.http(port, KONTEXT);
         HttpResponse<String> antwort = neu.post("/login",
                 Map.of("email", "anna@x.ch", "passwort", "Gast-Passwort-1", "_csrf", csrf(neu.get("/login"))));
         assertThat(antwort.statusCode()).isEqualTo(302);
-        assertThat(ort(antwort)).isEqualTo(KONTEXT + "/login?fehler");
+        assertThat(ort(antwort)).isEqualTo(KONTEXT + "/login?gesperrt");
     }
 
     @Test

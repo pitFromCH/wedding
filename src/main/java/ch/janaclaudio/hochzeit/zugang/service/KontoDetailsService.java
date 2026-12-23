@@ -13,8 +13,8 @@ import org.springframework.util.StringUtils;
 
 /**
  * Login-Daten fuer Spring Security: E-Mail normalisiert, Rollen als {@code ROLE_<NAME>}. Ein
- * Konto ohne Passwort-Hash und ein gesperrtes Konto verhalten sich wie ein unbekanntes (dieselbe
- * Meldung wie bei falschem Passwort, ohne E-Mail; die Sperre wird nicht verraten).
+ * Konto ohne Passwort-Hash und ein gesperrtes Konto verhalten sich wie ein unbekanntes. Die Meldungen zu
+ * Sperre und Wartezeit kommen aus {@link LoginPruefung}.
  */
 @Service
 public class KontoDetailsService implements UserDetailsService {

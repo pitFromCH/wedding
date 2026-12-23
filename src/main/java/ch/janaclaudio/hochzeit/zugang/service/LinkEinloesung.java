@@ -10,6 +10,7 @@ import java.time.Instant;
 import java.util.EnumSet;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.Function;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.security.core.CredentialsContainer;
@@ -23,7 +24,8 @@ import org.springframework.transaction.annotation.Transactional;
  * {@code @PreAuthorize}: wer das Token kennt, darf genau dieses Konto einmal mit einem Passwort
  * versehen. Der Link wird per SHA-256-Hash gesucht ({@link MagicLinks#hash}); gueltig heisst nicht
  * ungueltig, nicht eingeloest und {@code gueltig_bis} in der Zukunft. Ein gesperrtes Konto kann
- * kein Passwort setzen. Logs enthalten nur die Konto-ID, nie Token, Adresse oder Passwort.
+ * kein Passwort setzen. Das neue Passwort setzt Fehlversuche und Wartezeit zurueck. Logs enthalten
+ * nur die Konto-ID, nie Token, Adresse oder Passwort.
  */
 @Service
 public class LinkEinloesung {
@@ -51,7 +53,7 @@ public class LinkEinloesung {
     @Transactional(readOnly = true)
     public Einloesung pruefe(String token) {
         Instant jetzt = uhr.instant();
-        Optional<Treffer> treffer = finde(token, jetzt);
+        Optional<Treffer> treffer = finde(token, jetzt, konten::findById);
         if (treffer.isEmpty()) {
             return Einloesung.UNGUELTIG;
         }
@@ -65,13 +67,13 @@ public class LinkEinloesung {
      * eingeloest, alle uebrigen Links des Kontos werden ungueltig und das Passwort wird gehasht
      * gespeichert, alles in einer Transaktion. Bei jedem Fehler wird nichts gespeichert.
      *
-     * @throws org.springframework.dao.OptimisticLockingFailureException wenn das Konto gleichzeitig
-     *         geaendert wurde (z. B. gesperrt); dann ist nichts gespeichert
+     * <p>Liest das Konto mit Datenbank-Sperre: gleichzeitig gezaehlte Fehlversuche werden sicher
+     * zurueckgesetzt, eine gleichzeitige Sperre gilt.
      */
     @Transactional
     public Einloesung einloesen(String token, String passwort, String wiederholung) {
         Instant jetzt = uhr.instant();
-        Optional<Treffer> treffer = finde(token, jetzt);
+        Optional<Treffer> treffer = finde(token, jetzt, konten::findeMitSperre);
         if (treffer.isEmpty()) {
             return Einloesung.UNGUELTIG;
         }
@@ -116,13 +118,14 @@ public class LinkEinloesung {
         return fehler;
     }
 
-    private Optional<Treffer> finde(String token, Instant jetzt) {
+    private Optional<Treffer> finde(String token, Instant jetzt,
+            Function<Long, Optional<Konto>> kontoSuche) {
         if (token == null || token.isBlank() || token.length() > MAX_TOKEN_LAENGE) {
             return Optional.empty();
         }
         return links.findByTokenHash(MagicLinks.hash(token))
                 .filter(link -> link.verwendbar(jetzt))
-                .flatMap(link -> konten.findById(link.getKontoId()).map(konto -> new Treffer(link, konto)));
+                .flatMap(link -> kontoSuche.apply(link.getKontoId()).map(konto -> new Treffer(link, konto)));
     }
 
     private record Treffer(MagicLink link, Konto konto) {

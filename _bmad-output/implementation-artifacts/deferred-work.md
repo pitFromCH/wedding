@@ -55,3 +55,6 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-3-3-gaeste-seite-mit-bereichen-nach-rolle.md`
   summary: Gäste-Navigation für weitere Punkte vorbereiten: „Brautpaar“ (Story 4.2) und „Rückmeldung“ (Story 5.2) brauchen einen höheren Umbruchpunkt (UX nennt 1200 px) oder engere Abstände.
   evidence: Browser-Messung bei der Umsetzung: bei 992 px sind auf Französisch neben der Marke nur rund 25 px frei; Links haben `white-space: nowrap`, weitere Punkte laufen über.
+- source_spec: `_bmad-output/implementation-artifacts/spec-3-4-login-sperre-nach-fehlversuchen.md`
+  summary: Notfallablauf in `docs/betrieb.md` für ein blockiertes Admin-Konto beschreiben (SQL, das `fehlversuche` und `wartezeit_bis` zurücksetzt), spätestens mit Story 8.5.
+  evidence: Wer die Admin-Adresse kennt, kann mit einem falschen Login alle 5 Minuten die Wartezeit immer wieder neu starten; der Admin kommt dann nicht hinein, und eine IP-Sperre ist ausgeschlossen.

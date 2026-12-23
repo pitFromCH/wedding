@@ -14,18 +14,14 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.security.core.session.SessionInformation;
-import org.springframework.security.core.session.SessionRegistry;
-import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.transaction.support.TransactionSynchronization;
-import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.util.StringUtils;
 
 /**
@@ -43,15 +39,15 @@ public class KontoVerwaltung {
 
     private final KontoRepository konten;
     private final MagicLinkRepository links;
-    private final SessionRegistry sessions;
+    private final Sitzungen sitzungen;
     private final Clock uhr;
     private final AdminKontoAnlage.Eigenschaften admin;
 
-    KontoVerwaltung(KontoRepository konten, MagicLinkRepository links, SessionRegistry sessions, Clock uhr,
+    KontoVerwaltung(KontoRepository konten, MagicLinkRepository links, Sitzungen sitzungen, Clock uhr,
             AdminKontoAnlage.Eigenschaften admin) {
         this.konten = konten;
         this.links = links;
-        this.sessions = sessions;
+        this.sitzungen = sitzungen;
         this.uhr = uhr;
         this.admin = admin;
     }
@@ -103,7 +99,7 @@ public class KontoVerwaltung {
             links.machUngueltig(id);
         }
         if (rollenGeaendert || emailGeaendert) {
-            nachCommit(() -> sitzungenBeenden(bisherigeEmail));
+            sitzungen.beendenNachCommit(bisherigeEmail);
             LOG.info("Rollen oder E-Mail von Konto {} geaendert, Sessions werden beendet", id);
         }
         return ansicht(konto);
@@ -116,23 +112,24 @@ public class KontoVerwaltung {
      */
     @Transactional
     public KontoAnsicht sperren(long id) {
-        Konto konto = kontoAusserAdmin(id);
+        // Mit Datenbank-Sperre: gleichzeitig gezaehlte Login-Fehlversuche lassen das Sperren nicht scheitern.
+        Konto konto = kontoAusserAdmin(konten.findeMitSperre(id));
         konto.sperren();
         konten.flush();
         String email = konto.getEmail();
-        nachCommit(() -> sitzungenBeenden(email));
+        sitzungen.beendenNachCommit(email);
         LOG.info("Konto {} gesperrt, Sessions werden beendet", id);
         return ansicht(konto);
     }
 
     /**
-     * Hebt die Sperre auf und setzt den Fehlversuchszaehler auf null (idempotent).
+     * Hebt die Sperre auf und setzt Fehlversuchszaehler und Wartezeit auf null (idempotent).
      *
      * @throws IllegalArgumentException bei unbekannter ID
      */
     @Transactional
     public KontoAnsicht reaktivieren(long id) {
-        Konto konto = konten.findById(id).orElseThrow(() -> new IllegalArgumentException("Konto unbekannt"));
+        Konto konto = konten.findeMitSperre(id).orElseThrow(() -> new IllegalArgumentException("Konto unbekannt"));
         konto.reaktivieren();
         konten.flush();
         LOG.info("Konto {} reaktiviert", id);
@@ -147,12 +144,12 @@ public class KontoVerwaltung {
      */
     @Transactional
     public void loeschen(long id) {
-        Konto konto = kontoAusserAdmin(id);
+        Konto konto = kontoAusserAdmin(konten.findeMitSperre(id));
         String email = konto.getEmail();
         links.loescheFuer(id);
         konten.delete(konto);
         konten.flush();
-        nachCommit(() -> sitzungenBeenden(email));
+        sitzungen.beendenNachCommit(email);
         LOG.info("Konto {} geloescht, Sessions werden beendet", id);
     }
 
@@ -208,10 +205,9 @@ public class KontoVerwaltung {
                 .isPresent();
     }
 
-    private Konto kontoAusserAdmin(long id) {
-        Konto konto = konten.findById(id).orElseThrow(() -> new IllegalArgumentException("Konto unbekannt"));
-        String adminEmail = Konto.normalisiereEmail(admin.email());
-        if (StringUtils.hasText(adminEmail) && adminEmail.equals(konto.getEmail())) {
+    private Konto kontoAusserAdmin(Optional<Konto> gefunden) {
+        Konto konto = gefunden.orElseThrow(() -> new IllegalArgumentException("Konto unbekannt"));
+        if (admin.istAdminKonto(konto.getEmail())) {
             throw new IllegalArgumentException("Das Admin-Konto aus der Konfiguration ist geschuetzt");
         }
         return konto;
@@ -223,34 +219,6 @@ public class KontoVerwaltung {
                 || daten.sprache() == null) {
             throw new IllegalArgumentException("E-Mail, mindestens eine Rolle und Sprache sind Pflicht");
         }
-    }
-
-    private void sitzungenBeenden(String email) {
-        for (Object principal : sessions.getAllPrincipals()) {
-            if (email.equals(name(principal))) {
-                for (SessionInformation sitzung : sessions.getAllSessions(principal, false)) {
-                    sitzung.expireNow();
-                }
-            }
-        }
-    }
-
-    private static String name(Object principal) {
-        return principal instanceof UserDetails benutzer ? benutzer.getUsername() : String.valueOf(principal);
-    }
-
-    /** Fuehrt die Aktion nach erfolgreichem Commit aus, ohne Transaktion sofort. */
-    private static void nachCommit(Runnable aktion) {
-        if (!TransactionSynchronizationManager.isSynchronizationActive()) {
-            aktion.run();
-            return;
-        }
-        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
-            @Override
-            public void afterCommit() {
-                aktion.run();
-            }
-        });
     }
 
     private static KontoAnsicht ansicht(Konto konto) {

@@ -9,6 +9,7 @@ import java.io.IOException;
 import java.net.URI;
 import java.net.URISyntaxException;
 import java.util.Arrays;
+import java.util.Map;
 import java.util.regex.Pattern;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -22,6 +23,7 @@ import org.springframework.security.core.session.SessionRegistry;
 import org.springframework.security.core.session.SessionRegistryImpl;
 import org.springframework.security.web.session.HttpSessionEventPublisher;
 import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.authentication.LockedException;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.crypto.factory.PasswordEncoderFactories;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -30,6 +32,8 @@ import org.springframework.security.web.RedirectStrategy;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.access.AccessDeniedHandler;
 import org.springframework.security.web.access.AccessDeniedHandlerImpl;
+import org.springframework.security.web.authentication.AuthenticationFailureHandler;
+import org.springframework.security.web.authentication.ExceptionMappingAuthenticationFailureHandler;
 import org.springframework.security.web.authentication.SavedRequestAwareAuthenticationSuccessHandler;
 import org.springframework.security.web.csrf.CsrfException;
 import org.springframework.security.web.csrf.CsrfFilter;
@@ -45,7 +49,7 @@ import org.springframework.web.servlet.LocaleResolver;
  * und {@link RoleHierarchy} aus {@link Rolle}. Das Vorschau-Gate laeuft als eigener Filter davor
  * ({@link VorschauKonfiguration}); {@code /vorschau} ist hier offen, POST braucht CSRF.
  *
- * <p>Kennt nur die Beans {@code UserDetailsService} (aus zugang) und {@link PasswordEncoder};
+ * <p>Kennt nur die Beans {@code AuthenticationProvider} (aus zugang) und {@link PasswordEncoder};
  * {@code common} importiert keinen Fachbereich. Nicht aufgefuehrte Pfade sind offen, damit
  * unbekannte Adressen 404 bleiben; dass jede Controller-Route klassifiziert ist, prueft der
  * Rollenmatrix-Test.
@@ -61,6 +65,8 @@ public class SicherheitsKonfiguration {
 
     static final String LOGIN = "/login";
     static final String LOGIN_FEHLER = "/login?fehler";
+    static final String LOGIN_WARTEZEIT = "/login?wartezeit";
+    static final String LOGIN_GESPERRT = "/login?gesperrt";
     static final String LOGIN_ABGEMELDET = "/login?abgemeldet";
     static final String LOGIN_ABGELAUFEN = "/login?abgelaufen";
     static final String ADMIN_START = "/admin";
@@ -86,7 +92,7 @@ public class SicherheitsKonfiguration {
                         .loginPage(LOGIN)
                         .usernameParameter("email")
                         .passwordParameter("passwort")
-                        .failureUrl(LOGIN_FEHLER)
+                        .failureHandler(loginFehler())
                         .successHandler(new ZielNachRolle(sprachen))
                         .permitAll())
                 .logout(logout -> logout
@@ -108,6 +114,16 @@ public class SicherheitsKonfiguration {
                         .referrerPolicy(referrer -> referrer.policy(ReferrerPolicy.STRICT_ORIGIN_WHEN_CROSS_ORIGIN))
                         .httpStrictTransportSecurity(hsts -> hsts.disable()));
         return http.build();
+    }
+
+    /** Zurueck zur Login-Seite, je nach Ausnahme mit eigener Meldung ({@link LoginController}). */
+    private static AuthenticationFailureHandler loginFehler() {
+        ExceptionMappingAuthenticationFailureHandler handler = new ExceptionMappingAuthenticationFailureHandler();
+        handler.setDefaultFailureUrl(LOGIN_FEHLER);
+        handler.setExceptionMappings(Map.of(
+                LoginWartezeitException.class.getName(), LOGIN_WARTEZEIT,
+                LockedException.class.getName(), LOGIN_GESPERRT));
+        return handler;
     }
 
     /** Sessions im Arbeitsspeicher (eine App-Instanz). */

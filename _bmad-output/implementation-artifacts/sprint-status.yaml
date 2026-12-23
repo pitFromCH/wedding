@@ -29,7 +29,7 @@
 # - Dev moves story to 'review', then runs code-review (fresh context, different LLM recommended)
 # - Retrospective appends its action items to action_items; the status view surfaces open ones
 generated: 12-07-2026 17:32
-last_updated: 12-23-2026 11:08
+last_updated: 12-23-2026 11:35
 project: wedding
 project_key: NOKEY
 tracking_system: file-system
@@ -54,7 +54,7 @@ development_status:
   3-1-versand-outbox-und-persönlicher-link-für-einen-einzelnen-gas: done
   3-2-passwort-über-den-magic-link-setzen: done
   3-3-gäste-seite-mit-bereichen-nach-rolle: done
-  3-4-login-sperre-nach-fehlversuchen: backlog
+  3-4-login-sperre-nach-fehlversuchen: review
   3-5-passwort-vergessen: backlog
   3-6-einladungen-in-etappen-versenden: backlog
   3-7-fehlgeschlagene-mails-abbrechen-und-erneutes-senden: backlog

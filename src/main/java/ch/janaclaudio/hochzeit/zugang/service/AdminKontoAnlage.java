@@ -37,6 +37,12 @@ public class AdminKontoAnlage implements ApplicationRunner {
     @ConfigurationProperties("zugang.admin")
     public record Eigenschaften(String email, String passwort) {
 
+        /** Ob die (normalisierte) E-Mail die des Admin-Kontos aus der Konfiguration ist. */
+        boolean istAdminKonto(String kontoEmail) {
+            String adminEmail = Konto.normalisiereEmail(email);
+            return StringUtils.hasText(adminEmail) && adminEmail.equals(kontoEmail);
+        }
+
         @Override
         public String toString() {
             return "Eigenschaften[email=***, passwort=***]";

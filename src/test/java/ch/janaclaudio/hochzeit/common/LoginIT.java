@@ -152,8 +152,10 @@ class LoginIT {
         Login login = login(email, GAST_PASSWORT);
 
         assertThat(login.antwort().statusCode()).isEqualTo(302);
-        assertThat(ort(login.antwort())).isEqualTo(KONTEXT + "/login?fehler");
-        assertThat(get("/login?fehler", login.session()).body()).contains(FEHLER).doesNotContainIgnoringCase("gesperrt");
+        assertThat(ort(login.antwort())).isEqualTo(KONTEXT + "/login?gesperrt");
+        assertThat(get("/login?gesperrt", login.session()).body())
+                .contains("Euer Konto ist gesperrt. Bitte meldet euch bei uns.")
+                .doesNotContain(FEHLER);
         assertThat(get("/", login.session()).body()).doesNotContain("/produktion/logout");
     }
 

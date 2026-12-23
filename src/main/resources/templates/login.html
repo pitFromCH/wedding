@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <!--/* guest-login-card: Papierkarte mit E-Mail und Passwort. POST /login verarbeitet Spring Security
-     (CSRF-Token fuegt th:action ein). Fehler neutral, ohne Hinweis, was falsch war. */-->
+     (CSRF-Token fuegt th:action ein). Ein Fehler: allgemein (ohne Hinweis, was falsch war),
+     Wartezeit oder Sperre; nur der allgemeine markiert die Felder als ungueltig. */-->
 <html th:replace="~{common/layout-gast :: seite(~{::title}, ~{::main})}">
 <head>
     <title th:text="|#{login.titel} · #{marke.namen}|"></title>
@@ -15,21 +16,23 @@
         <p th:if="${abgemeldet}" class="gast-login__hinweis" role="status" th:text="#{login.abgemeldet}"></p>
         <p th:if="${abgelaufen}" class="gast-login__hinweis" role="status" th:text="#{login.abgelaufen}"></p>
 
-        <form class="gast-formular" method="post" th:action="@{/login}">
+        <form class="gast-formular" method="post" th:action="@{/login}"
+              th:with="allgemein=${fehler and !wartezeit and !gesperrt}">
             <div class="gast-formular__feld">
                 <label class="gast-formular__label" for="email" th:text="#{login.email}"></label>
                 <input class="gast-formular__eingabe" type="email" id="email" name="email" required
                        autocomplete="username" autocapitalize="none" spellcheck="false"
                        th:autofocus="${fehler}"
-                       th:attr="aria-invalid=${fehler} ? 'true', aria-describedby=${fehler} ? 'login-fehler'">
+                       th:attr="aria-invalid=${allgemein} ? 'true', aria-describedby=${fehler} ? 'login-fehler'">
             </div>
             <div class="gast-formular__feld">
                 <label class="gast-formular__label" for="passwort" th:text="#{login.passwort}"></label>
                 <input class="gast-formular__eingabe" type="password" id="passwort" name="passwort" required
                        autocomplete="current-password"
-                       th:attr="aria-invalid=${fehler} ? 'true', aria-describedby=${fehler} ? 'login-fehler'">
+                       th:attr="aria-invalid=${allgemein} ? 'true', aria-describedby=${fehler} ? 'login-fehler'">
                 <p th:if="${fehler}" id="login-fehler" class="gast-formular__fehler" role="alert"
-                   th:text="#{login.fehler}"></p>
+                   th:text="${gesperrt} ? #{link.gesperrt.text}
+                            : (${wartezeit} ? #{login.wartezeit} : #{login.fehler})"></p>
             </div>
             <button class="gast-knopf gast-formular__knopf" type="submit" th:text="#{login.absenden}"></button>
         </form>
