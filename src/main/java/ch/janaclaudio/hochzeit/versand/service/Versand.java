@@ -3,6 +3,7 @@ package ch.janaclaudio.hochzeit.versand.service;
 import ch.janaclaudio.hochzeit.versand.repository.AuftragStatus;
 import ch.janaclaudio.hochzeit.versand.repository.MailAuftrag;
 import ch.janaclaudio.hochzeit.versand.repository.MailAuftragRepository;
+import ch.janaclaudio.hochzeit.versand.repository.MailTyp;
 import ch.janaclaudio.hochzeit.versand.repository.Prioritaet;
 import jakarta.mail.MessagingException;
 import jakarta.mail.internet.InternetAddress;
@@ -111,6 +112,29 @@ public class Versand {
     }
 
     /**
+     * Legt einen offenen EINZEL-Auftrag „Passwort vergessen“ an (eigene Transaktion), ausser es gibt fuer das
+     * Konto schon einen offenen, einen in Versand oder einen, dessen Mail im Zeitfenster
+     * {@code app.versand.passwort-vergessen-fenster} hinausging. Den Versand macht der Scheduler. Gleichzeitige
+     * Aufrufe fuer dasselbe Konto muss der Aufrufer nacheinander ausfuehren.
+     *
+     * @return ID des neuen Auftrags, leer im Zeitfenster
+     */
+    public Optional<Long> passwortVergessenAuftrag(long kontoId) {
+        Instant jetzt = uhr.instant();
+        Instant seit = jetzt.minus(eigenschaften.versand().passwortVergessenFenster());
+        Long id = neueTransaktion.execute(status ->
+                auftraege.offenOderGesendetSeit(kontoId, MailTyp.PASSWORT_VERGESSEN, seit)
+                        ? null
+                        : auftraege.save(MailAuftrag.passwortVergessen(kontoId, jetzt)).getId());
+        if (id == null) {
+            LOG.info("Kein Auftrag (Passwort vergessen, Konto {}): schon einer im Zeitfenster", kontoId);
+        } else {
+            LOG.info("Auftrag {} angelegt (Passwort vergessen, Konto {})", id, kontoId);
+        }
+        return Optional.ofNullable(id);
+    }
+
+    /**
      * Versendet den Auftrag sofort. Hat ihn schon der Scheduler, wartet der Aufruf hoechstens
      * {@code app.versand.warten} auf dessen Ausgang.
      */
@@ -185,8 +209,12 @@ public class Versand {
     private void sende(long auftragId) {
         MailAuftrag auftrag = auftraege.findById(auftragId)
                 .orElseThrow(() -> new IllegalStateException("Auftrag verschwunden"));
-        NeuerLink link = links.erzeuge(auftrag.getKontoId());
-        MailVorlagen.Mail mail = vorlagen.magicLink(auftrag.getAnrede(), linkBasis + link.token(), link.sprache());
+        NeuerLink link = links.erzeuge(auftrag.getKontoId(), auftrag.getTyp() == MailTyp.PASSWORT_VERGESSEN);
+        String url = linkBasis + link.token();
+        MailVorlagen.Mail mail = switch (auftrag.getTyp()) {
+            case MAGIC_LINK -> vorlagen.magicLink(auftrag.getAnrede(), url, link.sprache());
+            case PASSWORT_VERGESSEN -> vorlagen.passwortVergessen(url, link.sprache());
+        };
         MimeMessage nachricht = nachricht(mail, link);
         auftrag.gesendet(uhr.instant());
         // Datenbankfehler vor dem Versand erkennen; danach kann nur noch SMTP scheitern.

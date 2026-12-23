@@ -1,5 +1,6 @@
 package ch.janaclaudio.hochzeit.versand.repository;
 
+import java.time.Instant;
 import java.util.List;
 import org.springframework.data.domain.Limit;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -33,4 +34,16 @@ public interface MailAuftragRepository extends JpaRepository<MailAuftrag, Long> 
             + " ORDER BY CASE WHEN a.prioritaet = ch.janaclaudio.hochzeit.versand.repository.Prioritaet.EINZEL"
             + " THEN 0 ELSE 1 END, a.erstelltAm, a.id")
     List<Long> offeneIds(Limit limit);
+
+    /**
+     * Ob das Konto schon einen Auftrag dieses Typs hat, der noch offen oder in Versand ist (egal wie alt) oder
+     * dessen Mail nach {@code seit} hinausging. Fehlgeschlagene zaehlen nicht.
+     */
+    @Query("SELECT COUNT(a) > 0 FROM MailAuftrag a WHERE a.kontoId = :kontoId AND a.typ = :typ"
+            + " AND (a.status IN (ch.janaclaudio.hochzeit.versand.repository.AuftragStatus.OFFEN,"
+            + " ch.janaclaudio.hochzeit.versand.repository.AuftragStatus.IN_VERSAND)"
+            + " OR a.status = ch.janaclaudio.hochzeit.versand.repository.AuftragStatus.GESENDET"
+            + " AND a.gesendetAm > :seit)")
+    boolean offenOderGesendetSeit(@Param("kontoId") long kontoId, @Param("typ") MailTyp typ,
+            @Param("seit") Instant seit);
 }

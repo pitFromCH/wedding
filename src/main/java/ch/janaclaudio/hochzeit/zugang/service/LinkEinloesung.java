@@ -20,12 +20,13 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Passwort ueber einen Magic Link setzen (Story 3.2). Oeffentlich aufrufbar, deshalb ohne
- * {@code @PreAuthorize}: wer das Token kennt, darf genau dieses Konto einmal mit einem Passwort
- * versehen. Der Link wird per SHA-256-Hash gesucht ({@link MagicLinks#hash}); gueltig heisst nicht
- * ungueltig, nicht eingeloest und {@code gueltig_bis} in der Zukunft. Ein gesperrtes Konto kann
- * kein Passwort setzen. Das neue Passwort setzt Fehlversuche und Wartezeit zurueck. Logs enthalten
- * nur die Konto-ID, nie Token, Adresse oder Passwort.
+ * Passwort ueber einen Magic Link setzen (Story 3.2) oder nach „Passwort vergessen“ ersetzen (Story
+ * 3.5). Oeffentlich aufrufbar, deshalb ohne {@code @PreAuthorize}: wer das Token kennt, darf genau
+ * dieses Konto einmal mit einem Passwort versehen. Der Link wird per SHA-256-Hash gesucht
+ * ({@link MagicLinks#hash}); gueltig heisst nicht ungueltig, nicht eingeloest und {@code gueltig_bis}
+ * in der Zukunft. Ein gesperrtes Konto kann kein Passwort setzen. Das neue Passwort setzt Fehlversuche
+ * und Wartezeit zurueck und beendet nach dem Commit alle Sessions des Kontos; der Aufrufer meldet erst
+ * danach an. Logs enthalten nur die Konto-ID, nie Token, Adresse oder Passwort.
  */
 @Service
 public class LinkEinloesung {
@@ -39,12 +40,15 @@ public class LinkEinloesung {
 
     private final KontoRepository konten;
     private final MagicLinkRepository links;
+    private final Sitzungen sitzungen;
     private final PasswordEncoder passwortEncoder;
     private final Clock uhr;
 
-    LinkEinloesung(KontoRepository konten, MagicLinkRepository links, PasswordEncoder passwortEncoder, Clock uhr) {
+    LinkEinloesung(KontoRepository konten, MagicLinkRepository links, Sitzungen sitzungen,
+            PasswordEncoder passwortEncoder, Clock uhr) {
         this.konten = konten;
         this.links = links;
+        this.sitzungen = sitzungen;
         this.passwortEncoder = passwortEncoder;
         this.uhr = uhr;
     }
@@ -94,6 +98,7 @@ public class LinkEinloesung {
         int ersetzt = links.machUngueltigAusser(konto.getId(), link.getId());
         konto.setzePasswort(passwortEncoder.encode(passwort));
         konten.flush();
+        sitzungen.beendenNachCommit(konto.getEmail());
         LOG.info("Link eingeloest, Passwort fuer Konto {} gesetzt ({} weitere Links ungueltig)", konto.getId(),
                 ersetzt);
         UserDetails benutzer = KontoDetailsService.benutzer(konto);

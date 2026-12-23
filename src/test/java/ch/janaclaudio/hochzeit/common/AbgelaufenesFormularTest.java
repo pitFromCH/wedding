@@ -133,6 +133,14 @@ class AbgelaufenesFormularTest {
         }
     }
 
+    @Test
+    void passwortVergessenFuehrtNurBeiAbgelaufenerSessionZurueckZumFormular() throws Exception {
+        String uri = "/passwort-vergessen";
+        assertThat(linkPost(uri, "alt", new MissingCsrfTokenException("alt")).getRedirectedUrl())
+                .isEqualTo("/produktion" + uri);
+        assertThat(linkPost(uri, null, new MissingCsrfTokenException(null)).getStatus()).isEqualTo(403);
+    }
+
     // ------------------------------------------------------------ ZielNachRolle
 
     private static String zielNachLogin(String gemerkt, String rolle, boolean gespeicherteAnfrage) throws Exception {

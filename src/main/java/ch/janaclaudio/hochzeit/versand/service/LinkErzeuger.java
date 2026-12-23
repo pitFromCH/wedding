@@ -11,9 +11,10 @@ public interface LinkErzeuger {
     /**
      * Erzeugt ein neues Token fuer das Konto und macht alle aelteren Links des Kontos ungueltig.
      *
+     * @param auchMitPasswort ob auch ein Konto mit Passwort einen Link bekommt („Passwort vergessen“)
      * @return Token (Klartext, nur fuer die Mail), Ablaufzeit sowie aktuelle Adresse und Sprache
-     * @throws LinkNichtMoeglichException wenn das Konto gesperrt oder geloescht ist oder schon ein
-     *         Passwort hat
+     * @throws LinkNichtMoeglichException wenn das Konto gesperrt oder geloescht ist oder, ohne
+     *         {@code auchMitPasswort}, schon ein Passwort hat
      */
-    NeuerLink erzeuge(long kontoId);
+    NeuerLink erzeuge(long kontoId, boolean auchMitPasswort);
 }

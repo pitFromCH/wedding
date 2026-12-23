@@ -1,0 +1,11 @@
+[# th:utext="#{mail.passwort.anrede}" /]
+
+[# th:utext="#{mail.passwort.text}" /]
+
+[# th:utext="#{mail.passwort.knopf}" /]: [(${link})]
+
+[# th:utext="#{mail.link.hinweis(${tage})}" /]
+
+[# th:utext="#{mail.passwort.ignorieren}" /]
+
+[# th:utext="#{mail.link.gruss}" /]

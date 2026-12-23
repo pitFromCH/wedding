@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<!--/* guest-login-card "Passwort vergessen" (Story 3.5): ein Feld fuer die E-Mail-Adresse. Nach dem Absenden
+     immer dieselbe neutrale Antwort statt des Formulars. Fehler am Feld nur bei leerer oder ungueltiger
+     Adresse. CSRF-Token fuegt th:action ein. */-->
+<html th:replace="~{common/layout-gast :: seite(~{::title}, ~{::main})}">
+<head>
+    <title th:text="|#{passwort-vergessen.titel} · #{marke.namen}|"></title>
+</head>
+<body>
+<main id="inhalt" class="gast-buehne">
+    <div class="gast-karte gast-login">
+        <p class="gast-karte__namen" th:text="#{marke.namen}"></p>
+        <div th:replace="~{common/fragmente :: ornament}"></div>
+        <h1 class="gast-karte__titel" th:text="#{passwort-vergessen.titel}"></h1>
+        <p th:if="${gesendet}" class="gast-login__hinweis" role="status" th:text="#{passwort-vergessen.gesendet}"></p>
+        <p th:unless="${gesendet}" class="gast-login__hinweis" th:text="#{passwort-vergessen.text}"></p>
+
+        <form th:unless="${gesendet}" class="gast-formular" method="post" th:action="@{/passwort-vergessen}">
+            <div class="gast-formular__feld">
+                <label class="gast-formular__label" for="email" th:text="#{login.email}"></label>
+                <input class="gast-formular__eingabe" type="email" id="email" name="email" required maxlength="254"
+                       autocomplete="username" autocapitalize="none" spellcheck="false"
+                       th:value="${formular.email}" th:autofocus="${fehler}"
+                       th:attr="aria-invalid=${fehler} ? 'true', aria-describedby=${fehler} ? 'email-fehler'">
+                <p th:if="${fehler}" id="email-fehler" class="gast-formular__fehler" role="alert"
+                   th:text="#{passwort-vergessen.fehler}"></p>
+            </div>
+            <button class="gast-knopf gast-formular__knopf" type="submit"
+                    th:text="#{passwort-vergessen.absenden}"></button>
+        </form>
+        <p class="gast-login__link"><a th:href="@{/login}" th:text="#{passwort-vergessen.zum-login}"></a></p>
+    </div>
+</main>
+</body>
+</html>

@@ -1,6 +1,7 @@
 package ch.janaclaudio.hochzeit.zugang.web;
 
 import ch.janaclaudio.hochzeit.common.Anmeldung;
+import ch.janaclaudio.hochzeit.common.SicherheitsKonfiguration;
 import ch.janaclaudio.hochzeit.common.Sprache;
 import ch.janaclaudio.hochzeit.common.SprachKonfiguration;
 import ch.janaclaudio.hochzeit.zugang.service.Einloesung;
@@ -20,13 +21,13 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 
 /**
- * Persoenlicher Link aus der Einladungsmail (Story 3.2): {@code GET} zeigt „Passwort setzen“
- * ({@code guest-login-card}), {@code POST} setzt das Passwort, loest den Link ein, meldet den Gast an
- * und leitet auf {@code /gast}. Ungueltiger Link: 410, gesperrtes Konto: 403, beide als
- * {@code guest-error-page}. Die Seite erscheint in der Profilsprache des Kontos, solange kein
- * {@code ?lang=} gewaehlt ist; das Formular traegt die angezeigte Sprache weiter
- * ({@value #ANZEIGESPRACHE}), damit Fehler in derselben Sprache erscheinen. Das Token kommt nur aus
- * dem Pfad und wird nie geloggt.
+ * Persoenlicher Link aus der Einladungsmail (Story 3.2) oder nach „Passwort vergessen“ (Story 3.5):
+ * {@code GET} zeigt „Passwort setzen“ ({@code guest-login-card}), {@code POST} setzt das Passwort, loest
+ * den Link ein, meldet an und leitet auf {@code /gast}, ein Admin-Konto auf {@code /admin}. Ungueltiger
+ * Link: 410, gesperrtes Konto: 403, beide als {@code guest-error-page}. Die Seite erscheint in der
+ * Profilsprache des Kontos, solange kein {@code ?lang=} gewaehlt ist; das Formular traegt die angezeigte
+ * Sprache weiter ({@value #ANZEIGESPRACHE}), damit Fehler in derselben Sprache erscheinen. Das Token
+ * kommt nur aus dem Pfad und wird nie geloggt.
  */
 @Controller
 class LinkController {
@@ -65,10 +66,10 @@ class LinkController {
         }
         if (ergebnis.stand() == Einloesung.Stand.EINGELOEST) {
             anmeldung.anmelden(ergebnis.benutzer(), request, response);
-            // Die Gaeste-Seite erscheint in derselben Sprache wie die Link-Seite.
+            // Die Startseite erscheint in derselben Sprache wie die Link-Seite.
             Sprache gewaehlt = sprache(anzeigesprache);
             SprachKonfiguration.merke(request, response, gewaehlt != null ? gewaehlt : ergebnis.sprache());
-            return "redirect:/gast";
+            return "redirect:" + SicherheitsKonfiguration.startseite(ergebnis.benutzer().getAuthorities());
         }
         return anzeigen(ergebnis, erneut, token, sprache(anzeigesprache), csrf, request, response, model);
     }

@@ -57,6 +57,19 @@ class MailVorlagen {
                 engine.process("magic-link.txt", modell));
     }
 
+    /** Mail „Passwort vergessen“ mit persoenlichem Link, ohne Namen. */
+    Mail passwortVergessen(String link, Sprache sprache) {
+        Locale locale = sprache.locale();
+        Context modell = new Context(locale, Map.of(
+                "link", link,
+                "tage", LINK_TAGE,
+                "lang", sprache.htmlTag()));
+        return new Mail(
+                texte.getMessage("mail.passwort.betreff", null, locale),
+                engine.process("passwort-vergessen.html", modell),
+                engine.process("passwort-vergessen.txt", modell));
+    }
+
     /** Anzeigename des Absenders in der Sprache. */
     String absenderName(Sprache sprache) {
         return texte.getMessage("marke.namen", null, sprache.locale());

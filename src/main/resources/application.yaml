@@ -103,9 +103,11 @@ app:
     absender: ${MAIL_ABSENDER:hochzeit@localhost}
   # Outbox-Scheduler: Pause zwischen zwei Laeufen (ISO-8601, z. B. PT10S); erster Lauf nach einer Pause.
   # warten: so lange wartet "Neuen Link senden" auf einen Auftrag, den gerade der Scheduler versendet.
+  # passwort-vergessen-fenster: hoechstens eine selbst angeforderte Link-Mail pro Konto in dieser Zeit.
   versand:
     intervall: ${APP_VERSAND_INTERVALL:PT10S}
     warten: PT30S
+    passwort-vergessen-fenster: ${APP_VERSAND_PASSWORT_VERGESSEN_FENSTER:PT15M}
 
 server:
   # Zu grosse Uploads liest Tomcat bis zu dieser Groesse zu Ende, statt die Verbindung zu schliessen;

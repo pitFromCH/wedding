@@ -124,6 +124,7 @@ Flyway migriert nur vorwärts. Ein Rollback ist darum **vorheriges Image + Resto
 | `APP_CONTEXT_PATH` | `/produktion` | Kontextpfad der App |
 | `APP_TLS_AKTIV` | `true` | `false` = reines HTTP (nur für Tests ohne Zertifikat; mit aktivem Gate nicht nutzbar, siehe „Lokal“) |
 | `APP_TLS_ORDNER` | `/data/tls` | Ordner mit `fullchain.pem` und `privkey.pem` |
+| `APP_VERSAND_PASSWORT_VERGESSEN_FENSTER` | `PT15M` | „Passwort vergessen“: höchstens eine Link-Mail pro Konto in dieser Zeit (ISO-8601, z. B. `PT30M`; mindestens `PT1M`, sonst bricht der Start ab); fehlgeschlagene Mails und vom Admin gesendete Links zählen nicht |
 
 Gate an/aus: in `.env` `VORSCHAU_AKTIV=false` (bzw. `true`) setzen und `docker compose up -d`.
 

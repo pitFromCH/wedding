@@ -44,6 +44,8 @@ services:
       MAIL_ABSENDER: ${MAIL_ABSENDER:?MAIL_ABSENDER fehlt - in .env setzen}
       # Links in Mails: Schema, Host und Port ohne Kontextpfad (der kommt aus APP_CONTEXT_PATH).
       APP_BASIS_URL: ${APP_BASIS_URL:?APP_BASIS_URL fehlt - in .env setzen}
+      # "Passwort vergessen": hoechstens eine Link-Mail pro Konto in dieser Zeit.
+      APP_VERSAND_PASSWORT_VERGESSEN_FENSTER: ${APP_VERSAND_PASSWORT_VERGESSEN_FENSTER:-PT15M}
     # Secrets als Dateien unter /run/secrets/<NAME>, die App liest sie per configtree.
     secrets:
       - source: db_password

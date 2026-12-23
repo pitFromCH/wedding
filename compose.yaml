@@ -45,6 +45,7 @@ services:
       # Links in Mails (Story 3.1): Basis-URL ohne Kontextpfad, Absender optional aus .env.
       APP_BASIS_URL: ${APP_BASIS_URL:-http://127.0.0.1:8086}
       MAIL_ABSENDER: ${MAIL_ABSENDER:-hochzeit@localhost}
+      APP_VERSAND_PASSWORT_VERGESSEN_FENSTER: ${APP_VERSAND_PASSWORT_VERGESSEN_FENSTER:-PT15M}
     ports:
       - "127.0.0.1:8086:8080"
     read_only: true

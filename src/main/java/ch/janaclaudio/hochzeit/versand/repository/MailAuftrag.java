@@ -18,8 +18,8 @@ import org.hibernate.type.SqlTypes;
 
 /**
  * Ein Auftrag der Versand-Outbox (Bereich versand). Ein Magic-Link-Auftrag traegt nur Typ,
- * {@code kontoId} und die Anrede (Vorname), nie Token, Link oder Adresse. Nach dem Versand werden
- * Anrede und Inhalt geleert. Den Wechsel {@code OFFEN -> IN_VERSAND} macht nur
+ * {@code kontoId} und die Anrede (Vorname), nie Token, Link oder Adresse; „Passwort vergessen“ hat keine
+ * Anrede. Nach dem Versand werden Anrede und Inhalt geleert. Den Wechsel {@code OFFEN -> IN_VERSAND} macht nur
  * {@link MailAuftragRepository#beanspruche(long)} (bedingtes UPDATE, nie doppelt).
  */
 @Entity
@@ -100,6 +100,13 @@ public class MailAuftrag {
         MailAuftrag auftrag = new MailAuftrag(MailTyp.MAGIC_LINK, prioritaet, laufId, erstelltAm);
         auftrag.kontoId = kontoId;
         auftrag.anrede = Objects.requireNonNull(vorname, "vorname");
+        return auftrag;
+    }
+
+    /** Offener EINZEL-Auftrag „Passwort vergessen“ fuer das Konto, ohne Anrede. */
+    public static MailAuftrag passwortVergessen(long kontoId, Instant erstelltAm) {
+        MailAuftrag auftrag = new MailAuftrag(MailTyp.PASSWORT_VERGESSEN, Prioritaet.EINZEL, null, erstelltAm);
+        auftrag.kontoId = kontoId;
         return auftrag;
     }
 

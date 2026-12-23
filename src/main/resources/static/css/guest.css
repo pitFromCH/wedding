@@ -500,6 +500,17 @@ html:has(.gast-navigation) {
   color: var(--guest-muted);
 }
 
+/* Link unter dem Formular (z. B. "Passwort vergessen?"), mit genug Hoehe zum Tippen. */
+.gast-login__link {
+  margin: var(--guest-space-3) 0 0;
+}
+
+.gast-login__link a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--guest-tap-min);
+}
+
 .gast-formular {
   display: flex;
   flex-direction: column;

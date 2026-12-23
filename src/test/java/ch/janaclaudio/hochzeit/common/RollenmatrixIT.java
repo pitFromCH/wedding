@@ -96,6 +96,9 @@ class RollenmatrixIT {
         ROUTEN.put("GET /datenschutz", Zugriff.OEFFENTLICH);
         ROUTEN.put("GET /impressum", Zugriff.OEFFENTLICH);
         ROUTEN.put("GET /login", Zugriff.OEFFENTLICH);
+        ROUTEN.put("GET /passwort-vergessen", Zugriff.OEFFENTLICH);
+        // Leeres Formular: 200 mit Fehler am Feld.
+        ROUTEN.put("POST /passwort-vergessen", Zugriff.OEFFENTLICH);
         ROUTEN.put("GET /link/{token}", Zugriff.LINK_OEFFENTLICH);
         ROUTEN.put("POST /link/{token}", Zugriff.LINK_OEFFENTLICH);
         ROUTEN.put("GET /gast", Zugriff.ANGEMELDET);

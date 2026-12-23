@@ -58,3 +58,6 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-3-4-login-sperre-nach-fehlversuchen.md`
   summary: Notfallablauf in `docs/betrieb.md` für ein blockiertes Admin-Konto beschreiben (SQL, das `fehlversuche` und `wartezeit_bis` zurücksetzt), spätestens mit Story 8.5.
   evidence: Wer die Admin-Adresse kennt, kann mit einem falschen Login alle 5 Minuten die Wartezeit immer wieder neu starten; der Admin kommt dann nicht hinein, und eine IP-Sperre ist ausgeschlossen.
+- source_spec: `_bmad-output/implementation-artifacts/spec-3-5-passwort-vergessen.md`
+  summary: Seite „Link nicht mehr gültig“ um den Weg über „Passwort vergessen“ ergänzen (Text und Link in vier Sprachen); Peter entscheidet, weil FR-11 Text und Aktion festlegt.
+  evidence: Gäste mit abgelaufenem Einladungslink dürfen sich seit 3.5 selbst einen neuen holen, `link.ungueltig.text` sagt aber weiterhin nur „Meldet euch bei uns“.

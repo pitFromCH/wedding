@@ -9,6 +9,7 @@ import java.io.IOException;
 import java.net.URI;
 import java.net.URISyntaxException;
 import java.util.Arrays;
+import java.util.Collection;
 import java.util.Map;
 import java.util.regex.Pattern;
 import org.springframework.context.annotation.Bean;
@@ -19,6 +20,7 @@ import org.springframework.security.access.hierarchicalroles.RoleHierarchy;
 import org.springframework.security.access.hierarchicalroles.RoleHierarchyImpl;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.session.SessionRegistry;
 import org.springframework.security.core.session.SessionRegistryImpl;
 import org.springframework.security.web.session.HttpSessionEventPublisher;
@@ -72,10 +74,12 @@ public class SicherheitsKonfiguration {
     static final String ADMIN_START = "/admin";
     static final String GAST_START = "/gast";
     static final String LINK = "/link";
+    public static final String PASSWORT_VERGESSEN = "/passwort-vergessen";
     /** Session-/Request-Attribut: gepruefte Formularseite fuer nach dem Login (Pfad ohne Kontext). */
     static final String ZIEL_NACH_LOGIN = SicherheitsKonfiguration.class.getName() + ".ZIEL_NACH_LOGIN";
     static final String LOGOUT = "/logout";
     static final String CSRF_PARAMETER = "_csrf";
+    private static final String ADMIN_AUTHORITY = "ROLE_" + Rolle.ADMINISTRATOR.name();
 
     @Bean
     SecurityFilterChain sicherheitsKette(HttpSecurity http, SessionRegistry sessionRegistry,
@@ -85,8 +89,8 @@ public class SicherheitsKonfiguration {
                         .dispatcherTypeMatchers(DispatcherType.ERROR, DispatcherType.FORWARD).permitAll()
                         .requestMatchers("/admin/**").hasRole(Rolle.ADMINISTRATOR.name())
                         .requestMatchers("/gast/**", "/api/**").authenticated()
-                        .requestMatchers("/", LOGIN, VorschauFilter.PFAD, "/datenschutz", "/impressum", "/error",
-                                "/css/**", "/js/**", "/img/**", "/vendor/**").permitAll()
+                        .requestMatchers("/", LOGIN, PASSWORT_VERGESSEN, VorschauFilter.PFAD, "/datenschutz",
+                                "/impressum", "/error", "/css/**", "/js/**", "/img/**", "/vendor/**").permitAll()
                         .anyRequest().permitAll())
                 .formLogin(login -> login
                         .loginPage(LOGIN)
@@ -168,7 +172,8 @@ public class SicherheitsKonfiguration {
     /**
      * Abgelaufene Session: Das Formular traegt noch ein CSRF-Token, die Session dazu fehlt aber
      * ({@link MissingCsrfTokenException}). Login fuehrt dann zurueck auf {@code /login}, Logout auf
-     * {@code /login?abgemeldet}, das Vorschau-Formular auf {@code /vorschau} und ein Formular unter
+     * {@code /login?abgemeldet}, das Vorschau-Formular auf {@code /vorschau}, „Passwort vergessen“ auf
+     * {@code /passwort-vergessen} und ein Formular unter
      * {@code /admin} bzw. {@code /gast} auf {@code /login?abgelaufen} statt auf die 403-Seite. Ein
      * POST auf {@code /link/{token}} fuehrt bei jedem CSRF-Fehler (abgelaufene Session, fehlendes oder
      * falsches Token) zurueck auf dieselbe Link-Seite. Die POST-Aktion selbst wird nie ausgefuehrt.
@@ -223,6 +228,7 @@ public class SicherheitsKonfiguration {
                 case LOGIN -> LOGIN;
                 case LOGOUT -> LOGIN_ABGEMELDET;
                 case VorschauFilter.PFAD -> VorschauFilter.PFAD;
+                case PASSWORT_VERGESSEN -> PASSWORT_VERGESSEN;
                 default -> imBereich(pfad, ADMIN_START) || imBereich(pfad, GAST_START) ? LOGIN_ABGELAUFEN : null;
             };
         }
@@ -275,6 +281,15 @@ public class SicherheitsKonfiguration {
         }
     }
 
+    /** Startseite nach der Anmeldung: ADMINISTRATOR {@code /admin}, alle anderen {@code /gast}. */
+    public static String startseite(Collection<? extends GrantedAuthority> rechte) {
+        return istAdmin(rechte) ? ADMIN_START : GAST_START;
+    }
+
+    private static boolean istAdmin(Collection<? extends GrantedAuthority> rechte) {
+        return rechte.stream().anyMatch(a -> ADMIN_AUTHORITY.equals(a.getAuthority()));
+    }
+
     /** {@code bereich} selbst oder ein Pfad darunter. */
     static boolean imBereich(String pfad, String bereich) {
         return pfad.equals(bereich) || pfad.startsWith(bereich + "/");
@@ -290,8 +305,6 @@ public class SicherheitsKonfiguration {
      * Kontos ({@link KontoBenutzer}).
      */
     static class ZielNachRolle extends SavedRequestAwareAuthenticationSuccessHandler {
-
-        private static final String ADMIN_AUTHORITY = "ROLE_" + Rolle.ADMINISTRATOR.name();
 
         private final LocaleResolver sprachen;
 
@@ -321,8 +334,7 @@ public class SicherheitsKonfiguration {
         @Override
         protected String determineTargetUrl(HttpServletRequest request, HttpServletResponse response,
                 Authentication authentication) {
-            boolean admin = authentication.getAuthorities().stream()
-                    .anyMatch(a -> ADMIN_AUTHORITY.equals(a.getAuthority()));
+            boolean admin = istAdmin(authentication.getAuthorities());
             if (request.getAttribute(ZIEL_NACH_LOGIN) instanceof String ziel
                     && (admin || !imBereich(ziel, ADMIN_START))) {
                 return ziel;
