@@ -105,7 +105,7 @@ context:
 - „Anzahl geändert“ vergleicht einen Hash der Empfänger, erkennt also auch einen Tausch bei gleicher Anzahl.
 - Admin-Texte stehen in `admin.properties`. Das Polling-Skript ist nur im Browser geprüft (kein JS-Testsetup).
 - Nach dem Review: Bekommt ein Gast während des Laufs einzeln einen Link, erhält er keine zweite Einladung; der Auftrag zählt als fehlgeschlagen („Schon eingeladen“). Genau gleichzeitig ausgelöst, könnten beide Mails hinausgehen (akzeptiert).
-- Verifikation: `./mvnw clean verify -DforkCount=3` am 2026-12-23, 593 Tests, 0 Fehler, 0 übersprungen. Browser-Check durch Peter steht aus.
+- Verifikation: `./mvnw clean verify -DforkCount=3` am 2026-12-23, 593 Tests, 0 Fehler, 0 übersprungen. Browser-Check durch Peter am 2026-12-23 bestanden.
 
 ## Spec Change Log
 
