@@ -29,7 +29,7 @@
 # - Dev moves story to 'review', then runs code-review (fresh context, different LLM recommended)
 # - Retrospective appends its action items to action_items; the status view surfaces open ones
 generated: 12-07-2026 17:32
-last_updated: 12-23-2026 20:20
+last_updated: 12-23-2026 22:19
 project: wedding
 project_key: NOKEY
 tracking_system: file-system
@@ -50,7 +50,7 @@ development_status:
   2-3-gästeliste-aus-excel-oder-csv-importieren: done
   epic-2-retrospective: done
 
-  epic-3: in-progress
+  epic-3: done
   3-1-versand-outbox-und-persönlicher-link-für-einen-einzelnen-gas: done
   3-2-passwort-über-den-magic-link-setzen: done
   3-3-gäste-seite-mit-bereichen-nach-rolle: done
@@ -59,7 +59,7 @@ development_status:
   3-6-einladungen-in-etappen-versenden: done
   3-7-fehlgeschlagene-mails-abbrechen-und-erneutes-senden: done
   3-8-nicht-eingelöste-links-verfolgen-und-neue-links-gesammelt-se: done
-  epic-3-retrospective: optional
+  epic-3-retrospective: done
 
   epic-4: backlog
   4-1-öffentliche-homepage-mit-countdown: backlog
@@ -186,7 +186,7 @@ action_items:
     action: "Epic 3 vorbereiten: Konflikt Login-Meldung gesperrt (FR-5 vs. generisch
       aus 2.2) entscheiden; Einladungen schliessen Gesperrte aus"
     owner: "PM / Architect"
-    status: open
+    status: done
     ref: "_bmad-output/implementation-artifacts/epic-2-retro-2026-12-20.md"
   - id: "epic-2-retro-item-13-testschulden-aus-deferred-work-einplanen"
     epic: 2
@@ -203,3 +203,81 @@ action_items:
     owner: "Peter / SM"
     status: open
     ref: "_bmad-output/implementation-artifacts/epic-2-retro-2026-12-20.md"
+  - id: "epic-3-retro-item-15-einladungsversand-absichern-letzten-lauf"
+    epic: 3
+    action: "Einladungsversand absichern: letzten Lauf in den Stand der Einladungs-Vorschau
+      aufnehmen, dazu ein IT: starten, abbrechen, alte Bestätigung nochmals senden
+      startet nichts (Y1). Vor dem ersten echten Versand."
+    owner: "Dev"
+    status: open
+    ref: "_bmad-output/implementation-artifacts/epic-3-retro-2026-12-23.md"
+  - id: "epic-3-retro-item-16-toter-link-nach-unklarem-versand-passwor"
+    epic: 3
+    action: "Toter Link nach unklarem Versand: „Passwort vergessen“ auch für Konten
+      zulassen, deren Einladung mit „Neustart“ oder „Verbindung abgebrochen“ endete,
+      mit IT; `betrieb.md` korrigieren: immer erneut senden (Y2, Y3). Vor dem ersten
+      echten Versand."
+    owner: "Dev"
+    status: open
+    ref: "_bmad-output/implementation-artifacts/epic-3-retro-2026-12-23.md"
+  - id: "epic-3-retro-item-17-e-mail-korrektur-zu-ende-denken-nach-ein"
+    epic: 3
+    action: "E-Mail-Korrektur zu Ende denken: Nach einer Änderung der E-Mail gilt
+      das Zeitfenster von „Passwort vergessen“ nicht mehr. Gäste ohne Passwort gelten
+      wieder als „Nicht eingeladen“ und bekommen die Einladung (Y4, Y8; Y8 von Peter
+      am 2026-12-23 so entschieden). Vor dem ersten echten Versand."
+    owner: "Dev / Peter"
+    status: open
+    ref: "_bmad-output/implementation-artifacts/epic-3-retro-2026-12-23.md"
+  - id: "epic-3-retro-item-18-fehlgeschlagene-einzelmails-im-admin-anz"
+    epic: 3
+    action: "Fehlgeschlagene Einzelmails im Admin anzeigen (Y5). Vor dem ersten echten
+      Versand, spätestens mit Story 8.2."
+    owner: "Dev"
+    status: open
+    ref: "_bmad-output/implementation-artifacts/epic-3-retro-2026-12-23.md"
+  - id: "epic-3-retro-item-19-kleine-korrekturen-hinweis-ältere-links"
+    epic: 3
+    action: "Kleine Korrekturen: Hinweis „ältere Links ungültig“ in der Mail „Passwort
+      vergessen“, Link „Anmelden“ auf der Seite „Link nicht mehr gültig“ (mit Story
+      4.1), Vorname bei fehlgeschlagenen Aufträgen leeren (Y9, Y10, Y12)."
+    owner: "Dev"
+    status: open
+    ref: "_bmad-output/implementation-artifacts/epic-3-retro-2026-12-23.md"
+  - id: "epic-3-retro-item-20-browser-testsetup-mit-story-4-1-und-als"
+    epic: 3
+    action: "Browser-Testsetup mit Story 4.1 und als AC dort eintragen: Countdown,
+      Gäste-Navigation, Versand-Fortschritt."
+    owner: "PM / Dev"
+    status: open
+    ref: "_bmad-output/implementation-artifacts/epic-3-retro-2026-12-23.md"
+  - id: "epic-3-retro-item-21-tests-aufräumen-vor-epic-5-massenversand"
+    epic: 3
+    action: "Tests aufräumen vor Epic 5: `MassenversandIT` (1291 Zeilen) aufteilen,
+      gemeinsame Helfer nach `testbasis`, Test „reaktivieren, dann erneut senden“
+      (Y17). Zusammen mit den offenen Items 9 und 10."
+    owner: "Dev"
+    status: open
+    ref: "_bmad-output/implementation-artifacts/epic-3-retro-2026-12-23.md"
+  - id: "epic-3-retro-item-22-spec-nachführen-bewusste-abweichungen-vo"
+    epic: 3
+    action: "Spec nachführen: bewusste Abweichungen von Epic 3 in `epics.md` und FR-5,
+      Ports in der Architektur. Zusammen mit den offenen Items 3 und 11."
+    owner: "PM / Peter"
+    status: open
+    ref: "_bmad-output/implementation-artifacts/epic-3-retro-2026-12-23.md"
+  - id: "epic-3-retro-item-23-zurückgestellte-befunde-nach-deferred-wo"
+    epic: 3
+    action: "Zurückgestellte Befunde nach `deferred-work.md`: Y6 und Y7 (Sperren während
+      SMTP), Y11, Y13 bis Y16."
+    owner: "Dev"
+    status: open
+    ref: "_bmad-output/implementation-artifacts/epic-3-retro-2026-12-23.md"
+  - id: "epic-3-retro-item-24-prozess-beim-review-einer-story-zusätzli"
+    epic: 3
+    action: "Prozess: Beim Review einer Story zusätzlich fragen, welche verworfenen
+      Befunde früherer Stories dadurch wieder gelten und ob derselbe Fehler an der
+      Schwesterstelle steckt."
+    owner: "Dev / SM"
+    status: open
+    ref: "_bmad-output/implementation-artifacts/epic-3-retro-2026-12-23.md"
