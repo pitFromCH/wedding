@@ -1,12 +1,18 @@
 <!DOCTYPE html>
-<!--/* Fehlerseite 403 (BasicErrorController): ein Satz, eine Aktion, keine technischen Details. */-->
+<!--/* Fehlerseite 403 (BasicErrorController): ein Satz, eine Aktion, keine technischen Details.
+     Angemeldete kommen zurueck auf die Gaeste-Seite, alle anderen auf die Homepage. */-->
 <html th:replace="~{common/layout-gast :: seite(~{::title}, ~{::main})}">
 <head>
     <title th:text="|#{fehler.403.titel} · #{marke.namen}|"></title>
 </head>
 <body>
 <main id="inhalt" class="gast-buehne">
-    <div th:replace="~{common/fragmente :: fehlerkarte(#{fehler.403.titel}, #{fehler.403.text})}"></div>
+    <th:block sec:authorize="isAuthenticated()">
+        <div th:replace="~{common/fragmente :: fehlerkarte-mit-ziel(#{fehler.403.titel}, #{fehler.403.text}, '/gast', #{fehler.zur-gaeste-seite})}"></div>
+    </th:block>
+    <th:block sec:authorize="!isAuthenticated()">
+        <div th:replace="~{common/fragmente :: fehlerkarte(#{fehler.403.titel}, #{fehler.403.text})}"></div>
+    </th:block>
 </main>
 </body>
 </html>

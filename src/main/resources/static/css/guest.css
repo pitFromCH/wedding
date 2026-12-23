@@ -103,6 +103,121 @@ body.gast {
   display: none;
 }
 
+/* ---------- guest-navbar: Navigation der Gaeste-Seite, immer sichtbar ---------- */
+html:has(.gast-navigation) {
+  scroll-padding-top: var(--guest-nav-height); /* Sprungziele nicht verdecken */
+}
+
+.gast-navigation {
+  position: sticky;
+  top: 0;
+  z-index: 5; /* unter dem Skip-Link */
+  min-height: var(--guest-nav-height);
+  padding: 0;
+  background: var(--guest-bg);
+  border-bottom: 1px solid var(--guest-accent-soft);
+}
+
+.gast .gast-navigation .gast-marke {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--guest-tap-min);
+  white-space: nowrap;
+}
+
+.gast .gast-navigation__knopf {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--guest-tap-min);
+  height: var(--guest-tap-min);
+  padding: 0;
+  color: var(--guest-heading);
+  border: 0;
+  border-radius: var(--guest-radius);
+  box-shadow: none;
+}
+
+.gast-navigation__knopf svg {
+  width: 26px;
+  height: 26px;
+}
+
+.gast-navigation__liste {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Links und "Abmelden" (Formular-Knopf) sehen gleich aus. */
+.gast .gast-navigation__link {
+  display: inline-flex;
+  align-items: center;
+  min-width: var(--guest-tap-min);
+  min-height: var(--guest-tap-min);
+  padding: 0 var(--guest-space-2);
+  font-family: var(--guest-font-sans);
+  font-size: var(--guest-nav-size);
+  font-weight: 400;
+  letter-spacing: var(--guest-nav-spacing);
+  text-transform: uppercase;
+  text-decoration: none;
+  white-space: nowrap;
+  color: var(--guest-text);
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.gast .gast-navigation__link:hover {
+  color: var(--guest-primary);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.gast-navigation__abmelden {
+  margin: 0;
+}
+
+/* Handy/Tablet: Das Menue liegt ueber dem Inhalt. So verschiebt das Schliessen das Sprungziel nicht. */
+@media (max-width: 991.98px) {
+  .gast-navigation__menue {
+    position: absolute;
+    inset: 100% 0 auto;
+    max-height: calc(100vh - var(--guest-nav-height));
+    max-height: calc(100dvh - var(--guest-nav-height));
+    padding: var(--guest-space-2) var(--guest-space-4) var(--guest-space-4);
+    overflow-y: auto;
+    background: var(--guest-bg);
+    border-bottom: 1px solid var(--guest-accent-soft);
+    box-shadow: var(--guest-shadow);
+  }
+
+  .gast .gast-navigation__link {
+    width: 100%;
+  }
+
+  .gast-navigation .gast-sprachen {
+    width: fit-content;
+    margin: var(--guest-space-2) 0;
+  }
+}
+
+@media (min-width: 992px) {
+  .gast .gast-navigation__knopf {
+    display: none;
+  }
+
+  .gast-navigation__menue {
+    justify-content: flex-end;
+    gap: var(--guest-space-2);
+  }
+
+  .gast-navigation__liste {
+    display: flex;
+  }
+}
+
 /* ---------- guest-lang-switch ---------- */
 .gast-sprachen {
   display: flex;
@@ -437,7 +552,28 @@ body.gast {
   color: var(--guest-muted);
 }
 
-/* Gaeste-Seite (vorlaeufig): "Willkommen" in Versalien ueber den Namen. */
+/* ---------- Gaeste-Seite ---------- */
+/* Dezente Leiste fuer den Admin in der Gaesteansicht. */
+.gast-hinweisleiste {
+  margin: 0;
+  padding: var(--guest-space-2) var(--guest-space-4);
+  font-family: var(--guest-font-sans);
+  font-size: var(--guest-small-size);
+  text-align: center;
+  color: var(--guest-text);
+  background: var(--guest-accent-soft);
+}
+
+.gast-bereich {
+  border-top: 1px solid var(--guest-accent-soft);
+}
+
+.gast-bereich p {
+  margin: 0;
+  color: var(--guest-muted);
+}
+
+/* "Willkommen" in Versalien ueber den Namen. */
 .gast .gast-willkommen__titel {
   margin: 0 0 var(--guest-space-2);
   font-family: var(--guest-font-sans);

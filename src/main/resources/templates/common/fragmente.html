@@ -21,13 +21,52 @@
     </svg>
 </div>
 
+<!--/* guest-navbar der Gaeste-Seite: Marke, eigene Bereiche (Anker), "Admin", Sprachen, Abmelden.
+     Unter 992 px klappt das Menue ueber den Inhalt; js/gast-navigation.js schliesst es wieder. */-->
+<header th:fragment="gast-navigation(bereiche)" class="gast-navigation navbar navbar-expand-lg">
+    <div class="container">
+        <a class="gast-marke" th:href="@{/}" th:text="#{marke.namen}"></a>
+        <button class="gast-navigation__knopf navbar-toggler" type="button" data-bs-toggle="collapse"
+                data-bs-target="#gast-menue" aria-controls="gast-menue" aria-expanded="false"
+                th:aria-label="#{navigation.menue}">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"
+                 aria-hidden="true" focusable="false">
+                <path d="M4 7h16M4 12h16M4 17h16"/>
+            </svg>
+        </button>
+        <div class="gast-navigation__menue collapse navbar-collapse" id="gast-menue">
+            <nav th:unless="${#lists.isEmpty(bereiche)}" th:aria-label="#{navigation.bereiche}">
+                <ul class="gast-navigation__liste">
+                    <li th:each="b : ${bereiche}">
+                        <a class="gast-navigation__link" th:href="|#${b.pfad()}|"
+                           th:text="#{${'gast.bereich.' + b.pfad()}}"></a>
+                    </li>
+                    <li sec:authorize="hasRole('ADMINISTRATOR')">
+                        <a class="gast-navigation__link" th:href="@{/admin}" lang="de-CH"
+                           th:text="#{admin.gast.link}"></a>
+                    </li>
+                </ul>
+            </nav>
+            <nav th:replace="~{common/fragmente :: sprachumschalter}"></nav>
+            <form class="gast-navigation__abmelden" method="post" th:action="@{/logout}">
+                <button type="submit" class="gast-navigation__link" th:text="#{gast.abmelden}"></button>
+            </form>
+        </div>
+    </div>
+    <script th:src="@{/js/gast-navigation.js}" defer></script>
+</header>
+
 <!--/* guest-error-page: Papierkarte mit Namen, Ornament, Titel, einem Satz und "Zur Homepage". */-->
-<div th:fragment="fehlerkarte(titel, text)" class="gast-karte">
+<div th:fragment="fehlerkarte(titel, text)"
+     th:replace="~{common/fragmente :: fehlerkarte-mit-ziel(${titel}, ${text}, '/', #{fehler.zur-homepage})}"></div>
+
+<!--/* Wie fehlerkarte, mit eigenem Ziel (Pfad ohne Kontext) und Text des Knopfs. */-->
+<div th:fragment="fehlerkarte-mit-ziel(titel, text, ziel, knopf)" class="gast-karte">
     <p class="gast-karte__namen" th:text="#{marke.namen}"></p>
     <div th:replace="~{common/fragmente :: ornament}"></div>
     <h1 class="gast-karte__titel" th:text="${titel}"></h1>
     <p class="gast-karte__text" th:text="${text}"></p>
-    <a class="gast-knopf" th:href="@{/}" th:text="#{fehler.zur-homepage}"></a>
+    <a class="gast-knopf" th:href="@{${ziel}}" th:text="${knopf}"></a>
 </div>
 
 <!--/* admin-empty-state: Icon, ein Satz, eine Aktion. */-->

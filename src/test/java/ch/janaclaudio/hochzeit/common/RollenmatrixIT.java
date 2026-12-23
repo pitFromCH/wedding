@@ -80,7 +80,12 @@ class RollenmatrixIT {
         /** Oeffentliche Link-Seite (Story 3.2), mit unbekanntem Token fuer alle 410. */
         LINK_OEFFENTLICH,
         /** Nur angemeldet: anonym zum Login, Gast ohne Rolle und ADMINISTRATOR 200. */
-        ANGEMELDET
+        ANGEMELDET,
+        /**
+         * Bereich der Gaeste-Seite (Story 3.3): anonym zum Login, Gast ohne Rolle 403, ADMINISTRATOR 302
+         * zur Sektion. Jeden Bereich mit jeder Rolle prueft {@link #jederBereichMitJederRolle()}.
+         */
+        BEREICH
     }
 
     /** Alle Routen der App als {@code METHODE pfad}. */
@@ -94,6 +99,7 @@ class RollenmatrixIT {
         ROUTEN.put("GET /link/{token}", Zugriff.LINK_OEFFENTLICH);
         ROUTEN.put("POST /link/{token}", Zugriff.LINK_OEFFENTLICH);
         ROUTEN.put("GET /gast", Zugriff.ANGEMELDET);
+        ROUTEN.put("GET /gast/{bereich}", Zugriff.BEREICH);
         ROUTEN.put("GET /vorschau", Zugriff.NUR_MIT_GATE);
         ROUTEN.put("POST /vorschau", Zugriff.NUR_MIT_GATE);
         ROUTEN.put("GET /admin", Zugriff.ADMINISTRATOR);
@@ -173,7 +179,7 @@ class RollenmatrixIT {
             var ergebnis = mvc.perform(anfrage(route.getKey()));
             switch (route.getValue()) {
                 case OEFFENTLICH -> ergebnis.andExpect(status().isOk());
-                case ADMINISTRATOR, ADMINISTRATOR_SCHREIBEND, ADMINISTRATOR_MIT_UMLEITUNG, ANGEMELDET ->
+                case ADMINISTRATOR, ADMINISTRATOR_SCHREIBEND, ADMINISTRATOR_MIT_UMLEITUNG, ANGEMELDET, BEREICH ->
                         ergebnis.andExpect(status().isFound()).andExpect(redirectedUrl("/login"));
                 case NUR_MIT_GATE -> ergebnis.andExpect(status().isNotFound());
                 case LINK_OEFFENTLICH -> ergebnis.andExpect(status().isGone());
@@ -187,7 +193,7 @@ class RollenmatrixIT {
             var ergebnis = mvc.perform(anfrage(route.getKey()).with(gastOhneRolle()));
             switch (route.getValue()) {
                 case OEFFENTLICH, ANGEMELDET -> ergebnis.andExpect(status().isOk());
-                case ADMINISTRATOR, ADMINISTRATOR_SCHREIBEND, ADMINISTRATOR_MIT_UMLEITUNG ->
+                case ADMINISTRATOR, ADMINISTRATOR_SCHREIBEND, ADMINISTRATOR_MIT_UMLEITUNG, BEREICH ->
                         ergebnis.andExpect(status().isForbidden());
                 case NUR_MIT_GATE -> ergebnis.andExpect(status().isNotFound());
                 case LINK_OEFFENTLICH -> ergebnis.andExpect(status().isGone());
@@ -202,6 +208,7 @@ class RollenmatrixIT {
             switch (route.getValue()) {
                 case OEFFENTLICH, ADMINISTRATOR, ANGEMELDET -> ergebnis.andExpect(status().isOk());
                 case LINK_OEFFENTLICH -> ergebnis.andExpect(status().isGone());
+                case BEREICH -> ergebnis.andExpect(status().isFound());
                 case ADMINISTRATOR_SCHREIBEND, ADMINISTRATOR_MIT_UMLEITUNG ->
                         assertThat(ergebnis.andReturn().getResponse().getStatus())
                                 .as(route.getKey()).isBetween(200, 399);
@@ -214,6 +221,24 @@ class RollenmatrixIT {
     void andereRolleKommtNichtInDenAdminbereich() throws Exception {
         mvc.perform(get("/admin").with(user("gast@example.ch").roles(Rolle.HOCHZEIT.name())))
                 .andExpect(status().isForbidden());
+    }
+
+    /** Jeder Bereich x jede Rolle, ohne Rolle, anonym; neue Werte in beiden Enums laufen von selbst mit. */
+    @Test
+    void jederBereichMitJederRolle() throws Exception {
+        for (Bereich bereich : Bereich.values()) {
+            String pfad = "/gast/" + bereich.pfad();
+            mvc.perform(get(pfad)).andExpect(status().isFound()).andExpect(redirectedUrl("/login"));
+            mvc.perform(get(pfad).with(gastOhneRolle())).andExpect(status().isForbidden());
+            for (Rolle rolle : Rolle.values()) {
+                boolean erlaubt = rolle == Rolle.ADMINISTRATOR || rolle == bereich.rolle();
+                var antwort = mvc.perform(get(pfad).with(user("gast@example.ch").roles(rolle.name())))
+                        .andReturn().getResponse();
+                assertThat(antwort.getStatus()).as(pfad + " als " + rolle).isEqualTo(erlaubt ? 302 : 403);
+                assertThat(antwort.getRedirectedUrl()).as(pfad + " als " + rolle)
+                        .isEqualTo(erlaubt ? "/gast#" + bereich.pfad() : null);
+            }
+        }
     }
 
     @Test
@@ -281,7 +306,8 @@ class RollenmatrixIT {
                 ? neuerGast("wegwerf-" + (++wegwerfGaeste) + "@example.ch")
                 : gastId;
         return route.substring(route.indexOf(' ') + 1).replaceAll("\\{id(:[^}]*)?}", String.valueOf(id))
-                .replace("{token}", "unbekanntes-token");
+                .replace("{token}", "unbekanntes-token")
+                .replace("{bereich}", Bereich.values()[0].pfad());
     }
 
     /** Anfrage zur Route {@code METHODE pfad}; schreibende Methoden mit CSRF-Token. */

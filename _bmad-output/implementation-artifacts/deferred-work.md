@@ -47,3 +47,11 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-3-2-passwort-ueber-den-magic-link-setzen.md`
   summary: Story 3.5 (Passwort vergessen): `LinkEinloesung.einloesen` überschreibt ein vorhandenes Passwort ohne Prüfung und beendet die übrigen Sessions des Kontos nicht; beim Zurücksetzen per Link müssen andere Sessions enden (SessionRegistry) und `MagicLinks.erzeuge` muss Konten mit Passwort dann zulassen.
   evidence: In 3.2 unerreichbar, weil `MagicLinks.erzeuge` Konten mit Passwort ablehnt (Patch aus 3.1); mit 3.5 werden genau solche Links gewollt, und eine alte Session mit dem alten Passwort bliebe sonst aktiv.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-3-3-gaeste-seite-mit-bereichen-nach-rolle.md`
+  summary: Verhalten der Gäste-Navigation im Browser automatisch testen (Menü schliesst nach dem Tippen, mit Escape und beim Tippen daneben; Sprungziel nicht verdeckt), zusammen mit dem Browser-Testsetup für `countdown.js` in Story 4.1.
+  evidence: Review 2026-12-23 — kein JS-/Browser-Testsetup im Projekt; eine verdrehte Bedingung in `gast-navigation.js` oder das Entfernen von `scroll-padding-top` bricht keinen Test. In 3.3 nur von Hand geprüft.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-3-3-gaeste-seite-mit-bereichen-nach-rolle.md`
+  summary: Gäste-Navigation für weitere Punkte vorbereiten: „Brautpaar“ (Story 4.2) und „Rückmeldung“ (Story 5.2) brauchen einen höheren Umbruchpunkt (UX nennt 1200 px) oder engere Abstände.
+  evidence: Browser-Messung bei der Umsetzung: bei 992 px sind auf Französisch neben der Marke nur rund 25 px frei; Links haben `white-space: nowrap`, weitere Punkte laufen über.

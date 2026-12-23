@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <!--/* Gaeste-Layout (Bootstrap 5.3, Look des Live-Platzhalters). Aufruf:
-     <html th:replace="~{common/layout-gast :: seite(~{::title}, ~{::main})}"> */-->
+     <html th:replace="~{common/layout-gast :: seite(~{::title}, ~{::main})}">
+     Mit dem Modellwert "bereiche" (Gaeste-Seite) steht die Navigation an der Stelle des Kopfs. */-->
 <html th:fragment="seite(titel, inhalt)" th:lang="${sprache?.htmlTag()}">
 <head>
     <meta charset="utf-8">
@@ -15,7 +16,10 @@
 <body class="gast">
 <a class="gast-skip visually-hidden-focusable" href="#inhalt" th:text="#{navigation.zum-inhalt}"></a>
 
-<header class="gast-kopf">
+<th:block th:if="${bereiche != null}">
+    <header th:replace="~{common/fragmente :: gast-navigation(${bereiche})}"></header>
+</th:block>
+<header th:if="${bereiche == null}" class="gast-kopf">
     <div class="container gast-kopf__innen">
         <a class="gast-marke" th:href="@{/}" th:text="#{marke.namen}"></a>
         <nav th:replace="~{common/fragmente :: sprachumschalter}"></nav>

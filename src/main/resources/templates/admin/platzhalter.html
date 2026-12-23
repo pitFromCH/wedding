@@ -8,7 +8,7 @@
 <body>
 <main id="inhalt">
     <h1 class="admin-seitentitel" th:text="#{${titelSchluessel}}"></h1>
-    <div th:replace="~{common/fragmente :: leerzustand(#{admin.leer.bald}, #{admin.leer.zur-gaesteansicht}, '/')}"></div>
+    <div th:replace="~{common/fragmente :: leerzustand(#{admin.leer.bald}, #{admin.leer.zur-gaesteansicht}, '/gast')}"></div>
 </main>
 </body>
 </html>
