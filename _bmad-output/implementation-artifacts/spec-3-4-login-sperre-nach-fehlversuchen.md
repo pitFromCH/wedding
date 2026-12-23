@@ -91,7 +91,7 @@ context:
 - Zähler und Wartezeit erhöhen `@Version` nicht (`@OptimisticLock(excluded = true)`), `@DynamicUpdate` verhindert das Überschreiben mit altem Stand. Die Sperre erhöht die Version weiterhin.
 - `LinkEinloesung.einloesen` liest das Konto darum mit Zeilensperre, sonst überlebte eine gleichzeitig begonnene Wartezeit das neue Passwort.
 - `GaesteSeitenIT.sperrenBeendetSessionsUndVerhindertLogin` erwartet neu ebenfalls die Meldung „gesperrt“.
-- Verifikation: `./mvnw clean verify` am 2026-12-23, 480 Tests, 0 Fehler, 0 übersprungen. Browser-Check durch Peter steht aus.
+- Verifikation: `./mvnw clean verify` am 2026-12-23, 480 Tests, 0 Fehler, 0 übersprungen. Browser-Check durch Peter am 2026-12-23 bestanden.
 
 ## Spec Change Log
 
