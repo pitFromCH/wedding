@@ -117,7 +117,7 @@ Planungsannahmen; das Hochzeitsdatum ist fix, alle anderen Daten sind verschiebb
 - **FR-8** Ein Magic Link ist persönlich, 14 Tage gültig und nur einmal verwendbar. Ein neu ausgelöster Link macht ältere Links desselben Gastes ungültig.
 - **FR-9** Über einen gültigen Magic Link setzt der Gast sein Passwort (mindestens 10 Zeichen).
 - **FR-10** Nach dem Setzen des Passworts ist der Gast eingeloggt und landet direkt auf der Gäste-Seite mit seinen berechtigten Bereichen.
-- **FR-11** Ein bereits verwendeter oder abgelaufener Link führt auf eine Fehlerseite „Link nicht mehr gültig“ mit dem Hinweis, sich beim Brautpaar zu melden, und einem Link „Zur Homepage“.
+- **FR-11** Ein bereits verwendeter oder abgelaufener Link führt auf eine Fehlerseite „Link nicht mehr gültig“ mit dem Hinweis, sich beim Brautpaar zu melden, und einem Link „Zur Homepage“ sowie dem Link „Neuen Link selbst anfordern“ zu „Passwort vergessen“ (ergänzt mit Story 3.5).
 
 ### F3 – Anlass-Seiten
 

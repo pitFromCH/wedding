@@ -47,7 +47,7 @@ Dieses Dokument zerlegt die Anforderungen aus PRD (inkl. Addendum), Architektur-
 - FR-8: Ein Magic Link ist persönlich, 14 Tage gültig und nur einmal verwendbar; ein neuer Link macht ältere Links desselben Gastes ungültig.
 - FR-9: Über einen gültigen Magic Link setzt der Gast sein Passwort (mindestens 10 Zeichen).
 - FR-10: Nach dem Setzen des Passworts ist der Gast eingeloggt und landet direkt auf der Gäste-Seite mit seinen berechtigten Bereichen.
-- FR-11: Ein verwendeter oder abgelaufener Link führt auf die Fehlerseite „Link nicht mehr gültig“ mit Hinweis, sich beim Brautpaar zu melden, und Link „Zur Homepage“.
+- FR-11: Ein verwendeter oder abgelaufener Link führt auf die Fehlerseite „Link nicht mehr gültig“ mit Hinweis, sich beim Brautpaar zu melden, und Link „Zur Homepage“ sowie dem Link „Neuen Link selbst anfordern“ zu „Passwort vergessen“ (ergänzt mit Story 3.5).
 
 **F3 – Anlass-Seiten**
 - FR-12: Ein Gast sieht in der Navigation nur die Bereiche, für die er eine Rolle hat (APERO, HOCHZEIT, FERIEN, WUNSCHLISTE); der Administrator sieht alle.
@@ -712,7 +712,7 @@ damit ich direkt eingeloggt bin und später mit E-Mail und Passwort wiederkomme.
 
 **Given** ein bereits verwendeter oder abgelaufener Link
 **When** ich ihn öffne
-**Then** sehe ich die Fehlerseite „Dieser Link ist nicht mehr gültig. Meldet euch bei uns – wir schicken euch gerne einen neuen.“ mit „Zur Homepage“ und Sprachumschalter (FR-11, UX-DR11)
+**Then** sehe ich die Fehlerseite „Dieser Link ist nicht mehr gültig. Meldet euch bei uns – wir schicken euch gerne einen neuen.“ mit „Zur Homepage“, „Neuen Link selbst anfordern“ (ergänzt mit Story 3.5) und Sprachumschalter (FR-11, UX-DR11)
 **And** dasselbe gilt für einen Link, der durch einen neueren ungültig wurde (FR-8)
 
 **Given** das Konto ist gesperrt

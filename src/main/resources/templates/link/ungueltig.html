@@ -1,12 +1,20 @@
 <!DOCTYPE html>
-<!--/* guest-error-page (Story 3.2, HTTP 410): Link verwendet, abgelaufen, ersetzt oder unbekannt. */-->
+<!--/* guest-error-page (Story 3.2, HTTP 410): Link verwendet, abgelaufen, ersetzt oder unbekannt.
+     Wie fehlerkarte, dazu der Weg ueber "Passwort vergessen" (Story 3.5). */-->
 <html th:replace="~{common/layout-gast :: seite(~{::title}, ~{::main})}">
 <head>
     <title th:text="|#{link.ungueltig.titel} · #{marke.namen}|"></title>
 </head>
 <body>
 <main id="inhalt" class="gast-buehne">
-    <div th:replace="~{common/fragmente :: fehlerkarte(#{link.ungueltig.titel}, #{link.ungueltig.text})}"></div>
+    <div class="gast-karte">
+        <p class="gast-karte__namen" th:text="#{marke.namen}"></p>
+        <div th:replace="~{common/fragmente :: ornament}"></div>
+        <h1 class="gast-karte__titel" th:text="#{link.ungueltig.titel}"></h1>
+        <p class="gast-karte__text" th:text="#{link.ungueltig.text}"></p>
+        <a class="gast-knopf" th:href="@{/}" th:text="#{fehler.zur-homepage}"></a>
+        <p class="gast-login__link"><a th:href="@{/passwort-vergessen}" th:text="#{link.ungueltig.anfordern}"></a></p>
+    </div>
 </main>
 </body>
 </html>

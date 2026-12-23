@@ -39,7 +39,7 @@ Visuelle Referenzen (Spine gewinnt bei Konflikt):
 | Login | Homepage › „Anmelden“, Link aus Fehlerseiten | E-Mail + Passwort (FR-2); Sperrhinweise (FR-4, FR-5) |
 | Passwort vergessen | Login › „Passwort vergessen?“ | E-Mail eingeben → neutrale Bestätigung (FR-6) |
 | Passwort setzen | Magic Link aus E-Mail | Passwort (mind. 10 Zeichen) zweimal eingeben → eingeloggt auf der Gäste-Seite (FR-9, FR-10) |
-| Link nicht mehr gültig | verbrauchter/abgelaufener Magic Link | Hinweis „meldet euch bei uns“ + „Zur Homepage“ (FR-11) |
+| Link nicht mehr gültig | verbrauchter/abgelaufener Magic Link | Hinweis „meldet euch bei uns“ + „Zur Homepage“ + „Neuen Link selbst anfordern“ (FR-11) |
 | Kein Zugriff (403) | Direktaufruf eines Bereichs ohne Rolle | neutraler Hinweis + Link zur Gäste-Seite (FR-13) |
 | Seite nicht gefunden (404) | unbekannter Pfad | echte 404-Seite (Addendum) |
 | Datenschutz, Impressum | Footer jeder Seite | unauffällig erreichbar (FR-52) |

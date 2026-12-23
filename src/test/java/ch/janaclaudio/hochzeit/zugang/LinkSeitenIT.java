@@ -126,11 +126,13 @@ class LinkSeitenIT {
                     .contains(UNGUELTIG)
                     .contains("href=\"/produktion/\"")
                     .contains(">Zur Homepage</a>")
+                    .contains("<a href=\"/produktion/passwort-vergessen\">Neuen Link selbst anfordern</a>")
                     .contains("class=\"gast-sprachen\"")
                     .doesNotContain("name=\"passwort\"", "??");
         }
         assertThat(gast.get("/link/unbekannt?lang=it").body())
-                .contains("Questo link non è più valido.");
+                .contains("Questo link non è più valido.")
+                .contains(">Richiedere un nuovo link</a>");
         HttpResponse<String> post = gast.post("/link/unbekannt", Map.of(
                 "passwort", PASSWORT, "wiederholung", PASSWORT, "_csrf", csrf(gast.get("/login"))));
         assertThat(post.statusCode()).isEqualTo(410);
