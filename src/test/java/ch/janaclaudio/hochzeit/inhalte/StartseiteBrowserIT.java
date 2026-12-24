@@ -152,6 +152,24 @@ class StartseiteBrowserIT {
         assertThat(seite.locator(".gast-start__anmelden")).isVisible();
     }
 
+    // -------------------------------------------------------------------- Layout
+
+    /** Ohne Scrollen sichtbar, auch wenn die Leisten des Handy-Browsers Platz wegnehmen (664 px). */
+    @Test
+    void anmeldenIstAmHandyOhneScrollenSichtbar() {
+        uhr.stelle(ZIEL.minus(Duration.ofDays(225)));
+        for (int hoehe : new int[] {844, 664}) {
+            Page seite = chromium.handy(o -> o.setViewportSize(390, hoehe).setReducedMotion(ReducedMotion.REDUCE));
+            for (String sprache : List.of("de", "fr", "it", "en")) {
+                seite.navigate(basis() + "/?lang=" + sprache);
+                var knopf = seite.locator(".gast-start__anmelden").boundingBox();
+                assertThat(knopf.y + knopf.height).as(sprache + " bei " + hoehe).isLessThanOrEqualTo(hoehe);
+                assertThat(seite.locator(".gast-start__foto").boundingBox().height).as("Foto bei " + hoehe)
+                        .isGreaterThanOrEqualTo(hoehe * 0.33);
+            }
+        }
+    }
+
     // ---------------------------------------------------------------- Navigation
 
     @Test

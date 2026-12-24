@@ -84,9 +84,10 @@ context:
 
 ## Implementation Notes
 
-- `./mvnw clean verify` am 2026-12-24 nach dem Review grün: 259 Unit-Tests, 478 ITs, 0 Fehler, Abdeckungsprüfung bestanden. Erster Aufruf bei 390 px: 313 KB.
+- `./mvnw clean verify` am 2026-12-24 nach dem Review grün: 259 Unit-Tests, 479 ITs, 0 Fehler, Abdeckungsprüfung bestanden. Erster Aufruf bei 390 px: 313 KB.
 - Skript-Proben: Bedingungen in `target/classes/static/js` einzeln verdreht, dann die passende Browser-IT. Drei Lücken wurden danach geschlossen (Escape, Fokus am Ende des Versands, endloses Warten in `laden()`), alle Proben erneut bzw. erstmals geprüft und erkannt. Nicht erkannt bleibt nur `laeuft !== "true"` → `false`: Die Seite bindet das Skript ohne laufenden Versand gar nicht ein.
-- Offen für den Browser-Check: „Anmelden“ liegt bei 390 × 844 knapp unter dem sichtbaren Bereich; neue Sätze in FR, IT und EN gegenlesen.
+- Foto am Handy niedriger (Entscheid Peter, 2026-12-24): Es füllt neu, was der Text übrig lässt, mindestens 34 svh. „Anmelden“ ist bei 390 × 844 und 390 × 664 ohne Scrollen sichtbar, mit Browser-Test in vier Sprachen.
+- Offen für den Browser-Check: neue Sätze in FR, IT und EN gegenlesen.
 
 ## Spec Change Log
 

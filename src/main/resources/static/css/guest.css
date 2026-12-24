@@ -321,7 +321,7 @@ html:has(.gast-navigation) {
 .gast-start {
   --gast-start-abzug: 0px;
   display: grid;
-  grid-template-rows: calc(58svh - var(--gast-start-abzug)) auto;
+  grid-template-rows: minmax(34svh, 1fr) auto; /* Foto fuellt, was der Text uebrig laesst: "Anmelden" bleibt sichtbar */
   min-height: calc(100vh - var(--gast-start-abzug));
   min-height: calc(100svh - var(--gast-start-abzug));
 }
@@ -344,6 +344,8 @@ html:has(.gast-navigation) {
 }
 
 .gast-start__foto img {
+  position: absolute; /* bestimmt die Hoehe des Fotos nicht mit */
+  inset: 0;
   display: block;
   width: 100%;
   height: 100%;
@@ -752,11 +754,6 @@ html:has(.gast-navigation) {
   .gast-start {
     grid-template-rows: none;
     grid-template-columns: 1fr 1fr; /* Hoehe mindestens das Fenster, mehr bei langem Text */
-  }
-
-  .gast-start__foto img {
-    position: absolute;
-    inset: 0;
   }
 
   .gast-start__foto::after {
