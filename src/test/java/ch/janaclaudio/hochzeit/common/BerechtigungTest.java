@@ -58,6 +58,20 @@ class BerechtigungTest {
     }
 
     @Test
+    void anlassNurMitAnlassRolleOderAlsAdmin() {
+        for (Rolle rolle : Rolle.values()) {
+            anmelden(rolle);
+            assertThat(berechtigung.hatAnlass()).as(rolle.name()).isEqualTo(rolle != Rolle.WUNSCHLISTE);
+        }
+        anmelden(Rolle.WUNSCHLISTE, Rolle.FERIEN);
+        assertThat(berechtigung.hatAnlass()).isTrue();
+        anmelden();
+        assertThat(berechtigung.hatAnlass()).isFalse();
+        SecurityContextHolder.clearContext();
+        assertThat(berechtigung.hatAnlass()).isFalse();
+    }
+
+    @Test
     void unbekannterBereichIstNieErlaubt() {
         anmelden(Rolle.ADMINISTRATOR);
         assertThat(berechtigung.darf(null)).isFalse();

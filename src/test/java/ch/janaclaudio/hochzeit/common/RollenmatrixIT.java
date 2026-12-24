@@ -143,6 +143,8 @@ class RollenmatrixIT {
         ROUTEN.put("GET /admin/fotos", Zugriff.ADMINISTRATOR);
         ROUTEN.put("GET /admin/rundmail", Zugriff.ADMINISTRATOR);
         ROUTEN.put("GET /admin/einstellungen", Zugriff.ADMINISTRATOR);
+        ROUTEN.put("GET /admin/einstellungen/anmeldeschluss", Zugriff.ADMINISTRATOR_MIT_UMLEITUNG);
+        ROUTEN.put("POST /admin/einstellungen/anmeldeschluss", Zugriff.ADMINISTRATOR_SCHREIBEND);
     }
 
     private static final String BASIS = "ch.janaclaudio.hochzeit";
@@ -236,6 +238,13 @@ class RollenmatrixIT {
                 case NUR_MIT_GATE -> ergebnis.andExpect(status().isNotFound());
             }
         }
+    }
+
+    /** Ziel nach dem Login, wenn die Session auf der Bestaetigungs- oder Fehlerseite ablief. */
+    @Test
+    void formularadresseDesAnmeldeschlussesFuehrtZuDenEinstellungen() throws Exception {
+        mvc.perform(get("/admin/einstellungen/anmeldeschluss").with(administrator()))
+                .andExpect(status().isFound()).andExpect(redirectedUrl("/admin/einstellungen"));
     }
 
     @Test

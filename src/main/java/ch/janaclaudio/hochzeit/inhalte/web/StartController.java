@@ -63,6 +63,10 @@ class StartController {
             model.addAttribute("anlaesse", anlaesse(bereiche));
             model.addAttribute("brautpaar", seite.zeigtBrautpaar());
             model.addAttribute("vorname", seite.vorname().orElse(null));
+            seite.anmeldeschluss().ifPresent(tag -> {
+                model.addAttribute("anmeldeschlussIso", tag.toString());
+                model.addAttribute("anmeldeschluss", sprache.datumsformat().format(tag));
+            });
         }
         return "start";
     }

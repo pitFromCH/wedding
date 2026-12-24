@@ -4,6 +4,8 @@ import ch.janaclaudio.hochzeit.common.Bereich;
 import ch.janaclaudio.hochzeit.common.Berechtigung;
 import ch.janaclaudio.hochzeit.gaeste.service.EigenerHaushalt;
 import ch.janaclaudio.hochzeit.inhalte.service.Anlass.Programmpunkt;
+import ch.janaclaudio.hochzeit.rueckmeldung.service.AnmeldeschlussVerwaltung;
+import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.List;
 import java.util.Optional;
@@ -30,10 +32,12 @@ public class GastSeite {
 
     private final Berechtigung berechtigung;
     private final EigenerHaushalt haushalt;
+    private final AnmeldeschlussVerwaltung anmeldeschluss;
 
-    GastSeite(Berechtigung berechtigung, EigenerHaushalt haushalt) {
+    GastSeite(Berechtigung berechtigung, EigenerHaushalt haushalt, AnmeldeschlussVerwaltung anmeldeschluss) {
         this.berechtigung = berechtigung;
         this.haushalt = haushalt;
+        this.anmeldeschluss = anmeldeschluss;
     }
 
     /** Vorname fuer die Begruessung; leer ohne Haushalt (Admin). */
@@ -46,6 +50,12 @@ public class GastSeite {
     @PreAuthorize("isAuthenticated()")
     public boolean zeigtBrautpaar() {
         return !berechtigung.sichtbareBereiche().isEmpty();
+    }
+
+    /** Letzter Tag fuer Rueckmeldungen, auch wenn vergangen; leer ohne Anlass-Rolle oder solange nicht gesetzt. */
+    @PreAuthorize("isAuthenticated()")
+    public Optional<LocalDate> anmeldeschluss() {
+        return berechtigung.hatAnlass() ? Optional.ofNullable(anmeldeschluss.stand().datum()) : Optional.empty();
     }
 
     /** Eigene Bereiche in Anzeigereihenfolge; leer fuer ein Konto ohne Rolle. */

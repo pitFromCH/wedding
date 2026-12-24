@@ -406,6 +406,15 @@ html:has(.gast-navigation) {
 .gast-start__text > :nth-child(6) { animation-delay: 0.75s; }
 .gast-start__text > :nth-child(7) { animation-delay: 0.9s; }
 
+/* Anmeldeschluss unter dem Countdown; bleibt auch bei niedrigen Fenstern sichtbar. */
+.gast-anmeldeschluss {
+  margin: var(--guest-space-5) 0 0;
+  font-size: var(--guest-note-size);
+  font-weight: 500;
+  line-height: 1.5;
+  text-wrap: balance;
+}
+
 .gast-notiz {
   max-width: 26ch;
   margin: 2rem 0 0;
@@ -1030,6 +1039,7 @@ html:has(.gast-navigation) {
   .gast-countdown { margin-top: 1rem; }
   .gast-countdown li { padding: 0.5rem 0.2rem; }
   .gast-countdown__zahl { font-size: 1.5rem; }
+  .gast-anmeldeschluss { margin-top: var(--guest-space-3); }
   .gast-notiz { display: none; }
 }
 

@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<!--/* Einstellungen (Story 5.1): Karte „Anmeldeschluss“, ohne JavaScript. Modell: stand (AnmeldeschlussStand), datumText,
+     fruehestens, spaetestens, formular (AnmeldeschlussFormular), optional meldung (Flash). Ein vergangenes Datum
+     fuehrt auf admin/anmeldeschluss-bestaetigung. */-->
+<html th:replace="~{common/layout-admin :: seite(~{::title}, ~{::main}, 'einstellungen')}">
+<head>
+    <title th:text="|#{admin.nav.einstellungen} · #{admin.marke}|"></title>
+</head>
+<body>
+<main id="inhalt">
+    <h1 class="admin-seitentitel" th:text="#{admin.nav.einstellungen}"></h1>
+
+    <div class="alert alert-success admin-meldung" role="status" aria-live="polite"
+         th:if="${meldung != null}" th:text="${meldung}"></div>
+
+    <form class="card admin-formular" method="post" novalidate th:object="${formular}"
+          th:action="@{/admin/einstellungen/anmeldeschluss}" aria-labelledby="anmeldeschluss-titel">
+        <div class="card-body">
+            <h2 class="card-title" id="anmeldeschluss-titel" th:text="#{admin.anmeldeschluss.titel}"></h2>
+
+            <div class="alert alert-danger admin-fehler" role="alert" tabindex="-1" id="fehler"
+                 th:if="${#fields.hasGlobalErrors()}">
+                <p class="admin-fehler__titel" th:each="fehler : ${#fields.globalErrors()}" th:text="${fehler}"></p>
+                <a class="alert-link" th:href="@{/admin/einstellungen}" th:text="#{admin.anmeldeschluss.neu-laden}"></a>
+            </div>
+
+            <p id="anmeldeschluss-stand">
+                <th:block th:if="${!stand.gesetzt()}" th:text="#{admin.anmeldeschluss.nicht-gesetzt}"></th:block>
+                <th:block th:if="${stand.gesetzt()}">
+                    <strong th:text="${datumText}"></strong> ·
+                    <span th:if="${stand.vorbei()}" th:text="#{admin.anmeldeschluss.vorbei}"></span>
+                    <span th:if="${!stand.vorbei() and stand.resttage() == 0}"
+                          th:text="#{admin.anmeldeschluss.letzter-tag}"></span>
+                    <span th:if="${!stand.vorbei() and stand.resttage() > 0}"
+                          th:text="#{admin.anmeldeschluss.resttage(${stand.resttage()})}"></span>
+                </th:block>
+            </p>
+
+            <input type="hidden" th:field="*{version}">
+            <label class="form-label required" for="datum" th:text="#{admin.anmeldeschluss.feld.datum}"></label>
+            <input class="form-control" type="date" th:field="*{datum}" th:errorclass="is-invalid"
+                   th:min="${fruehestens}" th:max="${spaetestens}"
+                   th:attr="aria-invalid=${#fields.hasErrors('datum')} ? 'true',aria-describedby=${#fields.hasErrors('datum')} ? 'datum-fehler datum-hinweis' : 'datum-hinweis'">
+            <div class="invalid-feedback" id="datum-fehler" th:if="${#fields.hasErrors('datum')}"
+                 th:errors="*{datum}"></div>
+            <div class="form-hint" id="datum-hinweis" th:text="#{admin.anmeldeschluss.feld.hinweis}"></div>
+        </div>
+        <div class="card-footer admin-formular__aktionen">
+            <button class="btn btn-primary" type="submit" th:text="#{admin.anmeldeschluss.speichern}"></button>
+        </div>
+    </form>
+</main>
+</body>
+</html>

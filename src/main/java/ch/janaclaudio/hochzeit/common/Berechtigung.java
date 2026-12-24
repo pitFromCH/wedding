@@ -8,8 +8,8 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 
 /**
- * Zentrale Pruefung, welche {@link Bereich}e das angemeldete Konto sehen darf. Einzige Stelle, die
- * Rollen auf Bereiche abbildet; Controller, Template-Modell und
+ * Zentrale Pruefung, welche {@link Bereich}e das angemeldete Konto sehen darf und ob es eine
+ * Anlass-Rolle hat. Einzige Stelle, die Rollen auf Bereiche abbildet; Controller, Template-Modell und
  * {@code @PreAuthorize("@berechtigung.darf(#bereich)")} in den Services nutzen sie. ADMINISTRATOR
  * kommt ueber die {@link RoleHierarchy} hinein, nicht ueber eine Sonderregel.
  */
@@ -26,11 +26,20 @@ public class Berechtigung {
 
     /** {@code true}, wenn das angemeldete Konto den Bereich sehen darf; ohne Anmeldung nie. */
     public boolean darf(Bereich bereich) {
+        return bereich != null && hatRolle(bereich.rolle());
+    }
+
+    /** {@code true}, wenn das angemeldete Konto zu mindestens einem {@link Anlass} eingeladen ist. */
+    public boolean hatAnlass() {
+        return Arrays.stream(Anlass.values()).map(Anlass::rolle).anyMatch(this::hatRolle);
+    }
+
+    private boolean hatRolle(Rolle rolle) {
         Authentication anmeldung = SecurityContextHolder.getContext().getAuthentication();
-        if (bereich == null || anmeldung == null || !anmeldung.isAuthenticated()) {
+        if (anmeldung == null || !anmeldung.isAuthenticated()) {
             return false;
         }
-        String noetig = ROLLEN_PRAEFIX + bereich.rolle().name();
+        String noetig = ROLLEN_PRAEFIX + rolle.name();
         return rollenHierarchie.getReachableGrantedAuthorities(anmeldung.getAuthorities()).stream()
                 .anyMatch(a -> noetig.equals(a.getAuthority()));
     }

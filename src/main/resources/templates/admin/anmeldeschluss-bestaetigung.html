@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<!--/* Bestaetigung fuer einen Anmeldeschluss in der Vergangenheit (Story 5.1), ohne JavaScript: Der Fokus startet auf
+     „Abbrechen“; der Aktionsknopf sendet Datum und Version nochmals mit bestaetigt=true. Bis dahin ist nichts
+     gespeichert. Modell: formular (AnmeldeschlussFormular), datumText. */-->
+<html th:replace="~{common/layout-admin :: seite(~{::title}, ~{::main}, 'einstellungen')}">
+<head>
+    <title th:text="|#{admin.anmeldeschluss.bestaetigung.titel} · #{admin.marke}|"></title>
+</head>
+<body>
+<main id="inhalt">
+    <form class="card admin-bestaetigung admin-bestaetigung--gefahr" method="post"
+          th:action="@{/admin/einstellungen/anmeldeschluss}"
+          aria-labelledby="bestaetigung-titel" aria-describedby="bestaetigung-datum bestaetigung-folgen">
+        <div class="card-body">
+            <h1 class="admin-seitentitel" id="bestaetigung-titel"
+                th:text="#{admin.anmeldeschluss.bestaetigung.titel}"></h1>
+            <p id="bestaetigung-datum"><strong th:text="${datumText}"></strong></p>
+            <p class="admin-bestaetigung__folgen" id="bestaetigung-folgen"
+               th:text="#{admin.anmeldeschluss.bestaetigung.folgen}"></p>
+            <input type="hidden" name="datum" th:value="${formular.datum}">
+            <input type="hidden" name="version" th:value="${formular.version}">
+            <input type="hidden" name="bestaetigt" value="true">
+        </div>
+        <div class="card-footer admin-formular__aktionen">
+            <a class="btn" th:href="@{/admin/einstellungen}" autofocus th:text="#{admin.anmeldeschluss.abbrechen}"></a>
+            <button class="btn btn-danger" type="submit" th:text="#{admin.anmeldeschluss.bestaetigung.knopf}"></button>
+        </div>
+    </form>
+</main>
+</body>
+</html>

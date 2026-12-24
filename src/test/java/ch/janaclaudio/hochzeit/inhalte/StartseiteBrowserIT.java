@@ -8,6 +8,7 @@ import ch.janaclaudio.hochzeit.common.Rolle;
 import ch.janaclaudio.hochzeit.common.Sprache;
 import ch.janaclaudio.hochzeit.gaeste.service.GaesteVerwaltung;
 import ch.janaclaudio.hochzeit.gaeste.service.GastDaten;
+import ch.janaclaudio.hochzeit.rueckmeldung.service.AnmeldeschlussVerwaltung;
 import ch.janaclaudio.hochzeit.testbasis.Chromium;
 import ch.janaclaudio.hochzeit.testbasis.MariaDbKontext;
 import ch.janaclaudio.hochzeit.testbasis.Testdaten;
@@ -22,6 +23,7 @@ import com.microsoft.playwright.options.ReducedMotion;
 import com.microsoft.playwright.options.Sizes;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -90,6 +92,9 @@ class StartseiteBrowserIT {
     @Autowired
     private PasswordEncoder passwortEncoder;
 
+    @Autowired
+    private AnmeldeschlussVerwaltung anmeldeschluss;
+
     @BeforeAll
     static void starten() {
         chromium = new Chromium();
@@ -102,6 +107,7 @@ class StartseiteBrowserIT {
 
     @AfterEach
     void aufraeumen() {
+        Testdaten.ohneAnmeldeschluss(jdbc);
         chromium.schliesseSeiten();
     }
 
@@ -195,6 +201,27 @@ class StartseiteBrowserIT {
                 assertThat(knopf.y + knopf.height).as(sprache + " bei " + hoehe).isLessThanOrEqualTo(hoehe);
                 assertThat(seite.locator(".gast-start__foto").boundingBox().height).as("Foto bei " + hoehe)
                         .isGreaterThanOrEqualTo(hoehe * 0.33);
+            }
+        }
+    }
+
+    /** Ohne Scrollen sichtbar: am Handy hoch (auch mit Browserleisten, 664 px) und quer, wo der Text darunter entfaellt. */
+    @Test
+    void anmeldeschlussIstAmHandySichtbar() {
+        Testdaten.ohneAnmeldeschluss(jdbc);
+        alsAdmin(() -> anmeldeschluss.setzen(LocalDate.of(2027, 5, 31), 0, true));
+        for (int[] fenster : new int[][] {{390, 844}, {390, 664}, {844, 390}}) {
+            Page seite = chromium.handy(o -> o.setViewportSize(fenster[0], fenster[1])
+                    .setReducedMotion(ReducedMotion.REDUCE));
+            meldeGastAn(seite, "Anna", Rolle.APERO);
+            for (Sprache sprache : Sprache.values()) {
+                seite.navigate(basis() + "/?lang=" + sprache.code());
+                String fall = sprache.code() + " bei " + fenster[0] + " x " + fenster[1];
+                Locator angabe = seite.locator(".gast-anmeldeschluss");
+                assertThat(angabe).isVisible();
+                var kasten = angabe.boundingBox();
+                assertThat(kasten.y + kasten.height).as(fall).isLessThanOrEqualTo(fenster[1]);
+                pruefeKeinSeitlichesScrollen(seite, fall);
             }
         }
     }
@@ -583,17 +610,21 @@ class StartseiteBrowserIT {
     private void meldeGastAn(Page seite, String vorname, Rolle... rollen) {
         uhr.stelle(ZIEL.minus(Duration.ofDays(9)));
         Testdaten.leereGaeste(jdbc);
-        SecurityContextHolder.getContext().setAuthentication(UsernamePasswordAuthenticationToken.authenticated(
-                Testdaten.ADMIN_EMAIL, null, AuthorityUtils.createAuthorityList("ROLE_ADMINISTRATOR")));
-        try {
-            gaeste.erfassen(new GastDaten("Muster", vorname, GAST_EMAIL, Set.of(rollen), Sprache.DE));
-        } finally {
-            SecurityContextHolder.clearContext();
-        }
+        alsAdmin(() -> gaeste.erfassen(new GastDaten("Muster", vorname, GAST_EMAIL, Set.of(rollen), Sprache.DE)));
         jdbc.update("UPDATE konto SET passwort_hash = ? WHERE email = ?", passwortEncoder.encode(GAST_PASSWORT),
                 GAST_EMAIL);
         Chromium.anmelden(seite, basis(), GAST_EMAIL, GAST_PASSWORT);
         assertThat(seite).hasURL(basis() + "/");
+    }
+
+    private static void alsAdmin(Runnable aktion) {
+        SecurityContextHolder.getContext().setAuthentication(UsernamePasswordAuthenticationToken.authenticated(
+                Testdaten.ADMIN_EMAIL, null, AuthorityUtils.createAuthorityList("ROLE_ADMINISTRATOR")));
+        try {
+            aktion.run();
+        } finally {
+            SecurityContextHolder.clearContext();
+        }
     }
 
     /** Genau dieser Navigationspunkt traegt {@code aria-current}, mit {@code null} keiner. */

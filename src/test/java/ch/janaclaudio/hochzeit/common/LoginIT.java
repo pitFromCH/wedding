@@ -232,7 +232,7 @@ class LoginIT {
             assertThat(html).as(seite.getKey())
                     .contains("<title>" + seite.getValue() + " · Jana &amp; Claudio · Admin</title>")
                     .contains("<h1 class=\"admin-seitentitel\">" + seite.getValue() + "</h1>")
-                    .contains("empty-title");
+                    .contains(seite.getKey().equals("/admin/einstellungen") ? "id=\"anmeldeschluss-titel\"" : "empty-title");
             Matcher aktiv = Pattern.compile(
                     "<li class=\"nav-item active\">\\s*<a class=\"nav-link\" href=\"([^\"]+)\" aria-current=\"page\">")
                     .matcher(html);

@@ -58,6 +58,9 @@ class MariaDbIT {
         assertThat(flyway.info().pending()).isEmpty();
         assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM konto_rolle", Integer.class)).isNotNull();
         assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM haushalt", Integer.class)).isZero();
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM anmeldeschluss", Integer.class)).isOne();
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM anmeldeschluss WHERE ende IS NULL AND version = 0",
+                Integer.class)).isOne();
     }
 
     @Test

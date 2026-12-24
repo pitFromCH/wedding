@@ -2,6 +2,7 @@
 <!--/* Gemeinsame Startseite (Story 4.1). Fuer alle: Foto, Namen, Datum, Countdown. Ohne Login folgt "Anmelden"; mit Login
      (Modell: bereiche, nur freigeschaltete in Reihenfolge) zeigt das Layout die Navigation, darunter stehen "Brautpaar"
      (ab einer Rolle) und die eigenen Bereiche, mit Inhalt (Modell: anlaesse) als Foto und Info-Karte. Gaeste mit Haushalt (vorname) werden mit Namen begruesst.
+     Mit Anlass-Rolle steht unter dem Countdown der Anmeldeschluss, sobald er gesetzt ist (Story 5.1).
      Countdown: Phase serverseitig (VORHER/HEUTE/DANACH), Ticken in js/countdown.js ueber data-*. */-->
 <html th:replace="~{common/layout-gast :: seite(~{::title}, ~{::main})}">
 <head>
@@ -51,6 +52,10 @@
                th:data-text-danach="#{countdown.danach}"
                th:text="#{countdown.heute}"></p>
             <p th:if="${phase == 'DANACH'}" class="gast-countdown-fertig" th:text="#{countdown.danach}"></p>
+
+            <p th:if="${anmeldeschluss != null}" class="gast-anmeldeschluss"><span
+                    th:text="#{start.anmeldeschluss}"></span> <time th:datetime="${anmeldeschlussIso}"
+                    th:text="${anmeldeschluss}"></time></p>
 
             <th:block th:if="${bereiche == null}">
                 <p class="gast-notiz" th:text="#{start.text}"></p>

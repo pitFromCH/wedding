@@ -14,6 +14,7 @@ import ch.janaclaudio.hochzeit.gaeste.service.GaesteVerwaltung;
 import ch.janaclaudio.hochzeit.gaeste.service.GastAnsicht;
 import ch.janaclaudio.hochzeit.gaeste.service.GastDaten;
 import ch.janaclaudio.hochzeit.inhalte.service.GastSeite;
+import ch.janaclaudio.hochzeit.rueckmeldung.service.AnmeldeschlussVerwaltung;
 import ch.janaclaudio.hochzeit.testbasis.MariaDbKontext;
 import ch.janaclaudio.hochzeit.testbasis.Testdaten;
 import java.awt.image.BufferedImage;
@@ -25,6 +26,7 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
+import java.time.LocalDate;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
@@ -93,11 +95,15 @@ class GastSeitenIT {
     @Autowired
     private EigenerHaushalt eigenerHaushalt;
 
+    @Autowired
+    private AnmeldeschlussVerwaltung anmeldeschluss;
+
     private Browser browser;
 
     @BeforeEach
     void leer() {
         Testdaten.leereGaeste(jdbc);
+        Testdaten.ohneAnmeldeschluss(jdbc);
         browser = Browser.http(port, KONTEXT);
     }
 
@@ -272,6 +278,56 @@ class GastSeitenIT {
         BufferedImage bild = ImageIO.read(new ByteArrayInputStream(antwort.body()));
         assertThat(bild.getWidth()).as(pfad).isEqualTo(breite);
         assertThat(bild.getHeight()).as(pfad).isEqualTo(hoehe);
+    }
+
+    // ------------------------------------------------------------ Anmeldeschluss (Story 5.1)
+
+    @Test
+    void anmeldeschlussInAllenVierSprachen() throws Exception {
+        setzeAnmeldeschluss(LocalDate.of(2027, 5, 31));
+        gastAngemeldet(Rolle.FERIEN);
+        pruefeAnmeldeschluss("de", "Anmeldeschluss:", "Montag, 31. Mai 2027");
+        pruefeAnmeldeschluss("fr", "Date limite de réponse\u00a0:", "lundi 31 mai 2027");
+        pruefeAnmeldeschluss("it", "Termine per la risposta:", "lunedì 31 maggio 2027");
+        pruefeAnmeldeschluss("en", "Reply deadline:", "Monday 31 May 2027");
+    }
+
+    private void pruefeAnmeldeschluss(String sprache, String beschriftung, String datum) throws Exception {
+        assertThat(browser.get("/?lang=" + sprache).body()).as(sprache)
+                .containsPattern("<p class=\"gast-anmeldeschluss\"><span>" + Pattern.quote(beschriftung)
+                        + "</span>\\s*<time datetime=\"2027-05-31\">" + Pattern.quote(datum) + "</time></p>");
+    }
+
+    @Test
+    void ohneGesetztesDatumKeineAngabe() throws Exception {
+        gastAngemeldet(Rolle.APERO, Rolle.HOCHZEIT, Rolle.FERIEN);
+        assertThat(browser.get("/").body()).doesNotContain("nmeldeschluss");
+    }
+
+    /** Der 7. August 2026 ist vergangen: Das Datum bleibt trotzdem sichtbar, aber nur mit Anlass-Rolle. */
+    @Test
+    void anmeldeschlussNurMitAnlassRolleAuchWennVergangen() throws Exception {
+        setzeAnmeldeschluss(LocalDate.of(2026, 8, 7));
+        assertThat(browser.get("/").body()).doesNotContain("nmeldeschluss", "2026-08-07");
+
+        for (Rolle rolle : Rolle.values()) {
+            pruefeSichtbarkeit(rolle != Rolle.WUNSCHLISTE, rolle);
+        }
+        pruefeSichtbarkeit(false);
+    }
+
+    private void pruefeSichtbarkeit(boolean sichtbar, Rolle... rollen) throws Exception {
+        Testdaten.leereGaeste(jdbc);
+        browser = Browser.http(port, KONTEXT);
+        gast(rollen);
+        anmelden(EMAIL, PASSWORT);
+        String html = browser.get("/").body();
+        assertThat(html.contains("Freitag, 7. August 2026")).as(Arrays.toString(rollen)).isEqualTo(sichtbar);
+        assertThat(html.contains("nmeldeschluss")).as(Arrays.toString(rollen)).isEqualTo(sichtbar);
+    }
+
+    private void setzeAnmeldeschluss(LocalDate tag) {
+        als("ROLE_ADMINISTRATOR", () -> anmeldeschluss.setzen(tag, 0, true));
     }
 
     // ------------------------------------------------------------ Info-Karten (Story 4.3)

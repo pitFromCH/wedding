@@ -13,6 +13,11 @@ public final class Testdaten {
     private Testdaten() {
     }
 
+    /** Setzt den Anmeldeschluss auf den Stand der Migration zurueck (nicht gesetzt). */
+    public static void ohneAnmeldeschluss(JdbcTemplate jdbc) {
+        jdbc.update("UPDATE anmeldeschluss SET ende = NULL, version = 0");
+    }
+
     /**
      * Loescht Outbox, Massenlaeufe, Magic Links, alle Haushalte und alle Konten ausser dem Admin-Konto aus der
      * Konfiguration (Reihenfolge der Fremdschluessel).
