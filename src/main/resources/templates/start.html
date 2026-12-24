@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <!--/* Gemeinsame Startseite (Story 4.1). Fuer alle: Foto, Namen, Datum, Countdown. Ohne Login folgt "Anmelden"; mit Login
      (Modell: bereiche, nur freigeschaltete in Reihenfolge) zeigt das Layout die Navigation, darunter stehen "Brautpaar"
-     (ab einer Rolle) und die eigenen Bereiche. Gaeste mit Haushalt (vorname) werden mit Namen begruesst.
+     (ab einer Rolle) und die eigenen Bereiche, mit Inhalt (Modell: anlaesse) als Foto und Info-Karte. Gaeste mit Haushalt (vorname) werden mit Namen begruesst.
      Countdown: Phase serverseitig (VORHER/HEUTE/DANACH), Ticken in js/countdown.js ueber data-*. */-->
 <html th:replace="~{common/layout-gast :: seite(~{::title}, ~{::main})}">
 <head>
@@ -90,11 +90,46 @@
         </div>
     </section>
 
-    <section th:each="b : ${bereiche}" class="gast-sektion gast-bereich" th:id="${b.pfad()}"
-             th:aria-labelledby="|${b.pfad()}-titel|">
-        <div class="container gast-text">
+    <section th:each="b : ${bereiche}" th:with="anlass=${anlaesse.get(b)}" class="gast-sektion gast-bereich"
+             th:id="${b.pfad()}" th:aria-labelledby="|${b.pfad()}-titel|">
+        <div th:if="${anlass != null}" class="container gast-anlass">
+            <div class="gast-anlass__kopf">
+                <p class="gast-anlass__eyebrow" th:text="#{${anlass.text('eyebrow')}}"></p>
+                <h2 class="gast-titel" th:id="|${b.pfad()}-titel|" th:text="#{${anlass.text('titel')}}"></h2>
+                <p class="gast-anlass__text" th:text="#{${anlass.text('text')}}"></p>
+            </div>
+            <div class="gast-anlass__paar">
+                <img class="gast-anlass__foto" th:src="@{${anlass.foto()}}" th:alt="#{${anlass.text('foto.alt')}}"
+                     width="1200" height="800" loading="lazy">
+
+                <div th:unless="${#lists.isEmpty(anlass.programm())}" class="gast-info">
+                    <p class="gast-info__datum"><time th:datetime="${datumIso}" th:text="${datum}"></time></p>
+                    <h3 class="gast-info__ort" th:text="#{${anlass.text('ort')}}"></h3>
+                    <p class="gast-info__adresse" th:text="#{${anlass.text('adresse')}}"></p>
+                    <h4 class="gast-info__titel" th:text="#{anlass.programm}"></h4>
+                    <p class="gast-info__vorlaeufig" th:text="#{anlass.vorlaeufig}"></p>
+                    <ul class="gast-info__programm" role="list">
+                        <li th:each="punkt : ${anlass.programm()}"><time th:datetime="${punkt.zeit()}"
+                                th:text="${punkt.zeit()}"></time> <span
+                                th:text="#{${anlass.text(punkt.text())}}"></span></li>
+                    </ul>
+                    <p class="gast-info__hinweis" th:text="#{${anlass.text('hinweis')}}"></p>
+                    <a class="gast-knopf" th:href="#{${anlass.text('karte')}}" target="_blank"
+                       rel="noopener noreferrer"><span><th:block th:text="#{anlass.karte-oeffnen}"></th:block><span
+                            class="visually-hidden" th:text="|: #{${anlass.text('ort')}} #{anlass.neuer-tab}|"></span></span></a>
+                </div>
+
+                <dl th:unless="${#lists.isEmpty(anlass.fakten())}" class="gast-info gast-info__fakten">
+                    <div th:each="fakt : ${anlass.fakten()}">
+                        <dt th:text="#{${anlass.text(fakt)}}"></dt>
+                        <dd th:text="#{${anlass.text(fakt + '.wert')}}"></dd>
+                    </div>
+                </dl>
+            </div>
+        </div>
+        <div th:if="${anlass == null}" class="container gast-text">
             <h2 class="gast-titel" th:id="|${b.pfad()}-titel|" th:text="#{${'gast.bereich.' + b.pfad()}}"></h2>
-            <p th:text="#{gast.bereich-folgt}"></p>
+            <p class="gast-bereich__folgt" th:text="#{gast.bereich-folgt}"></p>
         </div>
     </section>
     <script th:if="${phase != 'DANACH'}" th:src="@{/js/countdown.js}" defer></script>

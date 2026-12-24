@@ -13,6 +13,7 @@ import ch.janaclaudio.hochzeit.gaeste.service.GastDaten;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
@@ -257,7 +258,16 @@ class RollenmatrixIT {
         }
     }
 
+    /** Orte, Foto und Kartenlink je Anlass (Story 4.3): nie ohne die Rolle im HTML. */
+    private static final Map<Bereich, List<String>> NUR_MIT_ROLLE = Map.of(
+            Bereich.APERO, List.of("Hünegg", "H%C3%BCnegg", "Hilterfingen", "Thunersee", "/img/anlass-apero"),
+            Bereich.HOCHZEIT, List.of("Trinkhalle", "Matten", "Interlaken", "/img/anlass-hochzeit"),
+            Bereich.FERIEN, List.of("Toskana", "Florenz", "Pisa", "/img/anlass-ferien"));
+
     private static void pruefeBereiche(String html, Set<Bereich> erlaubt) {
+        NUR_MIT_ROLLE.forEach((bereich, angaben) -> angaben.forEach(angabe ->
+                assertThat(html.contains(angabe)).as(angabe + " bei " + erlaubt)
+                        .isEqualTo(erlaubt.contains(bereich))));
         for (Bereich bereich : Bereich.values()) {
             assertThat(html.contains("id=\"" + bereich.pfad() + "\"")).as(bereich + " bei " + erlaubt)
                     .isEqualTo(erlaubt.contains(bereich));

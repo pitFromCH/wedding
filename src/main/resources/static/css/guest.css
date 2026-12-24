@@ -625,9 +625,155 @@ html:has(.gast-navigation) {
   border-top: 1px solid var(--guest-accent-soft);
 }
 
-.gast-bereich p {
+.gast-bereich__folgt {
   margin: 0;
   color: var(--guest-muted);
+}
+
+/* ---------- guest-info-card: Anlass mit Foto und Info-Karte, am Handy untereinander ---------- */
+.gast-anlass__kopf {
+  max-width: var(--guest-text-max);
+  margin-bottom: var(--guest-space-6);
+}
+
+/* Lesbarer Text, darum Primaer statt Gold wie .gast-eyebrow. */
+.gast-anlass__eyebrow {
+  margin: 0 0 var(--guest-space-1);
+  font-family: var(--guest-font-sans);
+  font-size: var(--guest-eyebrow-size-desktop);
+  letter-spacing: var(--guest-label-spacing);
+  text-transform: uppercase;
+  color: var(--guest-primary);
+}
+
+.gast-anlass__text {
+  margin: 0;
+}
+
+.gast-anlass__paar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--guest-space-5);
+}
+
+.gast-anlass__foto {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: var(--guest-radius);
+  box-shadow: var(--guest-shadow-card);
+  filter: var(--guest-venue-filter);
+}
+
+.gast-info {
+  position: relative;
+  margin: 0;
+  padding: var(--guest-space-6) var(--guest-space-5);
+  font-variant-numeric: lining-nums; /* Zeiten und Daten gut lesbar */
+  overflow-wrap: break-word;
+  background: var(--guest-paper);
+  border: 1px solid var(--guest-accent-soft);
+  border-radius: var(--guest-radius);
+  box-shadow: var(--guest-shadow-card);
+}
+
+.gast-info::before { /* feine Innenlinie */
+  content: "";
+  position: absolute;
+  inset: var(--guest-card-inset);
+  border: 1px solid var(--guest-accent-soft);
+  border-radius: var(--guest-radius);
+  pointer-events: none;
+}
+
+.gast-info__datum {
+  margin: 0 0 var(--guest-space-2);
+  font-size: var(--guest-date-size);
+  font-weight: 500;
+  line-height: 1.3;
+  color: var(--guest-primary);
+}
+
+.gast .gast-info__ort {
+  margin: 0;
+  font-size: var(--guest-title-size);
+  line-height: 1.2;
+}
+
+.gast-info__adresse {
+  margin: 0;
+  font-style: italic;
+  color: var(--guest-muted);
+}
+
+.gast .gast-info__titel,
+.gast-info__fakten dt {
+  margin: 0;
+  font-family: var(--guest-font-sans);
+  font-size: var(--guest-eyebrow-size-desktop);
+  font-weight: 400;
+  letter-spacing: var(--guest-label-spacing);
+  text-transform: uppercase;
+  color: var(--guest-primary);
+}
+
+.gast .gast-info__titel {
+  margin-top: var(--guest-space-5);
+}
+
+.gast-info__vorlaeufig {
+  margin: 0;
+  font-style: italic;
+}
+
+.gast-info__programm {
+  margin: var(--guest-space-2) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.gast-info__programm li {
+  display: grid;
+  grid-template-columns: 3.4em minmax(0, 1fr);
+  padding: var(--guest-space-2) 0;
+  border-bottom: 1px solid var(--guest-accent-soft);
+}
+
+.gast-info__programm time {
+  font-weight: 500;
+  font-variant-numeric: tabular-nums lining-nums;
+  color: var(--guest-primary);
+}
+
+.gast-info__hinweis {
+  margin: var(--guest-space-4) 0 var(--guest-space-5);
+}
+
+.gast-info__fakten > div + div {
+  margin-top: var(--guest-space-4);
+  padding-top: var(--guest-space-4);
+  border-top: 1px solid var(--guest-accent-soft);
+}
+
+.gast-info__fakten dd {
+  margin: 0;
+}
+
+@media (min-width: 992px) {
+  .gast-anlass__paar {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: center;
+    gap: var(--guest-space-7);
+  }
+
+  /* Zickzack: Bei der Hochzeit steht das Foto rechts. */
+  #hochzeit .gast-anlass__foto {
+    order: 1;
+  }
+
+  .gast-info {
+    padding: var(--guest-space-7);
+  }
 }
 
 /* ---------- guest-portrait: Kurzvorstellung, am Handy untereinander ---------- */

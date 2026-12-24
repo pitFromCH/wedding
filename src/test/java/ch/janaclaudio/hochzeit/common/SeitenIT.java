@@ -365,7 +365,7 @@ class SeitenIT {
 
         assertThat(html)
                 .contains("href=\"/produktion/login\">Anmelden</a>", "class=\"gast-kopf\"")
-                .doesNotContain("gast-navigation", "gast-bereich", "/produktion/logout", "/produktion/admin", "??");
+                .doesNotContain("gast-navigation", "gast-bereich", "gast-anlass", "google", "/produktion/logout", "/produktion/admin", "??");
         for (Bereich bereich : Bereich.values()) {
             assertThat(html).doesNotContain("\"" + bereich.pfad(), "#" + bereich.pfad());
         }

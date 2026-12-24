@@ -16,6 +16,7 @@ import ch.janaclaudio.hochzeit.testbasis.UhrKontext.StellbareUhr;
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
 import com.microsoft.playwright.Request;
+import com.microsoft.playwright.Route;
 import com.microsoft.playwright.options.LoadState;
 import com.microsoft.playwright.options.ReducedMotion;
 import com.microsoft.playwright.options.Sizes;
@@ -44,7 +45,7 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
 /**
- * Startseite im echten Browser, meist bei 390 px (Stories 4.1, 4.2): {@code js/countdown.js},
+ * Startseite im echten Browser, meist bei 390 px (Stories 4.1 bis 4.3): {@code js/countdown.js},
  * {@code js/gast-navigation.js}, Layout und das Gewicht des ersten Aufrufs. Die Uhren
  * von Server und Browser stehen auf demselben Zeitpunkt.
  */
@@ -280,7 +281,7 @@ class StartseiteBrowserIT {
 
         scrolleZu(seite, "brautpaar", 200);
         pruefeMarkiert(seite, null);
-        List<String> erreichbar = SEKTIONEN.subList(0, 2);
+        List<String> erreichbar = SEKTIONEN.subList(0, SEKTIONEN.size() - 1);
         for (String anker : erreichbar) {
             scrolleZu(seite, anker, 0);
             pruefeMarkiert(seite, anker);
@@ -297,7 +298,8 @@ class StartseiteBrowserIT {
 
     @Test
     void angetipptesZielAmSeitenendeGiltBisZumWegscrollen() {
-        Page seite = meldeAn(desktop(1000));
+        // So hoch, dass die vorletzte Sektion (Ferien) den oberen Rand nicht erreicht: Der Sprung endet am Seitenende.
+        Page seite = meldeAn(desktop(1600));
         String vorletzte = SEKTIONEN.get(SEKTIONEN.size() - 2);
         menue(seite).locator("a[href='#" + vorletzte + "']").click();
         warteAufSeitenende(seite);
@@ -325,7 +327,8 @@ class StartseiteBrowserIT {
 
     @Test
     void direktGeladenesZielAmSeitenendeIstMarkiert() {
-        Page seite = meldeAn(desktop(1000));
+        // So hoch, dass die vorletzte Sektion (Ferien) den oberen Rand nicht erreicht: Der Sprung endet am Seitenende.
+        Page seite = meldeAn(desktop(1600));
         String vorletzte = SEKTIONEN.get(SEKTIONEN.size() - 2);
         seite.navigate(basis() + "/gast/" + vorletzte);
         assertThat(seite).hasURL(basis() + "/#" + vorletzte);
@@ -403,6 +406,78 @@ class StartseiteBrowserIT {
         var gross = desktop.locator(".gast-portraet__bild");
         assertThat(gross.nth(1).boundingBox().y).isEqualTo(gross.nth(0).boundingBox().y);
         assertThat(gross.nth(0).boundingBox().width).isBetween(250.0, 360.0);
+    }
+
+    /** Am Handy steht das Foto ueber der Karte, auch mit den laengsten Texten ragt nichts hinaus. */
+    @Test
+    void infoKartenAmHandyEinspaltigInAllenSprachen() {
+        Page seite = angemeldet(chromium.handy());
+        for (Sprache sprache : Sprache.values()) {
+            seite.navigate(basis() + "/?lang=" + sprache.code());
+            pruefeKeinSeitlichesScrollen(seite, sprache.code());
+            for (String anlass : List.of("apero", "hochzeit", "ferien")) {
+                var foto = seite.locator("#" + anlass + " .gast-anlass__foto").boundingBox();
+                var karte = seite.locator("#" + anlass + " .gast-info").boundingBox();
+                assertThat(foto.y + foto.height).as(sprache + " " + anlass).isLessThan(karte.y);
+                assertThat(karte.x).as(sprache + " " + anlass).isEqualTo(foto.x);
+            }
+        }
+        assertThat(seite.locator("#apero .gast-knopf").boundingBox().height).isGreaterThanOrEqualTo(44);
+    }
+
+    @Test
+    void infoKartenAb992PixelImZickzack() {
+        Page seite = meldeAn(chromium.handy(o -> o.setViewportSize(992, 800).setIsMobile(false).setHasTouch(false)));
+        for (Sprache sprache : Sprache.values()) {
+            seite.navigate(basis() + "/?lang=" + sprache.code());
+            pruefeKeinSeitlichesScrollen(seite, sprache.code());
+            for (String anlass : List.of("apero", "hochzeit", "ferien")) {
+                var foto = seite.locator("#" + anlass + " .gast-anlass__foto").boundingBox();
+                var karte = seite.locator("#" + anlass + " .gast-info").boundingBox();
+                assertThat(foto.x < karte.x).as(sprache + " " + anlass).isEqualTo(!anlass.equals("hochzeit"));
+                assertThat(Math.abs(foto.x - karte.x)).as(sprache + " " + anlass).isGreaterThan(foto.width);
+                assertThat(foto.y).as(sprache + " " + anlass).isLessThan(karte.y + karte.height);
+                assertThat(karte.y).as(sprache + " " + anlass).isLessThan(foto.y + foto.height);
+            }
+        }
+        assertThat(seite.locator("#apero .gast-anlass__foto")).hasCSS("filter", "sepia(0.08)");
+        assertThat(seite.locator("#hochzeit .gast-anlass__foto")).hasCSS("filter", "sepia(0.08)");
+        assertThat(seite.locator("#ferien .gast-anlass__foto")).hasCSS("filter", "sepia(0.08)");
+        seite.setViewportSize(991, 800);
+        assertThat(seite.locator("#hochzeit .gast-info").boundingBox().x)
+                .isEqualTo(seite.locator("#hochzeit .gast-anlass__foto").boundingBox().x);
+    }
+
+    /** Neuer Tab, ohne Herkunftsseite; die Startseite bleibt offen. Der Kartendienst wird im Test nicht aufgerufen. */
+    @Test
+    void karteOeffnetInNeuemTabOhneHerkunft() {
+        Page seite = meldeAn(desktop(800));
+        List<String> herkunft = new ArrayList<>();
+        seite.context().route(Pattern.compile("^https://www\\.google\\.com/.*"), route -> {
+            herkunft.add(route.request().headers().getOrDefault("referer", ""));
+            route.fulfill(new Route.FulfillOptions().setContentType("text/html").setBody("<title>Karte</title>"));
+        });
+        Page karte = seite.context().waitForPage(() -> seite.locator("#hochzeit .gast-knopf").click());
+
+        assertThat(karte).hasTitle("Karte");
+        assertThat(karte).hasURL("https://www.google.com/maps/search/?api=1&query=Trinkhalle+Matten+bei+Interlaken");
+        assertThat(herkunft).containsExactly("");
+        assertThat(seite).hasURL(basis() + "/");
+    }
+
+    /** Auch mit allen Sektionen und durchgescrollt kommt alles von der eigenen Adresse. */
+    @Test
+    void fotosDerAnlaesseLadenBeimScrollenUndNichtsVonDritten() {
+        Page seite = desktop(800);
+        List<String> adressen = new ArrayList<>();
+        seite.onRequest(anfrage -> adressen.add(anfrage.url()));
+        meldeAn(seite);
+        for (String anlass : List.of("apero", "hochzeit", "ferien")) {
+            scrolleZu(seite, anlass, 0);
+            seite.waitForFunction("id => document.querySelector('#' + id + ' .gast-anlass__foto').naturalWidth === 1200",
+                    anlass);
+        }
+        assertThat(adressen).allMatch(u -> u.startsWith(basis()));
     }
 
     /** Mit Login bleibt die Marke in der Navigation, und der Startteil fuellt genau den Rest des Fensters. */

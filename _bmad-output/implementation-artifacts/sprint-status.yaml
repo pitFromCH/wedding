@@ -29,7 +29,7 @@
 # - Dev moves story to 'review', then runs code-review (fresh context, different LLM recommended)
 # - Retrospective appends its action items to action_items; the status view surfaces open ones
 generated: 12-07-2026 17:32
-last_updated: 12-24-2026 16:11
+last_updated: 12-24-2026 16:33
 project: wedding
 project_key: NOKEY
 tracking_system: file-system
@@ -64,7 +64,7 @@ development_status:
   epic-4: in-progress
   4-1-öffentliche-homepage-mit-countdown: done
   4-2-begrüssung-und-kurzvorstellung-des-brautpaars: done
-  4-3-info-karten-zu-apéro-hochzeit-und-ferien: backlog
+  4-3-info-karten-zu-apéro-hochzeit-und-ferien: review
   epic-4-retrospective: optional
 
   epic-5: backlog

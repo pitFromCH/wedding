@@ -4,9 +4,13 @@ import ch.janaclaudio.hochzeit.common.AppAdresse;
 import ch.janaclaudio.hochzeit.common.Bereich;
 import ch.janaclaudio.hochzeit.common.HochzeitsZiel;
 import ch.janaclaudio.hochzeit.common.Sprache;
+import ch.janaclaudio.hochzeit.inhalte.service.Anlass;
 import ch.janaclaudio.hochzeit.inhalte.service.GastSeite;
 import java.security.Principal;
+import java.util.EnumMap;
+import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Controller;
@@ -54,7 +58,9 @@ class StartController {
         model.addAttribute("linkVorschau", new LinkVorschau(adresse, vorschaubild()));
         // Ohne Login bleiben diese Werte null: keine Navigation, keine Sektionen, dafuer "Anmelden".
         if (konto != null) {
-            model.addAttribute("bereiche", seite.bereiche());
+            List<Bereich> bereiche = seite.bereiche();
+            model.addAttribute("bereiche", bereiche);
+            model.addAttribute("anlaesse", anlaesse(bereiche));
             model.addAttribute("brautpaar", seite.zeigtBrautpaar());
             model.addAttribute("vorname", seite.vorname().orElse(null));
         }
@@ -71,6 +77,13 @@ class StartController {
         Bereich bereich = Bereich.vonPfad(pfad)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
         return "redirect:/#" + seite.anker(bereich);
+    }
+
+    /** Inhalte der Bereiche, die eine Info-Karte haben. */
+    private Map<Bereich, Anlass> anlaesse(List<Bereich> bereiche) {
+        Map<Bereich, Anlass> anlaesse = new EnumMap<>(Bereich.class);
+        bereiche.forEach(b -> seite.anlass(b).ifPresent(a -> anlaesse.put(b, a)));
+        return anlaesse;
     }
 
     private String vorschaubild() {

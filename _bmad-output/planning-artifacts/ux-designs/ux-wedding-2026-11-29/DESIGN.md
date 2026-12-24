@@ -295,9 +295,10 @@ components:
     radius: '{rounded.full}'
     min-height: '{spacing.guest-tap-min}'
   guest-info-card:
-    background: '{colors.guest-card}'
-    radius: '{rounded.guest-md}'
-    inset-line: '1px solid {colors.guest-line} at {spacing.guest-card-inset}'
+    background: '{colors.guest-paper}'
+    border: '1px solid {colors.guest-accent-soft}'
+    radius: '{rounded.guest}'
+    inset-line: '1px solid {colors.guest-accent-soft} at {spacing.guest-card-inset}'
   guest-rsvp-card:
     background: '{colors.guest-card}'
     radius: '{rounded.guest-lg}'
@@ -443,7 +444,7 @@ Gemeinsame 4-px-Basis `{spacing.1}`…`{spacing.8}` (4 → 64 px), kompatibel zu
 ## Shapes
 
 - **Admin:** knapp und werkzeughaft – Inputs/Rollen-Badges `{rounded.admin-sm}`, Buttons/Nav-Items `{rounded.admin-md}`, Karten `{rounded.admin-lg}`, Dropzone `{rounded.admin-xl}`. Pillen (`{rounded.full}`) nur für Status-Chips, Zähler und Sprach-/Kategorie-Pillen.
-- **Gäste:** weicher – Formularfelder und Galeriekacheln `{rounded.guest-sm}`, Info- und Wunschkarten `{rounded.guest-md}`, RSVP-Karte `{rounded.guest-lg}`. Alle Buttons, Auswahl-Pillen und der Sprachumschalter als Pille `{rounded.full}`. Icon-Kreise der Wunschliste rund.
+- **Gäste:** weicher – Formularfelder und Galeriekacheln `{rounded.guest-sm}`, Info-Karten `{rounded.guest}`, Wunschkarten `{rounded.guest-md}`, RSVP-Karte `{rounded.guest-lg}`. Alle Buttons, Auswahl-Pillen und der Sprachumschalter als Pille `{rounded.full}`. Icon-Kreise der Wunschliste rund.
 
 ## Components
 
@@ -488,8 +489,8 @@ Komponentennamen sind in beiden Spines identisch. Verhalten steht in EXPERIENCE.
 | **guest-ornament** | Goldlinie – Herz (14 px) – Goldlinie, max. 260 px, dekorativ (`aria-hidden`). |
 | **guest-countdown** | Vier Papierkacheln (Tage/Stunden/Minuten/Sekunden) in einer Reihe, Goldrahmen soft, 4 px Radius, weicher Schatten; Ziffern `{typography.guest-countdown}` tabellarisch, Labels `{typography.guest-label}`. Am Tag „Heute ist unser grosser Tag!“, danach „Wir haben Ja gesagt.“ (kursiv). *Abgelöst:* V1-Akzentband. |
 | **guest-portrait** | *(umgesetzt, Story 4.2; Aussehen vorläufig)* Zwei runde Porträts (Braut · „&“ · Bräutigam) mit abgesetztem Goldring, weichem Schatten und leichtem Sepia, max. 360 px, am Handy untereinander. Rolle in Versalien, Name in Great Vibes, kurzer Text. |
-| **guest-section-title** | *(V1, noch nicht migriert)* Script-Eyebrow `{typography.guest-script}` in `{colors.guest-accent}` + h2 + 64×2-px-Strich `{colors.guest-accent}` (nur auf weissen Sektionen). |
-| **guest-info-card** | *(V1, noch nicht migriert)* Weiss, `{rounded.guest-md}`, weicher Schatten, Passepartout-Innenlinie. Inhalt: Datum (Versalien, Primär), Ort (h3), Adresse (kursiv, muted), Programm-Liste (Zeit in Zilla Slab + Primär, gestrichelte Trenner), Hinweis, Aktionen „Karte öffnen“ (ghost) + „Jetzt antworten“ (primary). |
+| **guest-section-title** | *(umgesetzt, Story 4.3; Aussehen vorläufig)* Eyebrow in Versalien (Jost, `{colors.guest-primary}`, da Gold nur dekorativ ist) + h2 in Cormorant Garamond + 64×1-px-Strich in auslaufendem Gold, darunter kurzer Text. |
+| **guest-info-card** | *(umgesetzt, Story 4.3; Aussehen vorläufig)* Papier, 4 px Radius, weicher Schatten, feine Goldlinie aussen und 9 px weiter innen. Inhalt: Datum (Primär), Ort (h3), Adresse (kursiv, muted), „Programm“ mit Hinweis „vorläufig“ (kursiv), Programm-Liste (Zeit in Primär, feine Trenner), Hinweis, „Karte öffnen“ (Pille, neuer Tab). Ferien: Faktenliste statt Programm. Foto 3:2 mit leichtem Sepia, am Handy über der Karte, ab 992 px daneben, bei der Hochzeit gespiegelt. „Jetzt antworten“ folgt mit Epic 5. |
 | **guest-button-primary / -ghost** | Pillen, Versalien `{typography.guest-button}`, min. `{spacing.guest-tap-min}` hoch; Primär gefüllt `{colors.guest-primary}`, Hover `{colors.guest-heading}`; Ghost mit Primär-Umriss, Hover gefüllt. |
 | **guest-rsvp-card** | Karte `{rounded.guest-lg}` mit 4-px-Statusbalken am Anfang der Zeile pro Anlass (grau/grün/rot); Kopf „Rückmeldung“ + Anmeldeschluss + Status-Pille pro Anlass („Noch keine Antwort“ / „Zugesagt“ / „Abgesagt“). Darin `guest-choice-pill`s, Personenzahl-Select, Bemerkung, Senden-Button. Gesperrter Zustand: Felder als Text, Hinweis `guest-alert`. |
 | **guest-choice-pill** | Radio als Pille („Ja, gerne“ / „Leider nicht“), min. 44 px; gewählt gefüllt `{colors.guest-primary}`, sonst Papier. |

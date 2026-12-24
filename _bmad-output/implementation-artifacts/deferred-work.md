@@ -73,3 +73,7 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-4-2-begruessung-und-kurzvorstellung.md`
   summary: Vor Story 5.2 den Platz in der Navigation neu messen; „Rückmeldung“ passt bei 1200 px voraussichtlich nur mit engeren Abständen oder höherem Umbruchpunkt.
   evidence: Messung bei der Umsetzung von 4.2: Beim Admin auf Französisch sind bei 1200 px noch rund 107 px frei. `StartseiteBrowserIT.navigationIstAb1200PixelEinzeiligInAllenSprachen` prüft nur die heutigen Punkte.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-4-3-info-karten-apero-hochzeit-ferien.md`
+  summary: Vor dem ersten echten Einladungsversand Zeiten, Programm, Kleidung und Shuttle (Apéro, Hochzeit) sowie Zeitraum, Unterkunft und Anreise der Ferien bestätigen lassen, die Texte anpassen und den Hinweis „Vorläufiges Programm – Änderungen möglich“ entfernen (`anlass.*` in vier Sprachen, Zeiten der Programmpunkte in `GastSeite`; 02:00 in `anlass.hochzeit.programm.tanz` und 02:15 in `anlass.hochzeit.hinweis` stehen als Text in allen vier Bundles). Strassenadresse der Trinkhalle ergänzen (`anlass.hochzeit.adresse`). Vor dem Go-live prüft Peter die Texte auf Französisch, Italienisch und Englisch.
+  evidence: Story 4.3 zeigt auf Entscheid von Peter (2026-12-24) die unbestätigten Angaben aus Prototyp V1 mit diesem Hinweis; die Unterkunft steht als „Noch nicht gebucht“. Als Adresse der Trinkhalle steht nur „Matten bei Interlaken“; Italienisch und Englisch sind neu übersetzt.

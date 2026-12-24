@@ -18,6 +18,8 @@ import ch.janaclaudio.hochzeit.testbasis.MariaDbKontext;
 import ch.janaclaudio.hochzeit.testbasis.Testdaten;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayInputStream;
+import java.io.InputStreamReader;
+import java.io.Reader;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -26,6 +28,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
+import java.util.Properties;
 import java.util.Set;
 import java.util.function.Supplier;
 import java.util.regex.Matcher;
@@ -48,8 +51,8 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
 /**
- * Startseite mit Login ueber echtes HTTP unter {@code /produktion} (Stories 3.3, 4.1, 4.2): persoenliche Begruessung,
- * Kurzvorstellung des Brautpaars, Navigation und Sektionen nur fuer eigene Bereiche,
+ * Startseite mit Login ueber echtes HTTP unter {@code /produktion} (Stories 3.3, 4.1 bis 4.3): persoenliche Begruessung,
+ * Kurzvorstellung des Brautpaars, Navigation und Sektionen mit Info-Karten nur fuer eigene Bereiche,
  * Direktaufruf eines Bereichs (302/403/404/Login), Gaesteansicht des Admins,
  * Texte auf Franzoesisch und die Pruefung direkt am Service.
  */
@@ -110,7 +113,7 @@ class GastSeitenIT {
         assertThat(navigation(seite)).containsExactly("brautpaar=Brautpaar", "apero=Apéro", "wunschliste=Wünsche");
         assertThat(sektionen(seite)).containsExactly("brautpaar", "apero", "wunschliste");
         assertThat(seite.body())
-                .contains("id=\"apero-titel\">Apéro</h2>", "id=\"wunschliste-titel\">Wünsche</h2>")
+                .contains("id=\"apero-titel\">Apéro im Schloss Hünegg</h2>", "id=\"wunschliste-titel\">Wünsche</h2>")
                 .contains(">Hier findet ihr bald mehr.</p>")
                 .contains("<h1 class=\"gast-namen\"", "id=\"countdown\"", ">Schön, dass ihr da seid!</p>")
                 .contains("class=\"gast-sprachen\"")
@@ -120,6 +123,7 @@ class GastSeitenIT {
                         + " action=\"/produktion/logout\">(?:(?!</form>).)*"
                         + "<input type=\"hidden\" name=\"_csrf\" value=\"[^\"]+\"")
                 .doesNotContain("\"hochzeit", "#hochzeit", ">Hochzeit<", "\"ferien", "#ferien", "Ferien")
+                .doesNotContain("Trinkhalle", "Matten", "Interlaken", "Toskana", "anlass-hochzeit", "anlass-ferien")
                 .doesNotContain("gast-kopf", OHNE_BEREICH, ADMIN_HINWEIS, "/produktion/admin", "??")
                 .doesNotContain("/produktion/login", "Meldet euch an");
 
@@ -148,7 +152,7 @@ class GastSeitenIT {
                 .contains("<h1 class=\"gast-namen\"", "id=\"countdown\"", OHNE_BEREICH, "gast-navigation__abmelden")
                 .contains("<p class=\"gast-gruss\">Willkommen, Anna!</p>")
                 .doesNotContain("gast-eyebrow", "rautpaar", "portraet", "gast-navigation__liste")
-                .doesNotContain("Hier findet ihr bald mehr.", "/produktion/login", "??");
+                .doesNotContain("Hier findet ihr bald mehr.", "gast-anlass", "google", "/produktion/login", "??");
         for (Bereich bereich : Bereich.values()) {
             assertThat(seite.body()).doesNotContain("\"" + bereich.pfad(), "#" + bereich.pfad());
         }
@@ -160,8 +164,9 @@ class GastSeitenIT {
         HttpResponse<String> seite = browser.get("/?lang=fr");
         assertThat(navigation(seite)).containsExactly("brautpaar=Les mariés", "hochzeit=Mariage");
         assertThat(seite.body())
-                .contains("<html lang=\"fr-CH\"", ">Nous sommes ravis que vous soyez là !</p>", "id=\"hochzeit-titel\">Mariage</h2>")
-                .contains(">Vous en saurez bientôt plus ici.</p>", ">Se déconnecter</button>")
+                .contains("<html lang=\"fr-CH\"", ">Nous sommes ravis que vous soyez là !</p>",
+                        "id=\"hochzeit-titel\">Mariage à la Trinkhalle</h2>")
+                .contains(">Se déconnecter</button>")
                 .contains("aria-label=\"Menu\"", "aria-label=\"Rubriques\"")
                 .doesNotContain("??");
         assertThat(browser.get("/gast/ferien").body())
@@ -252,16 +257,123 @@ class GastSeitenIT {
                 .matcher(browser.get("/").body()).results().map(t -> t.group(1)).toList();
         assertThat(bilder).hasSize(2);
         for (String pfad : bilder) {
-            HttpResponse<byte[]> antwort = HttpClient.newHttpClient().send(
-                    HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + pfad)).build(),
-                    HttpResponse.BodyHandlers.ofByteArray());
-            assertThat(antwort.statusCode()).as(pfad).isEqualTo(200);
-            assertThat(antwort.body().length).as(pfad).isLessThanOrEqualTo(80_000);
-            assertThat(new String(antwort.body(), StandardCharsets.ISO_8859_1)).as(pfad)
-                    .doesNotContain("Exif", "http://ns.adobe.com", "Photoshop");
-            BufferedImage bild = ImageIO.read(new ByteArrayInputStream(antwort.body()));
-            assertThat(bild.getWidth()).as(pfad).isEqualTo(720);
-            assertThat(bild.getHeight()).as(pfad).isEqualTo(720);
+            pruefeBild(pfad, 720, 720, 80_000);
+        }
+    }
+
+    private void pruefeBild(String pfad, int breite, int hoehe, int hoechstensBytes) throws Exception {
+        HttpResponse<byte[]> antwort = HttpClient.newHttpClient().send(
+                HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + pfad)).build(),
+                HttpResponse.BodyHandlers.ofByteArray());
+        assertThat(antwort.statusCode()).as(pfad).isEqualTo(200);
+        assertThat(antwort.body().length).as(pfad).isLessThanOrEqualTo(hoechstensBytes);
+        assertThat(new String(antwort.body(), StandardCharsets.ISO_8859_1)).as(pfad)
+                .doesNotContain("Exif", "http://ns.adobe.com", "Photoshop");
+        BufferedImage bild = ImageIO.read(new ByteArrayInputStream(antwort.body()));
+        assertThat(bild.getWidth()).as(pfad).isEqualTo(breite);
+        assertThat(bild.getHeight()).as(pfad).isEqualTo(hoehe);
+    }
+
+    // ------------------------------------------------------------ Info-Karten (Story 4.3)
+
+    /** Jeder Text der Anlaesse steht in jeder Sprache auf der Seite, dazu das Datum im Format der Sprache. */
+    @Test
+    void infoKartenInAllenVierSprachen() throws Exception {
+        gastAngemeldet(Rolle.APERO, Rolle.HOCHZEIT, Rolle.FERIEN);
+        pruefeInfoKarten(Sprache.DE, "Samstag, 7. August 2027", "Apéro im Schloss Hünegg", "Hochzeit in der Trinkhalle",
+                "Vorläufiges Programm – Änderungen möglich", "Ferien in der Toskana",
+                "Noch nicht gebucht – wir melden uns, sobald wir mehr wissen.");
+        pruefeInfoKarten(Sprache.FR, "samedi 7 août 2027", "Apéritif au château de Hünegg", "Mariage à la Trinkhalle",
+                "Programme provisoire – sous réserve de modifications", "Vacances en Toscane",
+                "Pas encore réservé – nous vous informerons dès que nous en saurons plus.");
+        pruefeInfoKarten(Sprache.IT, "sabato 7 agosto 2027", "Aperitivo al castello di Hünegg",
+                "Matrimonio alla Trinkhalle", "Programma provvisorio – possibili modifiche", "Vacanze in Toscana",
+                "Non ancora prenotato – vi faremo sapere appena ne sapremo di più.");
+        pruefeInfoKarten(Sprache.EN, "Saturday 7 August 2027", "Apéro at Hünegg Castle", "Wedding at the Trinkhalle",
+                "Provisional programme – subject to change", "Holiday in Tuscany",
+                "Not booked yet – we’ll let you know as soon as we know more.");
+    }
+
+    private void pruefeInfoKarten(Sprache sprache, String datum, String apero, String hochzeit, String vorlaeufig,
+            String ferien, String unterkunft) throws Exception {
+        HttpResponse<String> seite = browser.get("/?lang=" + sprache.code());
+        assertThat(sektionen(seite)).as(sprache.code()).containsExactly("brautpaar", "apero", "hochzeit", "ferien");
+        assertThat(seite.body()).as(sprache.code()).doesNotContain("??");
+        for (String[] karte : new String[][] {{"apero", apero}, {"hochzeit", hochzeit}}) {
+            assertThat(sektion(seite, karte[0])).as(sprache.code())
+                    .contains(">" + karte[1] + "</h2>", ">" + vorlaeufig + "</p>")
+                    .contains("<time datetime=\"2027-08-07\">" + datum + "</time>");
+        }
+        assertThat(sektion(seite, "ferien")).as(sprache.code())
+                .contains(">" + ferien + "</h2>", ">" + unterkunft + "</dd>")
+                .doesNotContain(vorlaeufig);
+
+        Properties texte = new Properties();
+        String datei = sprache == Sprache.STANDARD ? "/messages.properties" : "/messages_" + sprache.code() + ".properties";
+        try (Reader bundle = new InputStreamReader(getClass().getResourceAsStream(datei), StandardCharsets.UTF_8)) {
+            texte.load(bundle);
+        }
+        List<String> schluessel = texte.stringPropertyNames().stream().filter(k -> k.startsWith("anlass.")).toList();
+        assertThat(schluessel).hasSizeGreaterThan(30);
+        for (String k : schluessel) {
+            String[] teile = k.split("\\.");
+            String ort = teile.length > 2 ? sektion(seite, teile[1]) : seite.body();
+            assertThat(ort).as(sprache.code() + ": " + k).contains(texte.getProperty(k).replace("&", "&amp;"));
+        }
+    }
+
+    @Test
+    void aperoKarteMitProgrammUndKartenlink() throws Exception {
+        gastAngemeldet(Rolle.APERO);
+        assertThat(browser.get("/").body()).doesNotContain("Trinkhalle", "Matten", "Toskana");
+        pruefeProgrammUndLink("apero", "Schloss Hünegg", "Schloss+H%C3%BCnegg+Hilterfingen",
+                "14:00 Empfang im Schlosspark", "14:30 Apéro riche mit regionalen Spezialitäten",
+                "15:30 Gruppenfoto am Seeufer", "17:00 Ende des Apéros");
+    }
+
+    @Test
+    void hochzeitKarteMitProgrammUndKartenlink() throws Exception {
+        gastAngemeldet(Rolle.HOCHZEIT);
+        assertThat(browser.get("/").body()).doesNotContain("Hünegg", "Hilterfingen", "Toskana");
+        pruefeProgrammUndLink("hochzeit", "Trinkhalle Matten", "Trinkhalle+Matten+bei+Interlaken",
+                "18:00 Freie Trauung", "19:00 Nachtessen mit Reden", "21:30 Hochzeitstorte", "22:00 Tanz bis 02:00");
+    }
+
+    private void pruefeProgrammUndLink(String anlass, String ort, String suche, String... programm)
+            throws Exception {
+        String karte = sektion(browser.get("/"), anlass);
+        assertThat(Pattern.compile("<li><time datetime=\"([^\"]+)\">\\1</time>\\s*<span>([^<]+)</span></li>").matcher(karte)
+                .results().map(t -> t.group(1) + " " + t.group(2))).containsExactly(programm);
+        assertThat(karte)
+                .containsPattern("<a class=\"gast-knopf\" href=\""
+                        + Pattern.quote("https://www.google.com/maps/search/?api=1&amp;query=" + suche)
+                        + "\" target=\"_blank\"\\s+rel=\"noopener noreferrer\">")
+                .contains("Karte öffnen<span", ">: " + ort + " (neuer Tab)</span>")
+                .contains("<ul class=\"gast-info__programm\" role=\"list\">");
+    }
+
+    @Test
+    void ferienAlsFaktenlisteOhneKartenlink() throws Exception {
+        gastAngemeldet(Rolle.FERIEN);
+        HttpResponse<String> seite = browser.get("/");
+        assertThat(Pattern.compile("<dt>([^<]+)</dt>\\s*<dd>([^<]+)</dd>").matcher(sektion(seite, "ferien"))
+                .results().map(t -> t.group(1) + ": " + t.group(2).split(" –| über")[0]))
+                .containsExactly("Zeitraum: 9.–16. August 2027", "Unterkunft: Noch nicht gebucht",
+                        "Anreise: Mit dem Auto");
+        assertThat(seite.body()).doesNotContain("google", "_blank", "Borgo", "CHF", "Hünegg", "Trinkhalle");
+    }
+
+    /** Hoechstens 1200 x 800 und 130 KB, nachgeladen, mit Massen im HTML; keine Metadaten. */
+    @Test
+    void anlassFotosSindKleinUndOhneMetadaten() throws Exception {
+        gastAngemeldet(Rolle.APERO, Rolle.HOCHZEIT, Rolle.FERIEN);
+        List<String> bilder = Pattern.compile(
+                        "<img class=\"gast-anlass__foto\" src=\"(/produktion/img/anlass-[a-z]+-[0-9a-f]{32}\\.jpg)\""
+                                + " alt=\"[^\"]+\"\\s+width=\"1200\" height=\"800\" loading=\"lazy\">")
+                .matcher(browser.get("/").body()).results().map(t -> t.group(1)).toList();
+        assertThat(bilder).hasSize(3);
+        for (String pfad : bilder) {
+            pruefeBild(pfad, 1200, 800, 130_000);
         }
     }
 
@@ -377,6 +489,13 @@ class GastSeitenIT {
         assertThat(als("ROLE_ADMINISTRATOR", () -> gastSeite.anker(Bereich.HOCHZEIT))).isEqualTo("hochzeit");
         assertThatThrownBy(() -> als("ROLE_APERO", () -> gastSeite.anker(Bereich.HOCHZEIT)))
                 .isInstanceOf(AccessDeniedException.class);
+
+        assertThat(als("ROLE_FERIEN", () -> gastSeite.anlass(Bereich.FERIEN))).isPresent();
+        assertThat(als("ROLE_WUNSCHLISTE", () -> gastSeite.anlass(Bereich.WUNSCHLISTE))).isEmpty();
+        for (Bereich bereich : List.of(Bereich.APERO, Bereich.HOCHZEIT, Bereich.FERIEN)) {
+            assertThatThrownBy(() -> als("ROLE_WUNSCHLISTE", () -> gastSeite.anlass(bereich))).as(bereich.name())
+                    .isInstanceOf(AccessDeniedException.class);
+        }
     }
 
     @Test
@@ -403,6 +522,13 @@ class GastSeitenIT {
 
     private static List<String> sektionen(HttpResponse<String> seite) {
         return SEKTION.matcher(seite.body()).results().map(t -> t.group(1)).toList();
+    }
+
+    /** HTML einer einzelnen Sektion. */
+    private static String sektion(HttpResponse<String> seite, String anker) {
+        Matcher m = Pattern.compile("<section[^>]* id=\"" + anker + "\".*?</section>", Pattern.DOTALL).matcher(seite.body());
+        assertThat(m.find()).as("Sektion " + anker).isTrue();
+        return m.group();
     }
 
     private GastAnsicht gastAngemeldet(Rolle... rollen) throws Exception {
