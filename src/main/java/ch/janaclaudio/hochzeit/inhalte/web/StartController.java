@@ -17,8 +17,9 @@ import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.resource.ResourceUrlProvider;
 
 /**
- * Gemeinsame Startseite {@code /}: fuer alle Foto, Namen, Datum und Countdown; mit Login dazu Navigation und
- * Sektionen der eigenen Bereiche. {@code /gast} und {@code /gast/{bereich}} (nur angemeldet, Regel in der
+ * Gemeinsame Startseite {@code /}: fuer alle Foto, Namen, Datum und Countdown; mit Login dazu persoenliche
+ * Begruessung, Navigation, Brautpaar und Sektionen der eigenen Bereiche. {@code /gast} und
+ * {@code /gast/{bereich}} (nur angemeldet, Regel in der
  * Sicherheitskonfiguration) fuehren als alte Adressen hierher bzw. zur Sektion; ohne Rolle 403, unbekannter
  * Bereich 404.
  */
@@ -51,9 +52,11 @@ class StartController {
         model.addAttribute("datumIso", ziel.tag().toString());
         model.addAttribute("datum", sprache.datumsformat().format(ziel.tag()));
         model.addAttribute("linkVorschau", new LinkVorschau(adresse, vorschaubild()));
-        // Ohne Login bleibt "bereiche" null: keine Navigation, keine Bereiche, dafuer "Anmelden".
+        // Ohne Login bleiben diese Werte null: keine Navigation, keine Sektionen, dafuer "Anmelden".
         if (konto != null) {
             model.addAttribute("bereiche", seite.bereiche());
+            model.addAttribute("brautpaar", seite.zeigtBrautpaar());
+            model.addAttribute("vorname", seite.vorname().orElse(null));
         }
         return "start";
     }

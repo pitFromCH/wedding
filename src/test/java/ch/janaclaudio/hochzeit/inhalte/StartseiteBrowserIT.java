@@ -4,6 +4,10 @@ import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertTha
 import static org.assertj.core.api.Assertions.assertThat;
 
 import ch.janaclaudio.hochzeit.common.Bereich;
+import ch.janaclaudio.hochzeit.common.Rolle;
+import ch.janaclaudio.hochzeit.common.Sprache;
+import ch.janaclaudio.hochzeit.gaeste.service.GaesteVerwaltung;
+import ch.janaclaudio.hochzeit.gaeste.service.GastDaten;
 import ch.janaclaudio.hochzeit.testbasis.Chromium;
 import ch.janaclaudio.hochzeit.testbasis.MariaDbKontext;
 import ch.janaclaudio.hochzeit.testbasis.Testdaten;
@@ -18,8 +22,11 @@ import com.microsoft.playwright.options.Sizes;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
+import java.util.Set;
 import java.util.regex.Pattern;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
@@ -30,10 +37,16 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.SpringBootTest.WebEnvironment;
 import org.springframework.context.annotation.Import;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.authority.AuthorityUtils;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.crypto.password.PasswordEncoder;
 
 /**
- * Startseite im echten Browser bei 390 px (Story 4.1): {@code js/countdown.js}, {@code js/gast-navigation.js} und
- * das Gewicht des ersten Aufrufs. Die Uhren von Server und Browser stehen auf demselben Zeitpunkt.
+ * Startseite im echten Browser, meist bei 390 px (Stories 4.1, 4.2): {@code js/countdown.js},
+ * {@code js/gast-navigation.js}, Layout und das Gewicht des ersten Aufrufs. Die Uhren
+ * von Server und Browser stehen auf demselben Zeitpunkt.
  */
 @SpringBootTest(
         webEnvironment = WebEnvironment.RANDOM_PORT,
@@ -53,6 +66,12 @@ class StartseiteBrowserIT {
     /** Hoechstens so viele Bytes beim ersten Aufruf: bei 1.6 Mbit/s rund 2 s, plus Verbindungsaufbau unter 3 s. */
     private static final long BUDGET = 400_000;
 
+    /** Anker aller Navigationspunkte in Reihenfolge. */
+    private static final List<String> SEKTIONEN =
+            Stream.concat(Stream.of("brautpaar"), Arrays.stream(Bereich.values()).map(Bereich::pfad)).toList();
+    private static final String GAST_EMAIL = "anna@x.ch";
+    private static final String GAST_PASSWORT = "Sonnenblume-42";
+
     private static Chromium chromium;
 
     @Value("${local.server.port}")
@@ -60,6 +79,15 @@ class StartseiteBrowserIT {
 
     @Autowired
     private StellbareUhr uhr;
+
+    @Autowired
+    private JdbcTemplate jdbc;
+
+    @Autowired
+    private GaesteVerwaltung gaeste;
+
+    @Autowired
+    private PasswordEncoder passwortEncoder;
 
     @BeforeAll
     static void starten() {
@@ -175,18 +203,20 @@ class StartseiteBrowserIT {
     @Test
     void tippenAufBereichSchliesstDasMenueUndZeigtDieSektion() {
         Page seite = angemeldet(chromium.handy());
-        for (Bereich bereich : Bereich.values()) {
+        for (String anker : SEKTIONEN) {
             oeffneMenue(seite);
-            menue(seite).locator("a[href='#" + bereich.pfad() + "']").tap();
+            menue(seite).locator("a[href='#" + anker + "']").tap();
 
             pruefeGeschlossen(seite);
-            assertThat(seite).hasURL(basis() + "/#" + bereich.pfad());
-            Locator titel = seite.locator("#" + bereich.pfad() + "-titel");
+            assertThat(seite).hasURL(basis() + "/#" + anker);
+            Locator titel = seite.locator("#" + anker + "-titel");
             assertThat(titel).isInViewport();
             double unterkante = seite.locator(".gast-navigation").evaluate("e => e.getBoundingClientRect().bottom")
                     instanceof Number n ? n.doubleValue() : 0;
             assertThat(unterkante).as("Navigation klebt oben").isBetween(60.0, 80.0);
-            assertThat(titel.boundingBox().y).as(bereich + " nicht verdeckt").isGreaterThanOrEqualTo(unterkante);
+            assertThat(titel.boundingBox().y).as(anker + " nicht verdeckt").isGreaterThanOrEqualTo(unterkante);
+            // Auch am Seitenende, wo kurze Sektionen den oberen Rand nicht erreichen.
+            pruefeMarkiert(seite, anker);
         }
     }
 
@@ -240,7 +270,140 @@ class StartseiteBrowserIT {
         assertThat(seite.locator("#apero-titel")).isInViewport();
     }
 
+    // -------------------------------------------------- Markierung der aktuellen Sektion
+
+    /** Wer scrollt, sieht genau den Punkt der Sektion am oberen Rand markiert, abwaerts wie aufwaerts. */
+    @Test
+    void scrollenMarkiertGenauDieAktuelleSektionInBeideRichtungen() {
+        Page seite = meldeAn(desktop(600));
+        pruefeMarkiert(seite, null);
+
+        scrolleZu(seite, "brautpaar", 200);
+        pruefeMarkiert(seite, null);
+        List<String> erreichbar = SEKTIONEN.subList(0, 2);
+        for (String anker : erreichbar) {
+            scrolleZu(seite, anker, 0);
+            pruefeMarkiert(seite, anker);
+        }
+        scrolleAnsEnde(seite);
+        pruefeMarkiert(seite, SEKTIONEN.getLast());
+        for (String anker : erreichbar.reversed()) {
+            scrolleZu(seite, anker, 0);
+            pruefeMarkiert(seite, anker);
+        }
+        seite.evaluate("() => window.scrollTo({top: 0, behavior: 'instant'})");
+        pruefeMarkiert(seite, null);
+    }
+
+    @Test
+    void angetipptesZielAmSeitenendeGiltBisZumWegscrollen() {
+        Page seite = meldeAn(desktop(1000));
+        String vorletzte = SEKTIONEN.get(SEKTIONEN.size() - 2);
+        menue(seite).locator("a[href='#" + vorletzte + "']").click();
+        warteAufSeitenende(seite);
+        pruefeMarkiert(seite, vorletzte);
+
+        scrolleZu(seite, "brautpaar", 0);
+        pruefeMarkiert(seite, "brautpaar");
+        scrolleAnsEnde(seite);
+        pruefeMarkiert(seite, SEKTIONEN.getLast());
+    }
+
+    /** Der Sprung kam mitten auf der Seite an: Danach zaehlt am Seitenende die letzte Sektion, nicht das Ziel. */
+    @Test
+    void angekommenesZielGiltAmSeitenendeNichtMehr() {
+        Page seite = desktop(600);
+        meldeGastAn(seite, "Anna", Rolle.WUNSCHLISTE);
+        menue(seite).locator("a[href='#brautpaar']").click();
+        seite.waitForFunction("() => document.getElementById('brautpaar').getBoundingClientRect().top"
+                + " <= document.querySelector('.gast-navigation').getBoundingClientRect().bottom + 1");
+        pruefeMarkiert(seite, "brautpaar");
+
+        scrolleAnsEnde(seite);
+        pruefeMarkiert(seite, "wunschliste");
+    }
+
+    @Test
+    void direktGeladenesZielAmSeitenendeIstMarkiert() {
+        Page seite = meldeAn(desktop(1000));
+        String vorletzte = SEKTIONEN.get(SEKTIONEN.size() - 2);
+        seite.navigate(basis() + "/gast/" + vorletzte);
+        assertThat(seite).hasURL(basis() + "/#" + vorletzte);
+        warteAufSeitenende(seite);
+        pruefeMarkiert(seite, vorletzte);
+    }
+
+    /** Nicht nur ueber die Farbe: Der markierte Punkt ist unterstrichen. */
+    @Test
+    void markierungIstUnterstrichen() {
+        Page seite = meldeAn(desktop(800));
+        seite.navigate(basis() + "/#brautpaar");
+        pruefeMarkiert(seite, "brautpaar");
+        assertThat(menue(seite).locator("[aria-current]")).hasCSS("text-decoration-line", "underline");
+        assertThat(menue(seite).locator("a[href='#apero']")).hasCSS("text-decoration-line", "none");
+    }
+
     // -------------------------------------------------------------- Desktop und quer
+
+    /** Alle Punkte (Admin) auf einer Zeile ab 1200 px, darunter das Klappmenue. */
+    @Test
+    void navigationIstAb1200PixelEinzeiligInAllenSprachen() {
+        Page seite = meldeAn(chromium.handy(o -> o.setViewportSize(1200, 800).setIsMobile(false).setHasTouch(false)));
+        for (Sprache sprache : Sprache.values()) {
+            seite.navigate(basis() + "/?lang=" + sprache.code());
+            assertThat(knopf(seite)).isHidden();
+            assertThat(menue(seite).locator(".gast-navigation__liste a")).hasCount(SEKTIONEN.size() + 1);
+            assertThat(hoehe(seite, ".gast-navigation")).as(sprache.code()).isEqualTo(64);
+            assertThat(seite.evaluate("""
+                    () => {
+                      const alle = [...document.querySelectorAll('.gast-navigation .container > *,'
+                          + ' .gast-navigation__menue > *, .gast-navigation__liste > li')]
+                          .filter(e => e.offsetWidth > 0).map(e => e.getBoundingClientRect());
+                      const rand = document.querySelector('.gast-navigation .container').getBoundingClientRect();
+                      const mitte = r => r.top + r.height / 2;
+                      const marke = document.querySelector('.gast-navigation .gast-marke').getBoundingClientRect();
+                      const liste = document.querySelector('.gast-navigation__liste').getBoundingClientRect();
+                      return alle.every(r => Math.abs(mitte(r) - mitte(alle[0])) < 3 && r.right <= rand.right)
+                          && liste.left >= marke.right;
+                    }""")).as(sprache.code() + " einzeilig").isEqualTo(true);
+            pruefeKeinSeitlichesScrollen(seite, sprache.code());
+        }
+        seite.setViewportSize(1199, 800);
+        assertThat(knopf(seite)).isVisible();
+        assertThat(menue(seite)).isHidden();
+    }
+
+    /** Langer Vorname ohne Leerzeichen: Er bricht um, am Handy und am Desktop, und verdeckt nichts. */
+    @Test
+    void langerVornameBrichtUmOhneSeitlichesScrollen() {
+        for (Page seite : List.of(chromium.handy(), desktop(700))) {
+            meldeGastAn(seite, "W".repeat(100), Rolle.APERO, Rolle.HOCHZEIT, Rolle.FERIEN, Rolle.WUNSCHLISTE);
+            for (Sprache sprache : Sprache.values()) {
+                seite.navigate(basis() + "/?lang=" + sprache.code());
+                Locator gruss = seite.locator(".gast-gruss");
+                assertThat(gruss).containsText("W".repeat(100));
+                pruefeKeinSeitlichesScrollen(seite, sprache.code());
+                assertThat(gruss.boundingBox().y).as(sprache.code())
+                        .isGreaterThanOrEqualTo(hoehe(seite, ".gast-navigation"));
+                var notiz = seite.locator(".gast-notiz").boundingBox();
+                assertThat(notiz.y + notiz.height).as(sprache.code())
+                        .isLessThanOrEqualTo(seite.locator("#brautpaar").boundingBox().y);
+            }
+        }
+    }
+
+    @Test
+    void portraetsAmHandyUntereinanderAmDesktopNebeneinander() {
+        Page handy = angemeldet(chromium.handy());
+        pruefeKeinSeitlichesScrollen(handy, "Handy");
+        var bilder = handy.locator(".gast-portraet__bild");
+        assertThat(bilder.nth(1).boundingBox().y).isGreaterThan(bilder.nth(0).boundingBox().y + 200);
+
+        Page desktop = meldeAn(desktop(800));
+        var gross = desktop.locator(".gast-portraet__bild");
+        assertThat(gross.nth(1).boundingBox().y).isEqualTo(gross.nth(0).boundingBox().y);
+        assertThat(gross.nth(0).boundingBox().width).isBetween(250.0, 360.0);
+    }
 
     /** Mit Login bleibt die Marke in der Navigation, und der Startteil fuellt genau den Rest des Fensters. */
     @Test
@@ -339,6 +502,61 @@ class StartseiteBrowserIT {
         assertThat(seite).hasURL(basis() + "/admin");
         seite.navigate(basis() + "/");
         return seite;
+    }
+
+    /** Meldet einen neuen Gast an; andere Gaeste werden vorher geloescht. */
+    private void meldeGastAn(Page seite, String vorname, Rolle... rollen) {
+        uhr.stelle(ZIEL.minus(Duration.ofDays(9)));
+        Testdaten.leereGaeste(jdbc);
+        SecurityContextHolder.getContext().setAuthentication(UsernamePasswordAuthenticationToken.authenticated(
+                Testdaten.ADMIN_EMAIL, null, AuthorityUtils.createAuthorityList("ROLE_ADMINISTRATOR")));
+        try {
+            gaeste.erfassen(new GastDaten("Muster", vorname, GAST_EMAIL, Set.of(rollen), Sprache.DE));
+        } finally {
+            SecurityContextHolder.clearContext();
+        }
+        jdbc.update("UPDATE konto SET passwort_hash = ? WHERE email = ?", passwortEncoder.encode(GAST_PASSWORT),
+                GAST_EMAIL);
+        Chromium.anmelden(seite, basis(), GAST_EMAIL, GAST_PASSWORT);
+        assertThat(seite).hasURL(basis() + "/");
+    }
+
+    /** Genau dieser Navigationspunkt traegt {@code aria-current}, mit {@code null} keiner. */
+    private static void pruefeMarkiert(Page seite, String anker) {
+        Locator markiert = menue(seite).locator("[aria-current]");
+        if (anker == null) {
+            assertThat(markiert).hasCount(0);
+        } else {
+            assertThat(markiert).hasCount(1);
+            assertThat(markiert).hasAttribute("href", "#" + anker);
+            assertThat(markiert).hasAttribute("aria-current", "location");
+        }
+    }
+
+    /** Scrollt wie von Hand (ohne Sprungziel), bis die Sektion {@code abstand} px unter der Navigation steht. */
+    private static void scrolleZu(Page seite, String anker, int abstand) {
+        seite.evaluate("([id, abstand]) => window.scrollTo({behavior: 'instant', top: window.scrollY - abstand"
+                + " + document.getElementById(id).getBoundingClientRect().top"
+                + " - document.querySelector('.gast-navigation').offsetHeight})", List.of(anker, abstand));
+    }
+
+    private static void warteAufSeitenende(Page seite) {
+        seite.waitForFunction("() => window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 2");
+    }
+
+    private static void scrolleAnsEnde(Page seite) {
+        seite.evaluate("() => window.scrollTo({behavior: 'instant', top: document.documentElement.scrollHeight})");
+    }
+
+    /** {@code html} schneidet Ueberlauf ab (overflow-x: clip), darum zaehlt die Breite des Inhalts. */
+    private static void pruefeKeinSeitlichesScrollen(Page seite, String fall) {
+        assertThat(seite.evaluate("""
+                () => [...document.querySelectorAll('.gast-navigation > *, main *, .gast-fuss *')]
+                    .filter(e => !e.closest('.gast-start__foto'))
+                    .filter(e => e.getBoundingClientRect().right > document.documentElement.clientWidth + 0.5)
+                    .map(e => e.className || e.tagName).join()""")).as(fall + ": ragt rechts hinaus").isEqualTo("");
+        assertThat(seite.evaluate("() => document.documentElement.scrollWidth <= document.documentElement.clientWidth"))
+                .as(fall + ": seitliches Scrollen").isEqualTo(true);
     }
 
     private static Locator menue(Page seite) {

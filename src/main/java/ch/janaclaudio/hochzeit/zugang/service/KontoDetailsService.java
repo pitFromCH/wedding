@@ -45,7 +45,7 @@ public class KontoDetailsService implements UserDetailsService {
      * programmatische Anmeldung, damit die {@code SessionRegistry} dieselben Principals sieht.
      */
     static UserDetails benutzer(Konto konto) {
-        return new KontoBenutzer(konto.getEmail(), konto.getPasswortHash(),
+        return new KontoBenutzer(konto.getId(), konto.getEmail(), konto.getPasswortHash(),
                 konto.getRollen().stream()
                         .map(rolle -> new SimpleGrantedAuthority(ROLLEN_PRAEFIX + rolle.name()))
                         .toList(),

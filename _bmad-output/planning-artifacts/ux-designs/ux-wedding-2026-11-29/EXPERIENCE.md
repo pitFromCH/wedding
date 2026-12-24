@@ -142,7 +142,7 @@ Verhaltensregeln. Visuelle Spezifikation in `DESIGN.md › Components` (gleiche 
 
 | Komponente | Einsatz | Verhalten |
 |---|---|---|
-| guest-navbar | Gäste-Seite | transparent über Hero, ab 200 px Scroll fest; ab 300 px beim Runterscrollen ausblenden, beim Hochscrollen einblenden (V1); Klick scrollt weich mit Versatz; mobiles Menü schliesst nach Klick. |
+| guest-navbar | Gäste-Seite | immer sichtbar, ohne Animation (Entscheid Peter, 2026-12-24); der aktuelle Bereich ist beim Scrollen markiert (`aria-current`); Klick scrollt weich mit Versatz; mobiles Menü schliesst nach Klick. |
 | guest-lang-switch | überall (auch Login, Fehlerseiten, Homepage) | Wechsel lädt die Seite in der Sprache neu, ungespeicherte Formulareingaben bleiben erhalten (V1-Verhalten) `[ASSUMPTION: via Formular-Repost bzw. sessionStorage]`; Wahl per Cookie gemerkt (FR-3). |
 | guest-info-card | Apéro, Hochzeit, Ferien | „Karte öffnen“ öffnet externen Kartendienst im neuen Tab `[ASSUMPTION: Google-Maps-Link wie V1 – bewusst gewählt]`; „Jetzt antworten“ scrollt zur Rückmeldung. |
 | guest-rsvp-card | Rückmeldung | pro berechtigtem Anlass Zusage/Absage-Pillen; **eine** Personenzahl 1–10 für den Haushalt (gilt für alle Anlässe), ausgeblendet wenn alle Anlässe abgesagt; Bemerkung optional (max. 500 Zeichen) mit Hinweis „z. B. andere Personenzahl je Anlass, Allergien“; Senden speichert alles zusammen. Nicht beantwortete Anlässe bleiben „offen“ `[ASSUMPTION: Teil-Antworten erlaubt]`. Nach Anmeldeschluss nur Anzeige + Hinweis (FR-19). |
@@ -255,7 +255,7 @@ Ziel: **WCAG 2.2 AA** für Gästebereich und Admin `[ASSUMPTION: Addendum forder
 | < 576 px (Handy) | Top-Navigation mit Hamburger; Tabellen horizontal scrollbar, Namensspalte fixiert; Seitenpanel als Vollbild-Offcanvas; Mehrspalter gestapelt; Filter-Tabs horizontal scrollbar | Basis-Layout: eine Spalte; Startseite Foto oben (58 svh) mit weichem Übergang, Countdown vier Kacheln in einer Reihe; *(V1, noch nicht migriert:* Hero 54 px*)*; Galerie 2 Spalten, Auswahlleiste unten fixiert |
 | 576–991 px | wie Handy, mehr Luft | Galerie 3 Spalten ab 768 px; *(V1, noch nicht migriert:* Hero 85 px*)*; Startseite ab 900 px Foto links / Text rechts |
 | 992–1279 px | Sidebar sichtbar `[ASSUMPTION: ab lg]`; Seitenpanel weiterhin als Offcanvas; Versand-Karten gestapelt | Anlass-Sektionen zweispaltig im Zickzack; Galerie 4 Spalten |
-| ≥ 1280 px | **Zielbreite**: Sidebar + Inhalt bis `{spacing.admin-content-max}`, Seitenpanel neben der Liste, Versand zweispaltig | Navbar transparent über Hero ab 1200 px |
+| ≥ 1280 px | **Zielbreite**: Sidebar + Inhalt bis `{spacing.admin-content-max}`, Seitenpanel neben der Liste, Versand zweispaltig | Navbar ausgeklappt ab 1200 px |
 
 Browser: aktuelle Chrome, Safari (inkl. iOS), Firefox, Edge (NFR-6). Seiten < 3 s über Mobilfunk (NFR-12): verkleinerte Bilder, PhotoSwipe nachgeladen, nur benötigte Schriftschnitte, kein Slider.
 

@@ -264,6 +264,10 @@ class RollenmatrixIT {
             assertThat(html.contains("href=\"#" + bereich.pfad() + "\"")).as(bereich + " bei " + erlaubt)
                     .isEqualTo(erlaubt.contains(bereich));
         }
+        // Die Kurzvorstellung (Story 4.2) steht ab einer beliebigen Rolle da.
+        for (String brautpaar : new String[] {"id=\"brautpaar\"", "href=\"#brautpaar\""}) {
+            assertThat(html.contains(brautpaar)).as(brautpaar + " bei " + erlaubt).isEqualTo(!erlaubt.isEmpty());
+        }
     }
 
     /** Jeder Bereich x jede Rolle, ohne Rolle, anonym; neue Werte in beiden Enums laufen von selbst mit. */

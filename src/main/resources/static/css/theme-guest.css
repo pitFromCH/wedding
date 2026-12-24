@@ -160,12 +160,16 @@
   --guest-tap-min: 44px;
   --guest-focus-width: 2px;
   --guest-text-max: 720px;
+  --guest-portrait-max: 360px;
   --guest-nav-height: 64px;                  /* Navigation mit Login, zugleich Versatz der Sprungziele */
 
   /* ---------- Tiefe, Bild, Bewegung ---------- */
   --guest-shadow: 0 10px 24px -18px rgba(60, 40, 20, 0.45);
   --guest-shadow-card: 0 18px 40px -26px rgba(60, 40, 20, 0.45);
   --guest-photo-position: 47% 55%;
+  --guest-portrait-filter: sepia(0.08);      /* nur Portraets, nie das Startfoto */
+  --guest-portrait-shadow: 0 0 0 6px var(--guest-bg), 0 0 0 7px var(--guest-accent),
+    0 18px 40px rgba(60, 40, 20, 0.18);      /* Abstand, Goldring, Schatten */
   --guest-ease: cubic-bezier(0.2, 0.7, 0.2, 1);
   --guest-rise-duration: 1.2s;
   --guest-settle-duration: 2.4s;

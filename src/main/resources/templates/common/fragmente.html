@@ -21,9 +21,10 @@
     </svg>
 </div>
 
-<!--/* guest-navbar der Startseite mit Login: Marke, eigene Bereiche (Anker), "Admin", Sprachen, Abmelden.
-     Unter 992 px klappt das Menue ueber den Inhalt; js/gast-navigation.js schliesst es wieder. */-->
-<header th:fragment="gast-navigation(bereiche)" class="gast-navigation navbar navbar-expand-lg">
+<!--/* guest-navbar der Startseite mit Login: Marke, "Brautpaar" und eigene Bereiche (Anker), "Admin", Sprachen,
+     Abmelden. Unter 1200 px klappt das Menue ueber den Inhalt; js/gast-navigation.js schliesst es wieder und markiert
+     den Punkt der aktuellen Sektion (aria-current). */-->
+<header th:fragment="gast-navigation(bereiche, brautpaar)" class="gast-navigation navbar navbar-expand-xl">
     <div class="container">
         <a class="gast-marke" th:href="@{/}" th:text="#{marke.namen}"></a>
         <button class="gast-navigation__knopf navbar-toggler" type="button" data-bs-toggle="collapse"
@@ -37,6 +38,9 @@
         <div class="gast-navigation__menue collapse navbar-collapse" id="gast-menue">
             <nav th:unless="${#lists.isEmpty(bereiche)}" th:aria-label="#{navigation.bereiche}">
                 <ul class="gast-navigation__liste">
+                    <li th:if="${brautpaar}">
+                        <a class="gast-navigation__link" href="#brautpaar" th:text="#{gast.brautpaar}"></a>
+                    </li>
                     <li th:each="b : ${bereiche}">
                         <a class="gast-navigation__link" th:href="|#${b.pfad()}|"
                            th:text="#{${'gast.bereich.' + b.pfad()}}"></a>

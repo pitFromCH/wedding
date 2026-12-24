@@ -1,7 +1,8 @@
 <!DOCTYPE html>
 <!--/* Gemeinsame Startseite (Story 4.1). Fuer alle: Foto, Namen, Datum, Countdown. Ohne Login folgt "Anmelden"; mit Login
-     (Modell: bereiche, nur freigeschaltete in Reihenfolge) zeigt das Layout die Navigation, darunter stehen die eigenen
-     Bereiche. Countdown: Phase serverseitig (VORHER/HEUTE/DANACH), Ticken in js/countdown.js ueber data-*. */-->
+     (Modell: bereiche, nur freigeschaltete in Reihenfolge) zeigt das Layout die Navigation, darunter stehen "Brautpaar"
+     (ab einer Rolle) und die eigenen Bereiche. Gaeste mit Haushalt (vorname) werden mit Namen begruesst.
+     Countdown: Phase serverseitig (VORHER/HEUTE/DANACH), Ticken in js/countdown.js ueber data-*. */-->
 <html th:replace="~{common/layout-gast :: seite(~{::title}, ~{::main})}">
 <head>
     <title th:text="|#{marke.namen} – #{start.eyebrow}|"></title>
@@ -22,7 +23,8 @@
         </figure>
 
         <section class="gast-start__text" aria-labelledby="namen">
-            <p class="gast-eyebrow" th:text="#{start.eyebrow}"></p>
+            <p th:if="${vorname == null}" class="gast-eyebrow" th:text="#{start.eyebrow}"></p>
+            <p th:if="${vorname != null}" class="gast-gruss" th:text="#{gast.willkommen(${vorname})}"></p>
             <h1 class="gast-namen" id="namen"><span th:text="#{marke.braut}"></span><span class="gast-namen__und"
                     th:text="#{marke.und}"></span><span th:text="#{marke.braeutigam}"></span></h1>
             <div th:replace="~{common/fragmente :: ornament}"></div>
@@ -60,6 +62,33 @@
             </th:block>
         </section>
     </div>
+
+    <section th:if="${brautpaar}" class="gast-sektion gast-brautpaar" id="brautpaar" aria-labelledby="brautpaar-titel">
+        <div class="container">
+            <h2 class="gast-titel" id="brautpaar-titel" th:text="#{gast.brautpaar}"></h2>
+            <div class="gast-brautpaar__personen">
+                <div class="gast-portraet">
+                    <div class="gast-portraet__bild">
+                        <img th:src="@{/img/portraet-jana.jpg}" th:alt="#{brautpaar.foto.alt(#{marke.braut})}"
+                             width="720" height="720" loading="lazy">
+                    </div>
+                    <p class="gast-portraet__rolle" th:text="#{brautpaar.braut.rolle}"></p>
+                    <h3 class="gast-portraet__name" th:text="#{marke.braut}"></h3>
+                    <p class="gast-portraet__text" th:text="#{brautpaar.braut.text}"></p>
+                </div>
+                <span class="gast-brautpaar__und" aria-hidden="true" th:text="#{marke.und}"></span>
+                <div class="gast-portraet">
+                    <div class="gast-portraet__bild">
+                        <img th:src="@{/img/portraet-claudio.jpg}" th:alt="#{brautpaar.foto.alt(#{marke.braeutigam})}"
+                             width="720" height="720" loading="lazy">
+                    </div>
+                    <p class="gast-portraet__rolle" th:text="#{brautpaar.braeutigam.rolle}"></p>
+                    <h3 class="gast-portraet__name" th:text="#{marke.braeutigam}"></h3>
+                    <p class="gast-portraet__text" th:text="#{brautpaar.braeutigam.text}"></p>
+                </div>
+            </div>
+        </div>
+    </section>
 
     <section th:each="b : ${bereiche}" class="gast-sektion gast-bereich" th:id="${b.pfad()}"
              th:aria-labelledby="|${b.pfad()}-titel|">

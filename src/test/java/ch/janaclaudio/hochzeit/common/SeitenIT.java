@@ -369,6 +369,7 @@ class SeitenIT {
         for (Bereich bereich : Bereich.values()) {
             assertThat(html).doesNotContain("\"" + bereich.pfad(), "#" + bereich.pfad());
         }
+        assertThat(html).doesNotContainIgnoringCase("brautpaar").doesNotContain("portraet", "gast-gruss", "Willkommen");
     }
 
     /** Orte bleiben ohne Login privat, auch in title, Meta-Angaben und Alternativtext (ganzes HTML). */

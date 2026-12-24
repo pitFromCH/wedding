@@ -65,3 +65,11 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-4-1-oeffentliche-homepage-mit-countdown.md`
   summary: Vor dem Go-live entscheiden, ob Suchmaschinen die öffentliche Startseite aufnehmen dürfen (`robots`-Angabe im Gäste-Layout), und das testen.
   evidence: Nur `vorschau.html` hat `noindex`; der Prototyp V1 hatte `noindex, nofollow` mit der Empfehlung, es in Produktion beizubehalten. Die Startseite zeigt Namen, Datum und Foto.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-4-2-begruessung-und-kurzvorstellung.md`
+  summary: Porträts und Texte der Kurzvorstellung vor dem Go-live durch die endgültigen von Jana und Claudio ersetzen (`portraet-jana.jpg`, `portraet-claudio.jpg`, `brautpaar.*` in vier Sprachen).
+  evidence: Story 4.2 verwendet auf Entscheid von Peter (2026-12-24) die älteren Porträts und die erfundenen Texte aus Prototyp V1 als Platzhalter.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-4-2-begruessung-und-kurzvorstellung.md`
+  summary: Vor Story 5.2 den Platz in der Navigation neu messen; „Rückmeldung“ passt bei 1200 px voraussichtlich nur mit engeren Abständen oder höherem Umbruchpunkt.
+  evidence: Messung bei der Umsetzung von 4.2: Beim Admin auf Französisch sind bei 1200 px noch rund 107 px frei. `StartseiteBrowserIT.navigationIstAb1200PixelEinzeiligInAllenSprachen` prüft nur die heutigen Punkte.

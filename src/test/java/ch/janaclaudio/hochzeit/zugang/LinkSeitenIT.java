@@ -218,10 +218,11 @@ class LinkSeitenIT {
         assertThat(start.statusCode()).isEqualTo(200);
         assertThat(start.body())
                 .contains("<title>Jana &amp; Claudio – Wir heiraten</title>")
+                .contains("<p class=\"gast-gruss\">Willkommen, Anna!</p>")
                 .contains(">Schön, dass ihr da seid!</p>")
                 .contains("action=\"/produktion/logout\"")
                 .contains(">Abmelden</button>")
-                .doesNotContain("??");
+                .doesNotContain("gast-eyebrow", "??");
         assertThat(csrf(start)).as("neues CSRF-Token nach der Anmeldung").isNotEqualTo(csrf(seite));
 
         assertThat(passwortEncoder.matches(PASSWORT, passwortHash(anna.konto()))).isTrue();

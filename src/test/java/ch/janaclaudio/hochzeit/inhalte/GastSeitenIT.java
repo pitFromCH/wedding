@@ -9,13 +9,20 @@ import ch.janaclaudio.hochzeit.common.Bereich;
 import ch.janaclaudio.hochzeit.common.Browser;
 import ch.janaclaudio.hochzeit.common.Rolle;
 import ch.janaclaudio.hochzeit.common.Sprache;
+import ch.janaclaudio.hochzeit.gaeste.service.EigenerHaushalt;
 import ch.janaclaudio.hochzeit.gaeste.service.GaesteVerwaltung;
+import ch.janaclaudio.hochzeit.gaeste.service.GastAnsicht;
 import ch.janaclaudio.hochzeit.gaeste.service.GastDaten;
 import ch.janaclaudio.hochzeit.inhalte.service.GastSeite;
 import ch.janaclaudio.hochzeit.testbasis.MariaDbKontext;
 import ch.janaclaudio.hochzeit.testbasis.Testdaten;
+import java.awt.image.BufferedImage;
+import java.io.ByteArrayInputStream;
 import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
@@ -23,6 +30,8 @@ import java.util.Set;
 import java.util.function.Supplier;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.Stream;
+import javax.imageio.ImageIO;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -32,14 +41,16 @@ import org.springframework.boot.test.context.SpringBootTest.WebEnvironment;
 import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.authentication.AnonymousAuthenticationToken;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.authority.AuthorityUtils;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
 /**
- * Startseite mit Login ueber echtes HTTP unter {@code /produktion} (Stories 3.3, 4.1): Navigation und Sektionen nur
- * fuer eigene Bereiche, Direktaufruf eines Bereichs (302/403/404/Login), Gaesteansicht des Admins,
+ * Startseite mit Login ueber echtes HTTP unter {@code /produktion} (Stories 3.3, 4.1, 4.2): persoenliche Begruessung,
+ * Kurzvorstellung des Brautpaars, Navigation und Sektionen nur fuer eigene Bereiche,
+ * Direktaufruf eines Bereichs (302/403/404/Login), Gaesteansicht des Admins,
  * Texte auf Franzoesisch und die Pruefung direkt am Service.
  */
 @SpringBootTest(
@@ -76,6 +87,9 @@ class GastSeitenIT {
     @Autowired
     private GastSeite gastSeite;
 
+    @Autowired
+    private EigenerHaushalt eigenerHaushalt;
+
     private Browser browser;
 
     @BeforeEach
@@ -93,8 +107,8 @@ class GastSeitenIT {
         HttpResponse<String> seite = browser.get("/");
 
         assertThat(seite.statusCode()).isEqualTo(200);
-        assertThat(navigation(seite)).containsExactly("apero=Apéro", "wunschliste=Wünsche");
-        assertThat(sektionen(seite)).containsExactly("apero", "wunschliste");
+        assertThat(navigation(seite)).containsExactly("brautpaar=Brautpaar", "apero=Apéro", "wunschliste=Wünsche");
+        assertThat(sektionen(seite)).containsExactly("brautpaar", "apero", "wunschliste");
         assertThat(seite.body())
                 .contains("id=\"apero-titel\">Apéro</h2>", "id=\"wunschliste-titel\">Wünsche</h2>")
                 .contains(">Hier findet ihr bald mehr.</p>")
@@ -132,7 +146,9 @@ class GastSeitenIT {
         assertThat(sektionen(seite)).isEmpty();
         assertThat(seite.body())
                 .contains("<h1 class=\"gast-namen\"", "id=\"countdown\"", OHNE_BEREICH, "gast-navigation__abmelden")
-                .doesNotContain("gast-navigation__liste", "Hier findet ihr bald mehr.", "/produktion/login", "??");
+                .contains("<p class=\"gast-gruss\">Willkommen, Anna!</p>")
+                .doesNotContain("gast-eyebrow", "rautpaar", "portraet", "gast-navigation__liste")
+                .doesNotContain("Hier findet ihr bald mehr.", "/produktion/login", "??");
         for (Bereich bereich : Bereich.values()) {
             assertThat(seite.body()).doesNotContain("\"" + bereich.pfad(), "#" + bereich.pfad());
         }
@@ -142,7 +158,7 @@ class GastSeitenIT {
     void gewaehlteSpracheFranzoesisch() throws Exception {
         gastAngemeldet(Rolle.HOCHZEIT);
         HttpResponse<String> seite = browser.get("/?lang=fr");
-        assertThat(navigation(seite)).containsExactly("hochzeit=Mariage");
+        assertThat(navigation(seite)).containsExactly("brautpaar=Les mariés", "hochzeit=Mariage");
         assertThat(seite.body())
                 .contains("<html lang=\"fr-CH\"", ">Nous sommes ravis que vous soyez là !</p>", "id=\"hochzeit-titel\">Mariage</h2>")
                 .contains(">Vous en saurez bientôt plus ici.</p>", ">Se déconnecter</button>")
@@ -156,6 +172,97 @@ class GastSeitenIT {
         anmelden(EMAIL, PASSWORT);
         assertThat(browser.get("/?lang=fr").body())
                 .contains("Aucune rubrique n’est encore accessible pour vous. Contactez-nous si cela vous surprend.");
+    }
+
+    // ------------------------------------------- Begruessung und Kurzvorstellung (Story 4.2)
+
+    @Test
+    void begruessungUndBrautpaarInAllenVierSprachen() throws Exception {
+        gastAngemeldet(Rolle.WUNSCHLISTE);
+        pruefeBrautpaar("de", "Willkommen, Anna!", "Brautpaar", "Porträt von ",
+                "Die Braut", "Lacht am lautesten, plant am liebsten Reisen und findet überall ein Café mit Aussicht.",
+                "Der Bräutigam", "Ruhig, neugierig und immer mit einer Thermoskanne Tee im Rucksack – für alle Fälle.");
+        pruefeBrautpaar("fr", "Bienvenue, Anna\u00a0!", "Les mariés", "Portrait de ",
+                "La mariée", "Rit le plus fort, adore planifier les voyages et trouve partout un café avec vue.",
+                "Le marié", "Calme, curieux et toujours un thermos de thé dans le sac à dos – au cas où.");
+        pruefeBrautpaar("it", "Un caloroso benvenuto, Anna!", "Gli sposi", "Ritratto di ",
+                "La sposa", "Ride più forte di tutti, adora pianificare viaggi e trova ovunque un caffè con vista.",
+                "Lo sposo", "Tranquillo, curioso e sempre con un thermos di tè nello zaino, per ogni evenienza.");
+        pruefeBrautpaar("en", "Welcome, Anna!", "The couple", "Portrait of ",
+                "The bride", "Laughs the loudest, loves planning trips and finds a café with a view wherever she goes.",
+                "The groom", "Calm, curious and always with a thermos of tea in his backpack – just in case.");
+    }
+
+    private void pruefeBrautpaar(String sprache, String gruss, String titel, String alt, String braut, String brautText,
+            String braeutigam, String braeutigamText) throws Exception {
+        HttpResponse<String> seite = browser.get("/?lang=" + sprache);
+        assertThat(sektionen(seite)).as(sprache).containsExactly("brautpaar", "wunschliste");
+        assertThat(navigation(seite)).as(sprache).first().isEqualTo("brautpaar=" + titel);
+        assertThat(seite.body()).as(sprache)
+                .contains("<p class=\"gast-gruss\">" + gruss + "</p>", "id=\"brautpaar-titel\">" + titel + "</h2>")
+                .containsPattern(portraet("jana", alt + "Jana", braut, "Jana", brautText))
+                .containsPattern(portraet("claudio", alt + "Claudio", braeutigam, "Claudio", braeutigamText))
+                .doesNotContain("gast-eyebrow", "??");
+        String kopf = seite.body().substring(0, seite.body().indexOf("</head>"));
+        assertThat(kopf).as(sprache).contains("<title>", "og:title").doesNotContain("Anna");
+    }
+
+    /** Bild, Alternativtext, Rolle, Name und Text in dieser Reihenfolge im selben {@code gast-portraet}-Block. */
+    private static Pattern portraet(String bild, String alt, String rolle, String name, String text) {
+        String imBlock = "(?:(?!class=\"gast-portraet\").)*?";
+        return Pattern.compile("class=\"gast-portraet\">" + imBlock
+                + "/img/portraet-" + bild + "-[0-9a-f]{32}\\.jpg\" alt=\"" + Pattern.quote(alt) + "\"" + imBlock
+                + Pattern.quote(">" + rolle + "</p>") + imBlock
+                + Pattern.quote(">" + name + "</h3>") + imBlock
+                + Pattern.quote(">" + text + "</p>"), Pattern.DOTALL);
+    }
+
+    @Test
+    void geaenderterVornameErscheintBeimNaechstenAufrufUnveraendertAlsText() throws Exception {
+        GastAnsicht anna = gastAngemeldet(Rolle.APERO);
+        assertThat(browser.get("/").body()).contains(">Willkommen, Anna!</p>");
+
+        als("ROLE_ADMINISTRATOR", () -> gaeste.aendern(anna.id(), anna.haushaltVersion(), anna.kontoVersion(),
+                new GastDaten("Muster", "<b>Zoë</b> {0} d’Arc 'x'", EMAIL, Set.of(Rolle.APERO), Sprache.DE)));
+        assertThat(browser.get("/").body())
+                .contains("<p class=\"gast-gruss\">Willkommen, &lt;b&gt;Zoë&lt;/b&gt; {0} d’Arc &#39;x&#39;!</p>")
+                .doesNotContain("Anna", "<b>");
+    }
+
+    @Test
+    void jedesKontoSiehtNurDenEigenenVornamen() throws Exception {
+        als("ROLE_ADMINISTRATOR", () -> gaeste.erfassen(
+                new GastDaten("Beispiel", "Bruno", "bruno@x.ch", Set.of(Rolle.APERO), Sprache.DE)));
+        gastAngemeldet(Rolle.APERO);
+        assertThat(browser.get("/").body()).contains(">Willkommen, Anna!</p>").doesNotContain("Bruno");
+
+        jdbc.update("UPDATE konto SET passwort_hash = ? WHERE email = ?", passwortEncoder.encode(PASSWORT), "bruno@x.ch");
+        browser = Browser.http(port, KONTEXT);
+        anmelden("bruno@x.ch", PASSWORT);
+        assertThat(browser.get("/").body()).contains(">Willkommen, Bruno!</p>").doesNotContain("Anna");
+    }
+
+    /** Hoechstens 720 x 720 und 80 KB, nachgeladen, mit Massen im HTML; keine Metadaten (EXIF, XMP, IPTC). */
+    @Test
+    void portraetsSindKleinUndOhneMetadaten() throws Exception {
+        gastAngemeldet(Rolle.APERO);
+        List<String> bilder = Pattern.compile(
+                        "<img src=\"(/produktion/img/portraet-(?:jana|claudio)-[0-9a-f]{32}\\.jpg)\" alt=\"[^\"]+\"\\s+"
+                                + "width=\"720\" height=\"720\" loading=\"lazy\">")
+                .matcher(browser.get("/").body()).results().map(t -> t.group(1)).toList();
+        assertThat(bilder).hasSize(2);
+        for (String pfad : bilder) {
+            HttpResponse<byte[]> antwort = HttpClient.newHttpClient().send(
+                    HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + pfad)).build(),
+                    HttpResponse.BodyHandlers.ofByteArray());
+            assertThat(antwort.statusCode()).as(pfad).isEqualTo(200);
+            assertThat(antwort.body().length).as(pfad).isLessThanOrEqualTo(80_000);
+            assertThat(new String(antwort.body(), StandardCharsets.ISO_8859_1)).as(pfad)
+                    .doesNotContain("Exif", "http://ns.adobe.com", "Photoshop");
+            BufferedImage bild = ImageIO.read(new ByteArrayInputStream(antwort.body()));
+            assertThat(bild.getWidth()).as(pfad).isEqualTo(720);
+            assertThat(bild.getHeight()).as(pfad).isEqualTo(720);
+        }
     }
 
     @Test
@@ -247,7 +354,8 @@ class GastSeitenIT {
                 .containsPattern("href=\"/produktion/\">\\s*<span class=\"nav-link-title\">Gästeansicht</span>")
                 .contains("href=\"/produktion/\">Zur Gästeansicht</a>");
 
-        List<String> alle = Arrays.stream(Bereich.values()).map(Bereich::pfad).toList();
+        List<String> alle = Stream.concat(Stream.of("brautpaar"), Arrays.stream(Bereich.values()).map(Bereich::pfad))
+                .toList();
         for (Sprache sprache : Sprache.values()) {
             HttpResponse<String> seite = browser.get("/?lang=" + sprache.code());
             assertThat(seite.statusCode()).isEqualTo(200);
@@ -255,7 +363,8 @@ class GastSeitenIT {
             assertThat(navigation(seite)).as(sprache.code()).hasSameSizeAs(alle);
             assertThat(seite.body()).as(sprache.code())
                     .contains("href=\"/produktion/admin\" lang=\"de-CH\">Admin</a>", ADMIN_HINWEIS)
-                    .doesNotContain("??");
+                    .contains("<p class=\"gast-eyebrow\">")
+                    .doesNotContain("gast-gruss", "??");
         }
         assertThat(ort(browser.get("/gast/ferien"))).isEqualTo(KONTEXT + "/#ferien");
     }
@@ -270,6 +379,21 @@ class GastSeitenIT {
                 .isInstanceOf(AccessDeniedException.class);
     }
 
+    @Test
+    void vornameNurMitAnmeldungUndLeerOhneHaushalt() {
+        assertThat(als("ROLE_APERO", eigenerHaushalt::vorname)).isEmpty();
+
+        SecurityContextHolder.getContext().setAuthentication(new AnonymousAuthenticationToken(
+                "schluessel", "anonymousUser", AuthorityUtils.createAuthorityList("ROLE_ANONYMOUS")));
+        try {
+            assertThatThrownBy(eigenerHaushalt::vorname).isInstanceOf(AccessDeniedException.class);
+            assertThatThrownBy(gastSeite::vorname).isInstanceOf(AccessDeniedException.class);
+            assertThatThrownBy(gastSeite::zeigtBrautpaar).isInstanceOf(AccessDeniedException.class);
+        } finally {
+            SecurityContextHolder.clearContext();
+        }
+    }
+
     // ------------------------------------------------------------- Hilfen
 
     /** Navigationspunkte als {@code anker=Text}. */
@@ -281,20 +405,22 @@ class GastSeitenIT {
         return SEKTION.matcher(seite.body()).results().map(t -> t.group(1)).toList();
     }
 
-    private void gastAngemeldet(Rolle... rollen) throws Exception {
-        gast(rollen);
+    private GastAnsicht gastAngemeldet(Rolle... rollen) throws Exception {
+        GastAnsicht gast = gast(rollen);
         assertThat(ort(anmelden(EMAIL, PASSWORT))).isEqualTo(KONTEXT + "/");
+        return gast;
     }
 
     /** Gast mit Passwort; ohne Rolle wird die (beim Erfassen noetige) Rolle danach entfernt. */
-    private void gast(Rolle... rollen) {
+    private GastAnsicht gast(Rolle... rollen) {
         Set<Rolle> erfasst = rollen.length == 0 ? Set.of(Rolle.APERO) : Set.of(rollen);
-        als("ROLE_ADMINISTRATOR",
+        GastAnsicht gast = als("ROLE_ADMINISTRATOR",
                 () -> gaeste.erfassen(new GastDaten("Muster", "Anna", EMAIL, erfasst, Sprache.DE)));
         jdbc.update("UPDATE konto SET passwort_hash = ? WHERE email = ?", passwortEncoder.encode(PASSWORT), EMAIL);
         if (rollen.length == 0) {
             jdbc.update("DELETE FROM konto_rolle WHERE konto_id IN (SELECT id FROM konto WHERE email = ?)", EMAIL);
         }
+        return gast;
     }
 
     private HttpResponse<String> anmelden(String email, String passwort) throws Exception {
