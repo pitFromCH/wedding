@@ -16,6 +16,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
+import java.util.stream.Collectors;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -79,11 +80,11 @@ class RollenmatrixIT {
         NUR_MIT_GATE,
         /** Oeffentliche Link-Seite (Story 3.2), mit unbekanntem Token fuer alle 410. */
         LINK_OEFFENTLICH,
-        /** Nur angemeldet: anonym zum Login, Gast ohne Rolle und ADMINISTRATOR 200. */
-        ANGEMELDET,
+        /** Alte Adresse der Gaeste-Seite: anonym zum Login, Gast ohne Rolle und ADMINISTRATOR 302 auf {@code /}. */
+        ALTE_ADRESSE,
         /**
-         * Bereich der Gaeste-Seite (Story 3.3): anonym zum Login, Gast ohne Rolle 403, ADMINISTRATOR 302
-         * zur Sektion. Jeden Bereich mit jeder Rolle prueft {@link #jederBereichMitJederRolle()}.
+         * Alte Adresse eines Bereichs (Story 3.3): anonym zum Login, Gast ohne Rolle 403, ADMINISTRATOR 302
+         * zur Sektion der Startseite. Jeden Bereich mit jeder Rolle prueft {@link #jederBereichMitJederRolle()}.
          */
         BEREICH
     }
@@ -101,7 +102,7 @@ class RollenmatrixIT {
         ROUTEN.put("POST /passwort-vergessen", Zugriff.OEFFENTLICH);
         ROUTEN.put("GET /link/{token}", Zugriff.LINK_OEFFENTLICH);
         ROUTEN.put("POST /link/{token}", Zugriff.LINK_OEFFENTLICH);
-        ROUTEN.put("GET /gast", Zugriff.ANGEMELDET);
+        ROUTEN.put("GET /gast", Zugriff.ALTE_ADRESSE);
         ROUTEN.put("GET /gast/{bereich}", Zugriff.BEREICH);
         ROUTEN.put("GET /vorschau", Zugriff.NUR_MIT_GATE);
         ROUTEN.put("POST /vorschau", Zugriff.NUR_MIT_GATE);
@@ -196,7 +197,7 @@ class RollenmatrixIT {
             var ergebnis = mvc.perform(anfrage(route.getKey()));
             switch (route.getValue()) {
                 case OEFFENTLICH -> ergebnis.andExpect(status().isOk());
-                case ADMINISTRATOR, ADMINISTRATOR_SCHREIBEND, ADMINISTRATOR_MIT_UMLEITUNG, ANGEMELDET, BEREICH ->
+                case ADMINISTRATOR, ADMINISTRATOR_SCHREIBEND, ADMINISTRATOR_MIT_UMLEITUNG, ALTE_ADRESSE, BEREICH ->
                         ergebnis.andExpect(status().isFound()).andExpect(redirectedUrl("/login"));
                 case NUR_MIT_GATE -> ergebnis.andExpect(status().isNotFound());
                 case LINK_OEFFENTLICH -> ergebnis.andExpect(status().isGone());
@@ -209,7 +210,8 @@ class RollenmatrixIT {
         for (Map.Entry<String, Zugriff> route : ROUTEN.entrySet()) {
             var ergebnis = mvc.perform(anfrage(route.getKey()).with(gastOhneRolle()));
             switch (route.getValue()) {
-                case OEFFENTLICH, ANGEMELDET -> ergebnis.andExpect(status().isOk());
+                case OEFFENTLICH -> ergebnis.andExpect(status().isOk());
+                case ALTE_ADRESSE -> ergebnis.andExpect(status().isFound()).andExpect(redirectedUrl("/"));
                 case ADMINISTRATOR, ADMINISTRATOR_SCHREIBEND, ADMINISTRATOR_MIT_UMLEITUNG, BEREICH ->
                         ergebnis.andExpect(status().isForbidden());
                 case NUR_MIT_GATE -> ergebnis.andExpect(status().isNotFound());
@@ -223,7 +225,8 @@ class RollenmatrixIT {
         for (Map.Entry<String, Zugriff> route : ROUTEN.entrySet()) {
             var ergebnis = mvc.perform(anfrage(route.getKey()).with(administrator()));
             switch (route.getValue()) {
-                case OEFFENTLICH, ADMINISTRATOR, ANGEMELDET -> ergebnis.andExpect(status().isOk());
+                case OEFFENTLICH, ADMINISTRATOR -> ergebnis.andExpect(status().isOk());
+                case ALTE_ADRESSE -> ergebnis.andExpect(status().isFound()).andExpect(redirectedUrl("/"));
                 case LINK_OEFFENTLICH -> ergebnis.andExpect(status().isGone());
                 case BEREICH -> ergebnis.andExpect(status().isFound());
                 case ADMINISTRATOR_SCHREIBEND, ADMINISTRATOR_MIT_UMLEITUNG ->
@@ -240,6 +243,29 @@ class RollenmatrixIT {
                 .andExpect(status().isForbidden());
     }
 
+    /** Die Startseite ist oeffentlich: Sie zeigt jeder Rolle nur ihren Bereich, dem ADMINISTRATOR alle. */
+    @Test
+    void startseiteZeigtNurEigeneBereiche() throws Exception {
+        pruefeBereiche(mvc.perform(get("/")).andReturn().getResponse().getContentAsString(), Set.of());
+        pruefeBereiche(mvc.perform(get("/").with(gastOhneRolle())).andReturn().getResponse().getContentAsString(),
+                Set.of());
+        for (Rolle rolle : Rolle.values()) {
+            Set<Bereich> erlaubt = Arrays.stream(Bereich.values())
+                    .filter(b -> rolle == Rolle.ADMINISTRATOR || rolle == b.rolle()).collect(Collectors.toSet());
+            pruefeBereiche(mvc.perform(get("/").with(user("gast@example.ch").roles(rolle.name())))
+                    .andReturn().getResponse().getContentAsString(), erlaubt);
+        }
+    }
+
+    private static void pruefeBereiche(String html, Set<Bereich> erlaubt) {
+        for (Bereich bereich : Bereich.values()) {
+            assertThat(html.contains("id=\"" + bereich.pfad() + "\"")).as(bereich + " bei " + erlaubt)
+                    .isEqualTo(erlaubt.contains(bereich));
+            assertThat(html.contains("href=\"#" + bereich.pfad() + "\"")).as(bereich + " bei " + erlaubt)
+                    .isEqualTo(erlaubt.contains(bereich));
+        }
+    }
+
     /** Jeder Bereich x jede Rolle, ohne Rolle, anonym; neue Werte in beiden Enums laufen von selbst mit. */
     @Test
     void jederBereichMitJederRolle() throws Exception {
@@ -253,7 +279,7 @@ class RollenmatrixIT {
                         .andReturn().getResponse();
                 assertThat(antwort.getStatus()).as(pfad + " als " + rolle).isEqualTo(erlaubt ? 302 : 403);
                 assertThat(antwort.getRedirectedUrl()).as(pfad + " als " + rolle)
-                        .isEqualTo(erlaubt ? "/gast#" + bereich.pfad() : null);
+                        .isEqualTo(erlaubt ? "/#" + bereich.pfad() : null);
             }
         }
     }

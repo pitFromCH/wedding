@@ -37,7 +37,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 
 /**
  * „Passwort setzen“ ueber echtes HTTP unter {@code /produktion} (Story 3.2): Seite in der
- * Profilsprache, Setzen mit Anmeldung und neuer Session-ID, {@code /gast}, Fehler am Feld, 410 fuer
+ * Profilsprache, Setzen mit Anmeldung und neuer Session-ID, Startseite, Fehler am Feld, 410 fuer
  * ungueltige und 403 fuer gesperrte Konten, doppelter POST, abgelaufene Session, spaeterer Login
  * und Sperren beendet die neue Session. Links mit bekanntem Token werden per JDBC angelegt.
  */
@@ -126,6 +126,7 @@ class LinkSeitenIT {
                     .contains(UNGUELTIG)
                     .contains("href=\"/produktion/\"")
                     .contains(">Zur Homepage</a>")
+                    .contains("<a href=\"/produktion/login\">Anmelden</a>")
                     .contains("<a href=\"/produktion/passwort-vergessen\">Neuen Link selbst anfordern</a>")
                     .contains("class=\"gast-sprachen\"")
                     .doesNotContain("name=\"passwort\"", "??");
@@ -210,15 +211,14 @@ class LinkSeitenIT {
                 "passwort", PASSWORT, "wiederholung", PASSWORT, "anzeigesprache", "de", "_csrf", csrf(seite)));
 
         assertThat(antwort.statusCode()).isEqualTo(302);
-        assertThat(ort(antwort)).isEqualTo(KONTEXT + "/gast");
+        assertThat(ort(antwort)).isEqualTo(KONTEXT + "/");
         assertThat(gast.cookie("JSESSIONID").orElseThrow()).as("neue Session-ID").isNotEqualTo(vorher);
 
-        HttpResponse<String> start = gast.get("/gast");
+        HttpResponse<String> start = gast.get("/");
         assertThat(start.statusCode()).isEqualTo(200);
         assertThat(start.body())
-                .contains("<title>Willkommen · Jana &amp; Claudio</title>")
-                .contains(">Willkommen</h1>")
-                .contains(">Jana &amp; Claudio</p>")
+                .contains("<title>Jana &amp; Claudio – Wir heiraten</title>")
+                .contains(">Schön, dass ihr da seid!</p>")
                 .contains("action=\"/produktion/logout\"")
                 .contains(">Abmelden</button>")
                 .doesNotContain("??");
@@ -227,8 +227,11 @@ class LinkSeitenIT {
         assertThat(passwortEncoder.matches(PASSWORT, passwortHash(anna.konto()))).isTrue();
         assertThat(jdbc.queryForMap("SELECT eingeloest_am FROM magic_link").get("eingeloest_am")).isNotNull();
 
-        // Derselbe Link nochmals: nicht mehr gueltig.
-        assertThat(gast.get("/link/" + TOKEN).statusCode()).isEqualTo(410);
+        // Derselbe Link nochmals: nicht mehr gueltig; wer schon angemeldet ist, sieht kein "Anmelden".
+        HttpResponse<String> nochmals = gast.get("/link/" + TOKEN);
+        assertThat(nochmals.statusCode()).isEqualTo(410);
+        assertThat(nochmals.body()).contains(UNGUELTIG, ">Abmelden</button>")
+                .doesNotContain("/produktion/login", ">Anmelden<");
 
         // Gaeste-Liste: "Passwort gesetzt", kein Menuepunkt "Neuen Link senden".
         Browser admin = adminAngemeldet();
@@ -266,14 +269,14 @@ class LinkSeitenIT {
         gast.post("/link/" + TOKEN, Map.of(
                 "passwort", PASSWORT, "wiederholung", PASSWORT, "_csrf", csrf(gast.get("/link/" + TOKEN))));
 
-        HttpResponse<String> abmelden = gast.post("/logout", Map.of("_csrf", csrf(gast.get("/gast"))));
+        HttpResponse<String> abmelden = gast.post("/logout", Map.of("_csrf", csrf(gast.get("/"))));
         assertThat(ort(abmelden)).isEqualTo(KONTEXT + "/login?abgemeldet");
         assertThat(ort(gast.get("/gast"))).endsWith(KONTEXT + "/login");
 
         Browser spaeter = Browser.http(port, KONTEXT);
         HttpResponse<String> login = spaeter.post("/login", Map.of(
                 "email", "Anna@X.ch", "passwort", PASSWORT, "_csrf", csrf(spaeter.get("/login"))));
-        assertThat(ort(login)).isEqualTo(KONTEXT + "/gast");
+        assertThat(ort(login)).isEqualTo(KONTEXT + "/");
 
         Browser admin = Browser.http(port, KONTEXT);
         HttpResponse<String> adminLogin = admin.post("/login", Map.of("email", Testdaten.ADMIN_EMAIL,
@@ -287,7 +290,7 @@ class LinkSeitenIT {
         Gast anna = gast("anna@x.ch", Sprache.IT);
         link(anna.konto(), TOKEN, Duration.ofDays(14));
         assertThat(setzen(PASSWORT, PASSWORT, "it").statusCode()).isEqualTo(302);
-        assertThat(gast.get("/gast").body()).contains("<html lang=\"it-CH\"", ">Benvenuti</h1>");
+        assertThat(gast.get("/").body()).contains("<html lang=\"it-CH\"", ">Che bello che siate qui!</p>");
 
         // Auf der Link-Seite umgeschaltet: die gewaehlte Sprache gilt weiter, nicht das Profil.
         Gast berta = gast("berta@x.ch", Sprache.IT);
@@ -296,7 +299,7 @@ class LinkSeitenIT {
         HttpResponse<String> seite = zweiter.get("/link/" + TOKEN + "2?lang=en");
         zweiter.post("/link/" + TOKEN + "2", Map.of("passwort", PASSWORT, "wiederholung", PASSWORT,
                 "anzeigesprache", "en", "_csrf", csrf(seite)));
-        assertThat(zweiter.get("/gast").body()).contains("<html lang=\"en\"", ">Welcome</h1>");
+        assertThat(zweiter.get("/").body()).contains("<html lang=\"en\"", ">We’re so glad you’re here!</p>");
     }
 
     @Test
@@ -307,15 +310,15 @@ class LinkSeitenIT {
         Browser ohneWahl = Browser.http(port, KONTEXT);
         ohneWahl.post("/login", Map.of(
                 "email", "anna@x.ch", "passwort", PASSWORT, "_csrf", csrf(ohneWahl.get("/login"))));
-        assertThat(ohneWahl.get("/gast").body()).contains("<html lang=\"it-CH\"", ">Benvenuti</h1>");
-        // Umschalten auf der Gaeste-Seite bleibt fuer weitere Seiten.
-        ohneWahl.get("/gast?lang=fr");
-        assertThat(ohneWahl.get("/gast").body()).contains("<html lang=\"fr-CH\"");
+        assertThat(ohneWahl.get("/").body()).contains("<html lang=\"it-CH\"", ">Che bello che siate qui!</p>");
+        // Umschalten auf der Startseite bleibt fuer weitere Seiten.
+        ohneWahl.get("/?lang=fr");
+        assertThat(ohneWahl.get("/").body()).contains("<html lang=\"fr-CH\"");
 
         Browser mitWahl = Browser.http(port, KONTEXT);
         mitWahl.post("/login", Map.of(
                 "email", "anna@x.ch", "passwort", PASSWORT, "_csrf", csrf(mitWahl.get("/login?lang=en"))));
-        assertThat(mitWahl.get("/gast").body()).contains("<html lang=\"en\"");
+        assertThat(mitWahl.get("/").body()).contains("<html lang=\"en\"");
 
         // Fehlgeschlagener Login verraet und merkt keine Sprache.
         Browser falsch = Browser.http(port, KONTEXT);
@@ -330,7 +333,7 @@ class LinkSeitenIT {
         link(anna.konto(), TOKEN, Duration.ofDays(14));
         gast.post("/link/" + TOKEN, Map.of(
                 "passwort", PASSWORT, "wiederholung", PASSWORT, "_csrf", csrf(gast.get("/link/" + TOKEN))));
-        assertThat(gast.get("/gast").statusCode()).isEqualTo(200);
+        assertThat(ort(gast.get("/gast"))).isEqualTo(KONTEXT + "/");
 
         alsAdmin(() -> gaeste.sperren(anna.haushalt()));
 

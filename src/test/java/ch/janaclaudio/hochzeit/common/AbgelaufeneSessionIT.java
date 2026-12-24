@@ -182,7 +182,7 @@ class AbgelaufeneSessionIT {
         String session = sessionAus(antwort, null);
         HttpResponse<String> erneut = login(session, get("/login?abgelaufen", session), GAST_EMAIL, GAST_PASSWORT);
 
-        assertThat(ort(erneut)).isEqualTo(KONTEXT + "/gast");
+        assertThat(ort(erneut)).isEqualTo(KONTEXT + "/");
     }
 
     // ------------------------------------------------------- Referer verworfen

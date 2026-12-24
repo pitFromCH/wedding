@@ -1,0 +1,77 @@
+package ch.janaclaudio.hochzeit.inhalte.web;
+
+import ch.janaclaudio.hochzeit.common.AppAdresse;
+import ch.janaclaudio.hochzeit.common.Bereich;
+import ch.janaclaudio.hochzeit.common.HochzeitsZiel;
+import ch.janaclaudio.hochzeit.common.Sprache;
+import ch.janaclaudio.hochzeit.inhalte.service.GastSeite;
+import java.security.Principal;
+import java.util.Locale;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.server.ResponseStatusException;
+import org.springframework.web.servlet.resource.ResourceUrlProvider;
+
+/**
+ * Gemeinsame Startseite {@code /}: fuer alle Foto, Namen, Datum und Countdown; mit Login dazu Navigation und
+ * Sektionen der eigenen Bereiche. {@code /gast} und {@code /gast/{bereich}} (nur angemeldet, Regel in der
+ * Sicherheitskonfiguration) fuehren als alte Adressen hierher bzw. zur Sektion; ohne Rolle 403, unbekannter
+ * Bereich 404.
+ */
+@Controller
+class StartController {
+
+    private static final String VORSCHAUBILD = "/img/jana-claudio-vorschau.jpg";
+
+    private final HochzeitsZiel ziel;
+    private final GastSeite seite;
+    private final ResourceUrlProvider assets;
+    private final String adresse;
+
+    StartController(HochzeitsZiel ziel, GastSeite seite, ResourceUrlProvider assets,
+            @Value("${app.basis-url:}") String basisUrl,
+            @Value("${server.servlet.context-path:/}") String kontextpfad) {
+        this.ziel = ziel;
+        this.seite = seite;
+        this.assets = assets;
+        this.adresse = AppAdresse.startseite(basisUrl, kontextpfad);
+    }
+
+    /** @param konto angemeldetes Konto, {@code null} ohne Login */
+    @GetMapping("/")
+    String start(Principal konto, Locale locale, Model model) {
+        Sprache sprache = Sprache.von(locale).orElse(Sprache.STANDARD);
+        model.addAttribute("phase", ziel.phase().name());
+        model.addAttribute("zielIso", ziel.zeitpunktIso());
+        model.addAttribute("tagesendeIso", ziel.tagesendeIso());
+        model.addAttribute("datumIso", ziel.tag().toString());
+        model.addAttribute("datum", sprache.datumsformat().format(ziel.tag()));
+        model.addAttribute("linkVorschau", new LinkVorschau(adresse, vorschaubild()));
+        // Ohne Login bleibt "bereiche" null: keine Navigation, keine Bereiche, dafuer "Anmelden".
+        if (konto != null) {
+            model.addAttribute("bereiche", seite.bereiche());
+        }
+        return "start";
+    }
+
+    @GetMapping("/gast")
+    String alteAdresse() {
+        return "redirect:/";
+    }
+
+    @GetMapping("/gast/{bereich}")
+    String bereich(@PathVariable("bereich") String pfad) {
+        Bereich bereich = Bereich.vonPfad(pfad)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+        return "redirect:/#" + seite.anker(bereich);
+    }
+
+    private String vorschaubild() {
+        String mitHash = assets.getForLookupPath(VORSCHAUBILD);
+        return adresse + (mitHash == null ? VORSCHAUBILD : mitHash).substring(1);
+    }
+}

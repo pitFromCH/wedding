@@ -2,6 +2,7 @@ package ch.janaclaudio.hochzeit.common;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -13,6 +14,7 @@ import java.time.ZoneId;
 import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import javax.imageio.ImageIO;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -36,7 +38,7 @@ import org.testcontainers.mariadb.MariaDBContainer;
  */
 @SpringBootTest(
         webEnvironment = WebEnvironment.RANDOM_PORT,
-        properties = "server.servlet.context-path=/produktion")
+        properties = {"server.servlet.context-path=/produktion", "app.basis-url=https://hochzeit.example"})
 @Import({SeitenIT.Datenbank.class, SeitenIT.Testseiten.class})
 class SeitenIT {
 
@@ -133,7 +135,7 @@ class SeitenIT {
         assertThat(antwort.statusCode()).isEqualTo(200);
         assertThat(antwort.body())
                 .contains("<html lang=\"fr-CH\"")
-                .contains("Notre site de mariage est en cours de création");
+                .contains("Vous avez reçu une invitation ?");
         assertThat(aktivePille(antwort.body())).isEqualTo("FR");
     }
 
@@ -143,7 +145,7 @@ class SeitenIT {
 
         assertThat(antwort.body())
                 .contains("<html lang=\"de-CH\"")
-                .contains("Unsere Hochzeitswebsite entsteht gerade – schaut bald wieder vorbei.");
+                .contains("Ihr habt eine Einladung bekommen? Meldet euch an, dann seht ihr alles Weitere.");
         assertThat(aktivePille(antwort.body())).isEqualTo("DE");
     }
 
@@ -157,7 +159,7 @@ class SeitenIT {
         HttpResponse<String> wahl = get("/?lang=it", "Accept-Language", "fr");
 
         assertThat(wahl.statusCode()).isEqualTo(200);
-        assertThat(wahl.body()).contains("<html lang=\"it-CH\"").contains("Il nostro sito di nozze è in preparazione");
+        assertThat(wahl.body()).contains("<html lang=\"it-CH\"").contains("Avete ricevuto un invito?");
         String cookie = wahl.headers().firstValue("Set-Cookie").orElseThrow();
         assertThat(cookie)
                 .startsWith("sprache=it;")
@@ -198,7 +200,7 @@ class SeitenIT {
     void cookieVorBrowsersprache() throws Exception {
         HttpResponse<String> antwort = get("/", "Accept-Language", "fr", "Cookie", "sprache=en");
 
-        assertThat(antwort.body()).contains("<html lang=\"en\"").contains("Our wedding website is on its way");
+        assertThat(antwort.body()).contains("<html lang=\"en\"").contains("Have you received an invitation?");
     }
 
     @Test
@@ -355,6 +357,82 @@ class SeitenIT {
         nurEigeneOrigin(html);
     }
 
+    // ------------------------------------------------ Startseite ohne Login (Story 4.1)
+
+    @Test
+    void ohneLoginAnmeldenAberKeineNavigationUndKeineBereiche() throws Exception {
+        String html = get("/").body();
+
+        assertThat(html)
+                .contains("href=\"/produktion/login\">Anmelden</a>", "class=\"gast-kopf\"")
+                .doesNotContain("gast-navigation", "gast-bereich", "/produktion/logout", "/produktion/admin", "??");
+        for (Bereich bereich : Bereich.values()) {
+            assertThat(html).doesNotContain("\"" + bereich.pfad(), "#" + bereich.pfad());
+        }
+    }
+
+    /** Orte bleiben ohne Login privat, auch in title, Meta-Angaben und Alternativtext (ganzes HTML). */
+    @Test
+    void ohneLoginKeineOrtsangabeInAllenSprachen() throws Exception {
+        List<String> orte = List.of("Trinkhalle", "Matten", "Interlaken", "Hünegg", "Huenegg", "Hunegg", "Hilterfingen",
+                "Toskana", "Toscana", "Toscane", "Tuscany", "Buvette", "Pump Room", "Schloss", "Château", "Castello",
+                "Castle", "Italien", "Italie", "Italy");
+        for (Sprache sprache : Sprache.values()) {
+            for (String zeitpunkt : List.of("2026-12-12T10:00:00Z", "2027-08-07T10:00:00Z", "2027-08-09T10:00:00Z")) {
+                uhr.stelle(zeitpunkt);
+                String html = get("/", "Cookie", "sprache=" + sprache.code()).body();
+                assertThat(html).as(sprache.code()).contains("<html lang=\"" + sprache.htmlTag() + "\"", "og:title",
+                        " alt=\"");
+                for (String ort : orte) {
+                    assertThat(html).as(sprache + " " + zeitpunkt).doesNotContainIgnoringCase(ort);
+                }
+                // Als ganzes Wort: "Italiano" im Sprachumschalter ist erlaubt.
+                assertThat(html).as(sprache + " " + zeitpunkt).doesNotContainPattern("(?i)\\bItalia\\b");
+            }
+        }
+    }
+
+    @Test
+    void linkVorschauNurAufDerStartseiteUndNieAusDemRequest() throws Exception {
+        String html = get("/", "X-Forwarded-Host", "boese.example", "X-Forwarded-Prefix", "/boese").body();
+        assertThat(html)
+                .contains("<meta property=\"og:title\" content=\"Jana &amp; Claudio – Wir heiraten\">")
+                .contains("<meta property=\"og:description\" content=\"Wir heiraten am Samstag, 7. August 2027.\">")
+                .contains("<meta property=\"og:url\" content=\"https://hochzeit.example/produktion/\">")
+                .contains("<meta property=\"og:image:width\" content=\"1200\">")
+                .contains("<meta property=\"og:image:height\" content=\"630\">");
+        assertThat(html.substring(html.indexOf("og:type"), html.indexOf("og:image:alt"))).doesNotContain("boese");
+
+        Matcher bild = Pattern.compile("<meta property=\"og:image\" content=\"https://hochzeit\\.example"
+                + "(/produktion/img/jana-claudio-vorschau-[0-9a-f]{32}\\.jpg)\">").matcher(html);
+        assertThat(bild.find()).as("og:image absolut mit Hash").isTrue();
+        BufferedImage foto = ImageIO.read(uri("").resolve(bild.group(1)).toURL());
+        assertThat(foto.getWidth()).isEqualTo(1200);
+        assertThat(foto.getHeight()).isEqualTo(630);
+
+        for (String pfad : List.of("/login", "/datenschutz", "/gibtsnicht")) {
+            assertThat(get(pfad).body()).as(pfad).doesNotContain("og:");
+        }
+    }
+
+    @Test
+    void cssUndJsKomprimiertFotoUndHtmlNicht() throws Exception {
+        String html = get("/").body();
+        for (String muster : List.of("css/guest", "js/countdown", "vendor/bootstrap/bootstrap.min")) {
+            Matcher asset = Pattern.compile("/produktion/" + muster + "-[0-9a-f]{32}\\.(css|js)").matcher(html);
+            assertThat(asset.find()).as(muster).isTrue();
+            assertThat(getRoh(asset.group(), "Accept-Encoding", "gzip").headers().firstValue("Content-Encoding"))
+                    .as(muster).contains("gzip");
+        }
+        Matcher foto = Pattern.compile("srcset=\"([^\"]+)\"").matcher(html);
+        assertThat(foto.find()).isTrue();
+        for (String pfad : List.of(foto.group(1), KONTEXT + "/", KONTEXT + "/login")) {
+            HttpResponse<String> antwort = getRoh(pfad, "Accept-Encoding", "gzip");
+            assertThat(antwort.statusCode()).isEqualTo(200);
+            assertThat(antwort.headers().firstValue("Content-Encoding")).as(pfad).isEmpty();
+        }
+    }
+
     // ---------------------------------------------------------- Countdown
 
     @Test
@@ -393,10 +471,14 @@ class SeitenIT {
     void datumInAllenVierSprachen() throws Exception {
         uhr.stelle("2026-12-12T10:00:00Z");
 
-        assertThat(get("/", "Cookie", "sprache=de").body()).contains(">Samstag, 7. August 2027</time>");
-        assertThat(get("/", "Cookie", "sprache=fr").body()).contains(">samedi 7 août 2027</time>", ">Jours<");
-        assertThat(get("/", "Cookie", "sprache=it").body()).contains(">sabato 7 agosto 2027</time>", ">Giorni<");
-        assertThat(get("/", "Cookie", "sprache=en").body()).contains(">Saturday 7 August 2027</time>");
+        assertThat(get("/", "Cookie", "sprache=de").body()).contains(">Samstag, 7. August 2027</time>",
+                ogBeschreibung("Wir heiraten am Samstag, 7. August 2027."));
+        assertThat(get("/", "Cookie", "sprache=fr").body()).contains(">samedi 7 août 2027</time>", ">Jours<",
+                ogBeschreibung("Nous nous marions le samedi 7 août 2027."));
+        assertThat(get("/", "Cookie", "sprache=it").body()).contains(">sabato 7 agosto 2027</time>", ">Giorni<",
+                ogBeschreibung("Ci sposiamo sabato 7 agosto 2027."));
+        assertThat(get("/", "Cookie", "sprache=en").body()).contains(">Saturday 7 August 2027</time>",
+                ogBeschreibung("We’re getting married on Saturday 7 August 2027."));
     }
 
     @Test
@@ -425,9 +507,13 @@ class SeitenIT {
 
         assertThat(get("/", "Cookie", "sprache=de").body())
                 .contains("<p class=\"gast-countdown-fertig\">Wir haben Ja gesagt.</p>")
-                .doesNotContain("id=\"countdown\"", "/js/countdown", "Heute ist unser grosser Tag!");
+                .contains("<meta name=\"description\" content=\"Wir haben Ja gesagt.\">")
+                .contains(ogBeschreibung("Wir haben Ja gesagt."))
+                .contains("<meta property=\"og:title\" content=\"Jana &amp; Claudio – Wir heiraten\">")
+                .doesNotContain("id=\"countdown\"", "/js/countdown", "Heute ist unser grosser Tag!", "Wir heiraten am");
         assertThat(get("/", "Cookie", "sprache=fr").body())
-                .contains("<p class=\"gast-countdown-fertig\">Nous nous sommes dit oui.</p>");
+                .contains("<p class=\"gast-countdown-fertig\">Nous nous sommes dit oui.</p>")
+                .contains(ogBeschreibung("Nous nous sommes dit oui."));
     }
 
     // ------------------------------------------------------------- Assets
@@ -501,6 +587,10 @@ class SeitenIT {
         assertThat(html).doesNotContainPattern("\\bat [a-z]+\\.[a-z]+\\.");
         String ohneUmschalter = html.replaceAll("href=\"/produktion/test/[a-z]+\\?lang=[a-z]{2}\"", "");
         assertThat(ohneUmschalter).doesNotContain("/test/");
+    }
+
+    private static String ogBeschreibung(String text) {
+        return "<meta property=\"og:description\" content=\"" + text + "\">";
     }
 
     private static String aktivePille(String html) {

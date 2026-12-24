@@ -89,7 +89,7 @@ body.gast {
   color: var(--guest-primary);
 }
 
-/* Startseite: Kopf liegt ohne Marke ueber Foto/Text wie beim Platzhalter. */
+/* Startseite ohne Login: Kopf liegt ohne Marke ueber Foto/Text wie beim Platzhalter. */
 .gast:has(.gast-start) .gast-kopf {
   position: absolute;
   inset: 0 0 auto;
@@ -99,11 +99,11 @@ body.gast {
   justify-content: flex-end;
 }
 
-.gast:has(.gast-start) .gast-marke {
+.gast:has(.gast-start) .gast-kopf .gast-marke {
   display: none;
 }
 
-/* ---------- guest-navbar: Navigation der Gaeste-Seite, immer sichtbar ---------- */
+/* ---------- guest-navbar: Navigation der Startseite mit Login, immer sichtbar ---------- */
 html:has(.gast-navigation) {
   scroll-padding-top: var(--guest-nav-height); /* Sprungziele nicht verdecken */
 }
@@ -319,10 +319,17 @@ html:has(.gast-navigation) {
 
 /* ---------- Startseite (Platzhalter-Layout) ---------- */
 .gast-start {
+  --gast-start-abzug: 0px;
   display: grid;
-  grid-template-rows: 58svh auto;
-  min-height: 100vh;
-  min-height: 100svh;
+  grid-template-rows: calc(58svh - var(--gast-start-abzug)) auto;
+  min-height: calc(100vh - var(--gast-start-abzug));
+  min-height: calc(100svh - var(--gast-start-abzug));
+}
+
+/* Mit Login steht die Navigation darueber: Foto und Text fuellen den Rest des Fensters. Beim Admin kommt die
+   Hinweisleiste dazu, sie ist nicht eingerechnet: Der Startteil ragt um ihre Hoehe ueber das Fenster hinaus. */
+.gast:has(.gast-navigation) .gast-start {
+  --gast-start-abzug: var(--guest-nav-height);
 }
 
 .gast-start__foto {
@@ -330,6 +337,10 @@ html:has(.gast-navigation) {
   margin: 0;
   overflow: hidden;
   background: var(--guest-photo-bg);
+}
+
+.gast-start__foto picture {
+  display: contents;
 }
 
 .gast-start__foto img {
@@ -371,6 +382,7 @@ html:has(.gast-navigation) {
 .gast-start__text > :nth-child(4) { animation-delay: 0.45s; }
 .gast-start__text > :nth-child(5) { animation-delay: 0.6s; }
 .gast-start__text > :nth-child(6) { animation-delay: 0.75s; }
+.gast-start__text > :nth-child(7) { animation-delay: 0.9s; }
 
 .gast-notiz {
   max-width: 26ch;
@@ -380,6 +392,17 @@ html:has(.gast-navigation) {
   line-height: 1.5;
   text-wrap: balance;
   color: var(--guest-muted);
+}
+
+.gast .gast-start__anmelden {
+  margin-top: var(--guest-space-5);
+}
+
+/* Konto ohne Rolle: statt der Bereiche. */
+.gast-start__hinweis {
+  max-width: 40ch;
+  margin: var(--guest-space-4) 0 0;
+  text-wrap: balance;
 }
 
 /* ---------- Countdown ---------- */
@@ -563,7 +586,7 @@ html:has(.gast-navigation) {
   color: var(--guest-muted);
 }
 
-/* ---------- Gaeste-Seite ---------- */
+/* ---------- Startseite mit Login ---------- */
 /* Dezente Leiste fuer den Admin in der Gaesteansicht. */
 .gast-hinweisleiste {
   margin: 0;
@@ -581,17 +604,6 @@ html:has(.gast-navigation) {
 
 .gast-bereich p {
   margin: 0;
-  color: var(--guest-muted);
-}
-
-/* "Willkommen" in Versalien ueber den Namen. */
-.gast .gast-willkommen__titel {
-  margin: 0 0 var(--guest-space-2);
-  font-family: var(--guest-font-sans);
-  font-size: var(--guest-small-size);
-  font-weight: 400;
-  letter-spacing: var(--guest-label-spacing);
-  text-transform: uppercase;
   color: var(--guest-muted);
 }
 
@@ -705,8 +717,8 @@ html:has(.gast-navigation) {
   .gast-start {
     grid-template-rows: none;
     grid-template-columns: minmax(0, 1.25fr) minmax(420px, 1fr);
-    height: 100vh;
-    height: 100svh;
+    height: calc(100vh - var(--gast-start-abzug));
+    height: calc(100svh - var(--gast-start-abzug));
     min-height: 640px;
   }
 
@@ -739,8 +751,12 @@ html:has(.gast-navigation) {
 @media (max-width: 899px) and (orientation: landscape) and (max-height: 520px) {
   .gast-start {
     grid-template-rows: none;
-    grid-template-columns: 1fr 1fr;
-    height: 100svh;
+    grid-template-columns: 1fr 1fr; /* Hoehe mindestens das Fenster, mehr bei langem Text */
+  }
+
+  .gast-start__foto img {
+    position: absolute;
+    inset: 0;
   }
 
   .gast-start__foto::after {
@@ -753,6 +769,11 @@ html:has(.gast-navigation) {
   .gast-start__text {
     margin: 0;
     padding: var(--guest-space-4);
+  }
+
+  /* Ohne Login liegt der Sprachumschalter ueber der Textspalte. */
+  .gast:has(.gast-kopf) .gast-start__text {
+    padding-top: calc(var(--guest-tap-min) + var(--guest-space-5));
   }
 
   .gast .gast-namen { font-size: 3rem; }

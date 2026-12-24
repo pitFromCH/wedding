@@ -237,11 +237,11 @@ class PasswortVergessenSeitenIT {
         HttpResponse<String> antwort = einloesen(diesesGeraet, link, NEU);
 
         assertThat(antwort.statusCode()).isEqualTo(302);
-        assertThat(ort(antwort)).isEqualTo(KONTEXT + "/gast");
-        assertThat(diesesGeraet.get("/gast").statusCode()).as("hier eingeloggt").isEqualTo(200);
-        assertThat(anderesGeraet.get("/gast").statusCode()).as("andere Session beendet").isEqualTo(302);
+        assertThat(ort(antwort)).isEqualTo(KONTEXT + "/");
+        assertThat(ort(diesesGeraet.get("/gast"))).as("hier eingeloggt").isEqualTo(KONTEXT + "/");
+        assertThat(ort(anderesGeraet.get("/gast"))).as("andere Session beendet").endsWith(KONTEXT + "/login");
         assertThat(ort(login(browser(), EMAIL, ALT))).isEqualTo(KONTEXT + "/login?fehler");
-        assertThat(ort(login(browser(), EMAIL, NEU))).isEqualTo(KONTEXT + "/gast");
+        assertThat(ort(login(browser(), EMAIL, NEU))).isEqualTo(KONTEXT + "/");
         assertThat(browser().get(link).statusCode()).as("nur einmal verwendbar").isEqualTo(410);
 
         GastAnsicht nachher = alsAdmin(() -> gaeste.finde(vorher.id()).orElseThrow());
@@ -266,12 +266,12 @@ class PasswortVergessenSeitenIT {
         sendeOffene();
 
         Browser gast = browser();
-        assertThat(ort(einloesen(gast, link(mail()), NEU))).isEqualTo(KONTEXT + "/gast");
+        assertThat(ort(einloesen(gast, link(mail()), NEU))).isEqualTo(KONTEXT + "/");
 
-        assertThat(gast.get("/gast").statusCode()).isEqualTo(200);
+        assertThat(ort(gast.get("/gast"))).isEqualTo(KONTEXT + "/");
         assertThat(jdbc.queryForObject("SELECT fehlversuche FROM konto WHERE email = ?", Integer.class, EMAIL))
                 .isZero();
-        assertThat(ort(login(browser(), EMAIL, NEU))).isEqualTo(KONTEXT + "/gast");
+        assertThat(ort(login(browser(), EMAIL, NEU))).isEqualTo(KONTEXT + "/");
     }
 
     @Test
@@ -338,8 +338,8 @@ class PasswortVergessenSeitenIT {
 
     private Browser angemeldet(String email, String passwort) throws Exception {
         Browser browser = browser();
-        assertThat(ort(login(browser, email, passwort))).isEqualTo(KONTEXT + "/gast");
-        assertThat(browser.get("/gast").statusCode()).isEqualTo(200);
+        assertThat(ort(login(browser, email, passwort))).isEqualTo(KONTEXT + "/");
+        assertThat(ort(browser.get("/gast"))).isEqualTo(KONTEXT + "/");
         return browser;
     }
 

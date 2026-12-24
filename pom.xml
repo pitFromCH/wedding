@@ -24,6 +24,10 @@
         <jacoco.minimum.line>0.80</jacoco.minimum.line>
         <fastexcel.version>0.20.4</fastexcel.version>
         <commons-csv.version>1.14.1</commons-csv.version>
+        <playwright.version>1.66.1</playwright.version>
+        <exec-maven-plugin.version>3.8.0</exec-maven-plugin.version>
+        <!-- -DskipTests ueberspringt auch die Chromium-Installation -->
+        <skipTests>false</skipTests>
     </properties>
 
     <dependencies>
@@ -152,6 +156,13 @@
             <version>${archunit.version}</version>
             <scope>test</scope>
         </dependency>
+        <!-- Browser-Tests der eigenen Skripte mit headless Chromium (Story 4.1), siehe testbasis/Chromium -->
+        <dependency>
+            <groupId>com.microsoft.playwright</groupId>
+            <artifactId>playwright</artifactId>
+            <version>${playwright.version}</version>
+            <scope>test</scope>
+        </dependency>
     </dependencies>
 
     <build>
@@ -185,6 +196,36 @@
                 <configuration>
                     <argLine>@{argLine} -Duser.language=en -Duser.country=US</argLine>
                 </configuration>
+            </plugin>
+
+            <!-- Chromium fuer die Browser-Tests: nur die Headless-Variante, in den Playwright-Cache des
+                 Benutzers. Schon vorhanden: nichts zu tun, auch ohne Netz. -->
+            <plugin>
+                <groupId>org.codehaus.mojo</groupId>
+                <artifactId>exec-maven-plugin</artifactId>
+                <version>${exec-maven-plugin.version}</version>
+                <executions>
+                    <execution>
+                        <id>chromium-installieren</id>
+                        <phase>pre-integration-test</phase>
+                        <goals>
+                            <goal>exec</goal>
+                        </goals>
+                        <configuration>
+                            <skip>${skipTests}</skip>
+                            <executable>${java.home}/bin/java</executable>
+                            <classpathScope>test</classpathScope>
+                            <arguments>
+                                <argument>-classpath</argument>
+                                <classpath/>
+                                <argument>com.microsoft.playwright.CLI</argument>
+                                <argument>install</argument>
+                                <argument>--only-shell</argument>
+                                <argument>chromium</argument>
+                            </arguments>
+                        </configuration>
+                    </execution>
+                </executions>
             </plugin>
 
             <!-- Integrationstests (*IT) -->

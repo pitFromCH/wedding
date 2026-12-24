@@ -116,6 +116,11 @@ app:
     tageskontingent: ${APP_VERSAND_TAGESKONTINGENT:500}
 
 server:
+  # Nur statische Textdateien komprimieren. HTML nie: Es traegt CSRF-Tokens (BREACH). Bilder und
+  # Schriften sind schon komprimiert.
+  compression:
+    enabled: true
+    mime-types: text/css,text/javascript,application/javascript,image/svg+xml
   # Zu grosse Uploads liest Tomcat bis zu dieser Groesse zu Ende, statt die Verbindung zu schliessen;
   # sonst saehe der Browser ueber 2 MB (Standard) einen Verbindungsabbruch statt des 302 mit der
   # Grenzen-Meldung (UploadGrenzeFilter).

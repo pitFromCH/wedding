@@ -1,12 +1,25 @@
 <!DOCTYPE html>
 <!--/* Gaeste-Layout (Bootstrap 5.3, Look des Live-Platzhalters). Aufruf:
      <html th:replace="~{common/layout-gast :: seite(~{::title}, ~{::main})}">
-     Mit dem Modellwert "bereiche" (Gaeste-Seite) steht die Navigation an der Stelle des Kopfs. */-->
+     Mit dem Modellwert "bereiche" (Startseite mit Login) steht die Navigation an der Stelle des Kopfs, mit
+     "linkVorschau" (nur Startseite) stehen die Open-Graph-Angaben im head. Dort nie ein Ort. */-->
 <html th:fragment="seite(titel, inhalt)" th:lang="${sprache?.htmlTag()}">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title th:replace="${titel}"></title>
+    <th:block th:if="${linkVorschau != null}"
+              th:with="beschreibung=${phase == 'DANACH'} ? #{countdown.danach} : #{start.beschreibung(${datum})}">
+        <meta name="description" th:content="${beschreibung}">
+        <meta property="og:type" content="website">
+        <meta property="og:title" th:content="|#{marke.namen} – #{start.eyebrow}|">
+        <meta property="og:description" th:content="${beschreibung}">
+        <meta property="og:url" th:content="${linkVorschau.adresse()}">
+        <meta property="og:image" th:content="${linkVorschau.bild()}">
+        <meta property="og:image:width" content="1200">
+        <meta property="og:image:height" content="630">
+        <meta property="og:image:alt" th:content="#{start.foto.alt}">
+    </th:block>
     <link rel="icon" type="image/svg+xml" th:href="@{/img/favicon.svg}">
     <link rel="stylesheet" th:href="@{/vendor/bootstrap/bootstrap.min.css}">
     <link rel="stylesheet" th:href="@{/css/theme-guest.css}">

@@ -57,3 +57,11 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-3-6-einladungen-in-etappen-versenden.md`
   summary: Verhalten von `versand-fortschritt.js` automatisch testen (Nachladen, Countdown, Ende, Neuladen bei abgelaufener Session, Fehler beim Anzeigen nicht verschlucken), zusammen mit dem Browser-Testsetup in Story 4.1.
   evidence: Review 2026-12-23 — kein JS-/Browser-Testsetup im Projekt; eine verdrehte Bedingung im Skript bricht keinen Test. In 3.6 nur von Hand im Browser geprüft. Seit 3.7 auch die Fehlerliste: neue Einträge mit richtigen Links, unveränderte Einträge bleiben stehen, Fokus bleibt erhalten.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-4-1-oeffentliche-homepage-mit-countdown.md`
+  summary: Countdown bei `prefers-reduced-motion` auf die Minutengrenze ausrichten; er zeigt sonst bis 59 s lang die alte Minute und wechselt entsprechend später auf „Heute“ und „Danach“.
+  evidence: `static/js/countdown.js` (Story 1.3) startet `setInterval` mit 60 s ab dem Ladezeitpunkt; `StartseiteBrowserIT.beiReduzierterBewegungNurMinuetlichUndOhneSekunden` hält das heutige Verhalten fest und ist mit anzupassen.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-4-1-oeffentliche-homepage-mit-countdown.md`
+  summary: Vor dem Go-live entscheiden, ob Suchmaschinen die öffentliche Startseite aufnehmen dürfen (`robots`-Angabe im Gäste-Layout), und das testen.
+  evidence: Nur `vorschau.html` hat `noindex`; der Prototyp V1 hatte `noindex, nofollow` mit der Empfehlung, es in Produktion beizubehalten. Die Startseite zeigt Namen, Datum und Foto.

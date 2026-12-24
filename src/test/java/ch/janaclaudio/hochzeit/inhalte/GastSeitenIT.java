@@ -38,7 +38,7 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
 /**
- * Gaeste-Seite ueber echtes HTTP unter {@code /produktion} (Story 3.3): Navigation und Sektionen nur
+ * Startseite mit Login ueber echtes HTTP unter {@code /produktion} (Stories 3.3, 4.1): Navigation und Sektionen nur
  * fuer eigene Bereiche, Direktaufruf eines Bereichs (302/403/404/Login), Gaesteansicht des Admins,
  * Texte auf Franzoesisch und die Pruefung direkt am Service.
  */
@@ -84,13 +84,13 @@ class GastSeitenIT {
         browser = Browser.http(port, KONTEXT);
     }
 
-    // ------------------------------------------------------------ GET /gast
+    // ------------------------------------------------------------ GET /
 
     @Test
     void teilRollenSehenNurIhreBereiche() throws Exception {
         gastAngemeldet(Rolle.APERO, Rolle.WUNSCHLISTE);
 
-        HttpResponse<String> seite = browser.get("/gast");
+        HttpResponse<String> seite = browser.get("/");
 
         assertThat(seite.statusCode()).isEqualTo(200);
         assertThat(navigation(seite)).containsExactly("apero=Apéro", "wunschliste=Wünsche");
@@ -98,14 +98,16 @@ class GastSeitenIT {
         assertThat(seite.body())
                 .contains("id=\"apero-titel\">Apéro</h2>", "id=\"wunschliste-titel\">Wünsche</h2>")
                 .contains(">Hier findet ihr bald mehr.</p>")
+                .contains("<h1 class=\"gast-namen\"", "id=\"countdown\"", ">Schön, dass ihr da seid!</p>")
                 .contains("class=\"gast-sprachen\"")
-                .contains("href=\"/produktion/gast?lang=fr\"")
+                .contains("href=\"/produktion/?lang=fr\"")
                 .containsPattern("/produktion/js/gast-navigation-[0-9a-f]{32}\\.js")
                 .containsPattern("(?s)<form class=\"gast-navigation__abmelden\" method=\"post\""
                         + " action=\"/produktion/logout\">(?:(?!</form>).)*"
                         + "<input type=\"hidden\" name=\"_csrf\" value=\"[^\"]+\"")
                 .doesNotContain("\"hochzeit", "#hochzeit", ">Hochzeit<", "\"ferien", "#ferien", "Ferien")
-                .doesNotContain("gast-kopf", OHNE_BEREICH, ADMIN_HINWEIS, "/produktion/admin", "??");
+                .doesNotContain("gast-kopf", OHNE_BEREICH, ADMIN_HINWEIS, "/produktion/admin", "??")
+                .doesNotContain("/produktion/login", "Meldet euch an");
 
         // Hamburger-Knopf und Menue gehoeren zusammen.
         Matcher menue = Pattern.compile("<div class=\"gast-navigation__menue[^\"]*\" id=\"([^\"]+)\"")
@@ -120,17 +122,17 @@ class GastSeitenIT {
     }
 
     @Test
-    void ohneRolleBegruessungUndHinweis() throws Exception {
+    void ohneRolleKopfteilUndHinweis() throws Exception {
         gastAngemeldet();
 
-        HttpResponse<String> seite = browser.get("/gast");
+        HttpResponse<String> seite = browser.get("/");
 
         assertThat(seite.statusCode()).isEqualTo(200);
         assertThat(navigation(seite)).isEmpty();
         assertThat(sektionen(seite)).isEmpty();
         assertThat(seite.body())
-                .contains(">Willkommen</h1>", OHNE_BEREICH, "gast-navigation__abmelden")
-                .doesNotContain("gast-navigation__liste", "Hier findet ihr bald mehr.", "??");
+                .contains("<h1 class=\"gast-namen\"", "id=\"countdown\"", OHNE_BEREICH, "gast-navigation__abmelden")
+                .doesNotContain("gast-navigation__liste", "Hier findet ihr bald mehr.", "/produktion/login", "??");
         for (Bereich bereich : Bereich.values()) {
             assertThat(seite.body()).doesNotContain("\"" + bereich.pfad(), "#" + bereich.pfad());
         }
@@ -139,31 +141,57 @@ class GastSeitenIT {
     @Test
     void gewaehlteSpracheFranzoesisch() throws Exception {
         gastAngemeldet(Rolle.HOCHZEIT);
-        HttpResponse<String> seite = browser.get("/gast?lang=fr");
+        HttpResponse<String> seite = browser.get("/?lang=fr");
         assertThat(navigation(seite)).containsExactly("hochzeit=Mariage");
         assertThat(seite.body())
-                .contains("<html lang=\"fr-CH\"", ">Bienvenue</h1>", "id=\"hochzeit-titel\">Mariage</h2>")
+                .contains("<html lang=\"fr-CH\"", ">Nous sommes ravis que vous soyez là !</p>", "id=\"hochzeit-titel\">Mariage</h2>")
                 .contains(">Vous en saurez bientôt plus ici.</p>", ">Se déconnecter</button>")
                 .contains("aria-label=\"Menu\"", "aria-label=\"Rubriques\"")
                 .doesNotContain("??");
         assertThat(browser.get("/gast/ferien").body())
-                .contains(">Accès refusé</h1>", ">Vers la page des invités</a>");
+                .contains(">Accès refusé</h1>", ">Vers la page d’accueil</a>");
 
         jdbc.update("DELETE FROM konto_rolle WHERE konto_id IN (SELECT id FROM konto WHERE email = ?)", EMAIL);
         browser = Browser.http(port, KONTEXT);
         anmelden(EMAIL, PASSWORT);
-        assertThat(browser.get("/gast?lang=fr").body())
+        assertThat(browser.get("/?lang=fr").body())
                 .contains("Aucune rubrique n’est encore accessible pour vous. Contactez-nous si cela vous surprend.");
     }
 
-    // ---------------------------------------------------- GET /gast/{bereich}
+    @Test
+    void abgelaufeneSessionZeigtSeiteOhneLogin() throws Exception {
+        gastAngemeldet(Rolle.APERO);
+        browser.setzeCookie("JSESSIONID", "abgelaufen");
+
+        HttpResponse<String> seite = browser.get("/");
+
+        assertThat(seite.statusCode()).isEqualTo(200);
+        assertThat(sektionen(seite)).isEmpty();
+        assertThat(seite.body()).contains("href=\"/produktion/login\">Anmelden</a>")
+                .doesNotContain("gast-navigation", "/produktion/logout");
+    }
+
+    // ------------------------------------------- GET /gast und /gast/{bereich}
+
+    @Test
+    void alteAdresseFuehrtAufDieStartseite() throws Exception {
+        HttpResponse<String> anonym = browser.get("/gast");
+        assertThat(anonym.statusCode()).isEqualTo(302);
+        assertThat(ort(anonym)).endsWith(KONTEXT + "/login");
+
+        browser = Browser.http(port, KONTEXT);
+        gastAngemeldet(Rolle.APERO);
+        HttpResponse<String> antwort = browser.get("/gast");
+        assertThat(antwort.statusCode()).isEqualTo(302);
+        assertThat(ort(antwort)).isEqualTo(KONTEXT + "/");
+    }
 
     @Test
     void direktaufrufMitRolleSpringtZurSektion() throws Exception {
         gastAngemeldet(Rolle.HOCHZEIT);
         HttpResponse<String> antwort = browser.get("/gast/hochzeit");
         assertThat(antwort.statusCode()).isEqualTo(302);
-        assertThat(ort(antwort)).isEqualTo(KONTEXT + "/gast#hochzeit");
+        assertThat(ort(antwort)).isEqualTo(KONTEXT + "/#hochzeit");
     }
 
     @Test
@@ -173,9 +201,9 @@ class GastSeitenIT {
         assertThat(antwort.statusCode()).isEqualTo(403);
         assertThat(antwort.body())
                 .contains("<title>Kein Zugriff · Jana &amp; Claudio</title>", ">Kein Zugriff</h1>")
-                .contains("<a class=\"gast-knopf\" href=\"/produktion/gast\">Zur Gäste-Seite</a>")
+                .contains("<a class=\"gast-knopf\" href=\"/produktion/\">Zur Homepage</a>")
                 .contains("class=\"gast-kopf\"", "class=\"gast-sprachen\"")
-                .doesNotContain("Zur Homepage", "??");
+                .doesNotContain("og:", "??");
     }
 
     @Test
@@ -198,7 +226,7 @@ class GastSeitenIT {
         URI ziel = URI.create(ort(anmelden(EMAIL, PASSWORT)));
         assertThat(ziel.getPath()).isEqualTo(KONTEXT + "/gast/hochzeit");
         String query = ziel.getQuery() == null ? "" : "?" + ziel.getQuery();
-        assertThat(ort(browser.get("/gast/hochzeit" + query))).startsWith(KONTEXT + "/gast").endsWith("#hochzeit");
+        assertThat(ort(browser.get("/gast/hochzeit" + query))).isEqualTo(KONTEXT + "/#hochzeit");
     }
 
     @Test
@@ -207,8 +235,7 @@ class GastSeitenIT {
         assertThat(antwort.statusCode()).isEqualTo(403);
         assertThat(antwort.body())
                 .contains(">Kein Zugriff</h1>")
-                .contains("<a class=\"gast-knopf\" href=\"/produktion/\">Zur Homepage</a>")
-                .doesNotContain("Zur Gäste-Seite");
+                .contains("<a class=\"gast-knopf\" href=\"/produktion/\">Zur Homepage</a>");
     }
 
     // ------------------------------------------------------------- Admin
@@ -217,12 +244,12 @@ class GastSeitenIT {
     void adminSiehtAlleBereicheUndKommtZurueck() throws Exception {
         anmelden(Testdaten.ADMIN_EMAIL, Testdaten.ADMIN_PASSWORT);
         assertThat(browser.get("/admin").body())
-                .containsPattern("href=\"/produktion/gast\">\\s*<span class=\"nav-link-title\">Gästeansicht</span>")
-                .contains("href=\"/produktion/gast\">Zur Gästeansicht</a>");
+                .containsPattern("href=\"/produktion/\">\\s*<span class=\"nav-link-title\">Gästeansicht</span>")
+                .contains("href=\"/produktion/\">Zur Gästeansicht</a>");
 
         List<String> alle = Arrays.stream(Bereich.values()).map(Bereich::pfad).toList();
         for (Sprache sprache : Sprache.values()) {
-            HttpResponse<String> seite = browser.get("/gast?lang=" + sprache.code());
+            HttpResponse<String> seite = browser.get("/?lang=" + sprache.code());
             assertThat(seite.statusCode()).isEqualTo(200);
             assertThat(sektionen(seite)).as(sprache.code()).isEqualTo(alle);
             assertThat(navigation(seite)).as(sprache.code()).hasSameSizeAs(alle);
@@ -230,7 +257,7 @@ class GastSeitenIT {
                     .contains("href=\"/produktion/admin\" lang=\"de-CH\">Admin</a>", ADMIN_HINWEIS)
                     .doesNotContain("??");
         }
-        assertThat(ort(browser.get("/gast/ferien"))).isEqualTo(KONTEXT + "/gast#ferien");
+        assertThat(ort(browser.get("/gast/ferien"))).isEqualTo(KONTEXT + "/#ferien");
     }
 
     // ------------------------------------------------------------ Service
@@ -256,7 +283,7 @@ class GastSeitenIT {
 
     private void gastAngemeldet(Rolle... rollen) throws Exception {
         gast(rollen);
-        assertThat(ort(anmelden(EMAIL, PASSWORT))).isEqualTo(KONTEXT + "/gast");
+        assertThat(ort(anmelden(EMAIL, PASSWORT))).isEqualTo(KONTEXT + "/");
     }
 
     /** Gast mit Passwort; ohne Rolle wird die (beim Erfassen noetige) Rolle danach entfernt. */

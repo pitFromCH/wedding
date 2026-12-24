@@ -262,7 +262,7 @@ class NeueLinksSeitenIT {
         assertThat(text(gast.get(alt).body())).contains("Link nicht mehr gültig");
         HttpResponse<String> gesetzt = gast.post(neu, Map.of("passwort", "Ein-gutes-Passwort", "wiederholung",
                 "Ein-gutes-Passwort", "_csrf", csrf(gast.get(neu))));
-        assertThat(ort(gesetzt)).isEqualTo(KONTEXT + "/gast");
+        assertThat(ort(gesetzt)).isEqualTo(KONTEXT + "/");
         assertThat(text(admin.get(TAB).body())).contains("Link offen 0");
         assertThat(ausgabe.getAll()).doesNotContain("a@x.ch", "Anna", neu.substring("/link/".length()));
     }
@@ -418,7 +418,7 @@ class NeueLinksSeitenIT {
         mitLink("a@x.ch", "Anna", Sprache.DE);
         Map<String, String> formular = new HashMap<>(formular(bestaetigung(VORSCHAU)));
         Browser gast = angemeldet("gast@x.ch", "Gast-Passwort-1");
-        String token = csrf(gast.get("/gast"));
+        String token = csrf(gast.get("/"));
 
         for (String pfad : List.of(VORSCHAU, SENDEN, VORSCHAU + "?lauf=1")) {
             assertThat(gast.get(pfad).statusCode()).as(pfad).isEqualTo(403);

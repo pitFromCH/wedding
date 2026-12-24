@@ -23,7 +23,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 /**
  * Persoenlicher Link aus der Einladungsmail (Story 3.2) oder nach „Passwort vergessen“ (Story 3.5):
  * {@code GET} zeigt „Passwort setzen“ ({@code guest-login-card}), {@code POST} setzt das Passwort, loest
- * den Link ein, meldet an und leitet auf {@code /gast}, ein Admin-Konto auf {@code /admin}. Ungueltiger
+ * den Link ein, meldet an und leitet auf {@code /}, ein Admin-Konto auf {@code /admin}. Ungueltiger
  * Link: 410, gesperrtes Konto: 403, beide als {@code guest-error-page}. Die Seite erscheint in der
  * Profilsprache des Kontos, solange kein {@code ?lang=} gewaehlt ist; das Formular traegt die angezeigte
  * Sprache weiter ({@value #ANZEIGESPRACHE}), damit Fehler in derselben Sprache erscheinen. Das Token

@@ -160,6 +160,14 @@ Das Vorschau-Login erlaubt pro Client-Adresse 5 Versuche, danach ist diese Adres
 
 Ohne Code-Änderung umschaltbar: `APP_CONTEXT_PATH=/` und `VORSCHAU_AKTIV=false`, dann `docker compose up -d`. Der Platzhalter in der App entfällt damit von selbst. Was mit Port 8085 und `/produktion/**` (301-Umleitung) passiert und ob dann HSTS kommt, regelt Epic 8.
 
+**Link-Vorschau:** Bild und Adresse, die WhatsApp & Co. beim Teilen zeigen, kommen aus `APP_BASIS_URL` und dem Kontextpfad; Titel und Beschreibung stehen in den `messages*.properties`. Beim Go-live prüfen, dass `APP_BASIS_URL` der öffentlichen Adresse entspricht. Hinter dem Vorschau-Gate lässt sich die Link-Vorschau extern nicht testen.
+
+**Lighthouse-Lauf vor dem Go-live (von Hand):** Ziel ist, dass die Startseite über Mobilfunk in unter 3 Sekunden lädt. In Chrome `https://janaundclaudio.andreses.ch:8086/produktion/` öffnen und das Vorschau-Passwort eingeben (ohne Login in der App), dann DevTools (F12) → „Lighthouse“ → Gerät „Mobil“, Kategorie „Leistung“, „Clear storage“ in den Einstellungen **aus** (sonst ist das Vorschau-Cookie weg) → „Seitenaufbau analysieren“. „Largest Contentful Paint“ soll unter 3 s liegen. Das Gewicht des ersten Aufrufs (höchstens 400 KB) prüft schon jeder Build.
+
+## Build und Browser-Tests
+
+`./mvnw verify` (auch in `./build-release`) testet die eigenen Skripte in einem headless Chromium (Playwright). Vor den Integrationstests installiert der Build nur diese Chromium-Variante, beim ersten Mal rund 140 MB, nach `%USERPROFILE%\AppData\Local\ms-playwright` (Windows) bzw. `~/.cache/ms-playwright` (Linux). Das braucht einmalig Internet, danach erst wieder nach einem Playwright-Update in `pom.xml`. Unter Linux fehlen allenfalls Systembibliotheken: einmalig `npx playwright install-deps chromium`. Ins Image kommt davon nichts, der Docker-Build lädt beim ersten Mal aber ebenfalls die grossen Playwright-Bibliotheken in seinen Maven-Cache. Für Tests aus der IDE Chromium einmal so installieren: `./mvnw test-compile exec:exec@chromium-installieren`.
+
 ## Lokal
 
 `compose.yaml` im Projektordner startet App, MariaDB und Mailpit auf `127.0.0.1` ohne TLS. Für die Vorschau wie auf der NAS in `.env`: `APP_CONTEXT_PATH=/produktion`, `VORSCHAU_AKTIV=true`, `VORSCHAU_PASSWORT`, `VORSCHAU_HMAC_SCHLUESSEL` (≥ 32 Zeichen), dann `docker compose up --build -d` und `http://127.0.0.1:8086/produktion/` (App) bzw. `http://127.0.0.1:8086/` (Platzhalter). Das Vorschau-Cookie ist immer `Secure`. Über reines HTTP nehmen es nur Chrome und Firefox an, und nur auf `http://localhost` bzw. `http://127.0.0.1`; Safari nicht. Auf jeder anderen Adresse (LAN-IP, NAS mit `APP_TLS_AKTIV=false`) verwirft der Browser das Cookie und das Gate führt immer wieder zur Passwort-Seite. Das Gate braucht darum HTTPS, ausser lokal in Chrome/Firefox.

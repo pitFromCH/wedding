@@ -21,7 +21,7 @@
     </svg>
 </div>
 
-<!--/* guest-navbar der Gaeste-Seite: Marke, eigene Bereiche (Anker), "Admin", Sprachen, Abmelden.
+<!--/* guest-navbar der Startseite mit Login: Marke, eigene Bereiche (Anker), "Admin", Sprachen, Abmelden.
      Unter 992 px klappt das Menue ueber den Inhalt; js/gast-navigation.js schliesst es wieder. */-->
 <header th:fragment="gast-navigation(bereiche)" class="gast-navigation navbar navbar-expand-lg">
     <div class="container">
@@ -57,16 +57,12 @@
 </header>
 
 <!--/* guest-error-page: Papierkarte mit Namen, Ornament, Titel, einem Satz und "Zur Homepage". */-->
-<div th:fragment="fehlerkarte(titel, text)"
-     th:replace="~{common/fragmente :: fehlerkarte-mit-ziel(${titel}, ${text}, '/', #{fehler.zur-homepage})}"></div>
-
-<!--/* Wie fehlerkarte, mit eigenem Ziel (Pfad ohne Kontext) und Text des Knopfs. */-->
-<div th:fragment="fehlerkarte-mit-ziel(titel, text, ziel, knopf)" class="gast-karte">
+<div th:fragment="fehlerkarte(titel, text)" class="gast-karte">
     <p class="gast-karte__namen" th:text="#{marke.namen}"></p>
     <div th:replace="~{common/fragmente :: ornament}"></div>
     <h1 class="gast-karte__titel" th:text="${titel}"></h1>
     <p class="gast-karte__text" th:text="${text}"></p>
-    <a class="gast-knopf" th:href="@{${ziel}}" th:text="${knopf}"></a>
+    <a class="gast-knopf" th:href="@{/}" th:text="#{fehler.zur-homepage}"></a>
 </div>
 
 <!--/* admin-empty-state: Icon, ein Satz, eine Aktion. */-->

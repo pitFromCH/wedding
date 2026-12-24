@@ -3,6 +3,7 @@ package ch.janaclaudio.hochzeit.versand.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import ch.janaclaudio.hochzeit.common.AppAdresse;
 import ch.janaclaudio.hochzeit.common.Sprache;
 import java.time.Instant;
 import org.junit.jupiter.api.Test;
@@ -19,7 +20,7 @@ class LinkBasisTest {
         assertThat(Versand.linkBasis(" https://h.example// ", "produktion/"))
                 .isEqualTo("https://h.example/produktion/link/");
         assertThat(Versand.linkBasis("https://h.example", null)).isEqualTo("https://h.example/link/");
-        assertThat(Versand.startseite("https://h.example:8086", "/produktion"))
+        assertThat(AppAdresse.startseite("https://h.example:8086", "/produktion"))
                 .isEqualTo("https://h.example:8086/produktion/");
     }
 

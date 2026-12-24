@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!--/* guest-error-page (Story 3.2, HTTP 410): Link verwendet, abgelaufen, ersetzt oder unbekannt.
-     Wie fehlerkarte, dazu der Weg ueber "Passwort vergessen" (Story 3.5). */-->
+     Wie fehlerkarte, dazu ohne Login "Anmelden" (Story 4.1) und der Weg ueber "Passwort vergessen" (Story 3.5). */-->
 <html th:replace="~{common/layout-gast :: seite(~{::title}, ~{::main})}">
 <head>
     <title th:text="|#{link.ungueltig.titel} · #{marke.namen}|"></title>
@@ -13,6 +13,7 @@
         <h1 class="gast-karte__titel" th:text="#{link.ungueltig.titel}"></h1>
         <p class="gast-karte__text" th:text="#{link.ungueltig.text}"></p>
         <a class="gast-knopf" th:href="@{/}" th:text="#{fehler.zur-homepage}"></a>
+        <p sec:authorize="!isAuthenticated()" class="gast-login__link"><a th:href="@{/login}" th:text="#{login.titel}"></a></p>
         <p class="gast-login__link"><a th:href="@{/passwort-vergessen}" th:text="#{link.ungueltig.anfordern}"></a></p>
     </div>
 </main>

@@ -1,47 +1,72 @@
 <!DOCTYPE html>
-<!--/* Platzhalter-Startseite im Look des Live-Platzhalters (bis Epic 3); Ziel von "Zur Homepage".
-     Countdown: Phase serverseitig (VORHER/HEUTE/DANACH), Ticken in js/countdown.js ueber data-*. */-->
+<!--/* Gemeinsame Startseite (Story 4.1). Fuer alle: Foto, Namen, Datum, Countdown. Ohne Login folgt "Anmelden"; mit Login
+     (Modell: bereiche, nur freigeschaltete in Reihenfolge) zeigt das Layout die Navigation, darunter stehen die eigenen
+     Bereiche. Countdown: Phase serverseitig (VORHER/HEUTE/DANACH), Ticken in js/countdown.js ueber data-*. */-->
 <html th:replace="~{common/layout-gast :: seite(~{::title}, ~{::main})}">
 <head>
     <title th:text="|#{marke.namen} – #{start.eyebrow}|"></title>
 </head>
 <body>
-<main id="inhalt" class="gast-start">
-    <figure class="gast-start__foto">
-        <img th:src="@{/img/jana-claudio.jpg}" th:alt="#{start.foto.alt}" width="1920" height="1280"
-             fetchpriority="high">
-    </figure>
+<main id="inhalt">
+    <p sec:authorize="hasRole('ADMINISTRATOR')" class="gast-hinweisleiste" lang="de-CH"
+       th:text="#{admin.gast.hinweis}"></p>
 
-    <section class="gast-start__text" aria-labelledby="namen">
-        <p class="gast-eyebrow" th:text="#{start.eyebrow}"></p>
-        <h1 class="gast-namen" id="namen"><span th:text="#{marke.braut}"></span><span class="gast-namen__und"
-                th:text="#{marke.und}"></span><span th:text="#{marke.braeutigam}"></span></h1>
-        <div th:replace="~{common/fragmente :: ornament}"></div>
-        <p class="gast-datum"><time th:datetime="${datumIso}" th:text="${datum}"></time></p>
+    <div class="gast-start">
+        <figure class="gast-start__foto">
+            <picture>
+                <source media="(max-width: 899px), (max-height: 520px)" th:srcset="@{/img/jana-claudio-klein.jpg}"
+                        width="1350" height="900">
+                <img th:src="@{/img/jana-claudio.jpg}" th:alt="#{start.foto.alt}" width="1920" height="1280"
+                     fetchpriority="high">
+            </picture>
+        </figure>
 
-        <ul th:if="${phase == 'VORHER'}" class="gast-countdown" id="countdown"
-            th:aria-label="#{countdown.label}"
-            th:data-ziel="${zielIso}"
-            th:data-ende="${tagesendeIso}"
-            th:data-text-heute="#{countdown.heute}"
-            th:data-text-danach="#{countdown.danach}">
-            <li><span class="gast-countdown__zahl" data-einheit="tage">–</span><span
-                    class="gast-countdown__label" th:text="#{countdown.tage}"></span></li>
-            <li><span class="gast-countdown__zahl" data-einheit="stunden">–</span><span
-                    class="gast-countdown__label" th:text="#{countdown.stunden}"></span></li>
-            <li><span class="gast-countdown__zahl" data-einheit="minuten">–</span><span
-                    class="gast-countdown__label" th:text="#{countdown.minuten}"></span></li>
-            <li><span class="gast-countdown__zahl" data-einheit="sekunden">–</span><span
-                    class="gast-countdown__label" th:text="#{countdown.sekunden}"></span></li>
-        </ul>
-        <p th:if="${phase == 'HEUTE'}" class="gast-countdown-fertig" id="countdown"
-           th:data-ende="${tagesendeIso}"
-           th:data-text-heute="#{countdown.heute}"
-           th:data-text-danach="#{countdown.danach}"
-           th:text="#{countdown.heute}"></p>
-        <p th:if="${phase == 'DANACH'}" class="gast-countdown-fertig" th:text="#{countdown.danach}"></p>
+        <section class="gast-start__text" aria-labelledby="namen">
+            <p class="gast-eyebrow" th:text="#{start.eyebrow}"></p>
+            <h1 class="gast-namen" id="namen"><span th:text="#{marke.braut}"></span><span class="gast-namen__und"
+                    th:text="#{marke.und}"></span><span th:text="#{marke.braeutigam}"></span></h1>
+            <div th:replace="~{common/fragmente :: ornament}"></div>
+            <p class="gast-datum"><time th:datetime="${datumIso}" th:text="${datum}"></time></p>
 
-        <p class="gast-notiz" th:text="#{start.text}"></p>
+            <ul th:if="${phase == 'VORHER'}" class="gast-countdown" id="countdown"
+                th:aria-label="#{countdown.label}"
+                th:data-ziel="${zielIso}"
+                th:data-ende="${tagesendeIso}"
+                th:data-text-heute="#{countdown.heute}"
+                th:data-text-danach="#{countdown.danach}">
+                <li><span class="gast-countdown__zahl" data-einheit="tage">–</span><span
+                        class="gast-countdown__label" th:text="#{countdown.tage}"></span></li>
+                <li><span class="gast-countdown__zahl" data-einheit="stunden">–</span><span
+                        class="gast-countdown__label" th:text="#{countdown.stunden}"></span></li>
+                <li><span class="gast-countdown__zahl" data-einheit="minuten">–</span><span
+                        class="gast-countdown__label" th:text="#{countdown.minuten}"></span></li>
+                <li><span class="gast-countdown__zahl" data-einheit="sekunden">–</span><span
+                        class="gast-countdown__label" th:text="#{countdown.sekunden}"></span></li>
+            </ul>
+            <p th:if="${phase == 'HEUTE'}" class="gast-countdown-fertig" id="countdown"
+               th:data-ende="${tagesendeIso}"
+               th:data-text-heute="#{countdown.heute}"
+               th:data-text-danach="#{countdown.danach}"
+               th:text="#{countdown.heute}"></p>
+            <p th:if="${phase == 'DANACH'}" class="gast-countdown-fertig" th:text="#{countdown.danach}"></p>
+
+            <th:block th:if="${bereiche == null}">
+                <p class="gast-notiz" th:text="#{start.text}"></p>
+                <a class="gast-knopf gast-start__anmelden" th:href="@{/login}" th:text="#{login.titel}"></a>
+            </th:block>
+            <th:block th:if="${bereiche != null}">
+                <p class="gast-notiz" th:text="#{gast.text}"></p>
+                <p th:if="${#lists.isEmpty(bereiche)}" class="gast-start__hinweis" th:text="#{gast.ohne-bereich}"></p>
+            </th:block>
+        </section>
+    </div>
+
+    <section th:each="b : ${bereiche}" class="gast-sektion gast-bereich" th:id="${b.pfad()}"
+             th:aria-labelledby="|${b.pfad()}-titel|">
+        <div class="container gast-text">
+            <h2 class="gast-titel" th:id="|${b.pfad()}-titel|" th:text="#{${'gast.bereich.' + b.pfad()}}"></h2>
+            <p th:text="#{gast.bereich-folgt}"></p>
+        </div>
     </section>
     <script th:if="${phase != 'DANACH'}" th:src="@{/js/countdown.js}" defer></script>
 </main>

@@ -170,10 +170,10 @@ class AbgelaufenesFormularTest {
                 .isEqualTo("/admin/gaeste/1/sperren");
         assertThat(zielNachLogin(null, "ADMINISTRATOR", false)).isEqualTo("/admin");
         assertThat(zielNachLogin("/gast/antwort", "HOCHZEIT", false)).isEqualTo("/gast/antwort");
-        assertThat(zielNachLogin("/admin/gaeste", "HOCHZEIT", false)).isEqualTo("/gast");
-        assertThat(zielNachLogin("/admin", "HOCHZEIT", false)).isEqualTo("/gast");
-        assertThat(zielNachLogin(null, "HOCHZEIT", false)).isEqualTo("/gast");
-        assertThat(zielNachLogin(null, "", false)).as("Gast ohne Rolle").isEqualTo("/gast");
+        assertThat(zielNachLogin("/admin/gaeste", "HOCHZEIT", false)).isEqualTo("/");
+        assertThat(zielNachLogin("/admin", "HOCHZEIT", false)).isEqualTo("/");
+        assertThat(zielNachLogin(null, "HOCHZEIT", false)).isEqualTo("/");
+        assertThat(zielNachLogin(null, "", false)).as("Gast ohne Rolle").isEqualTo("/");
         assertThat(zielNachLogin("/admin/gaeste", "ADMINISTRATOR", true)).as("gespeicherte Anfrage hat Vorrang")
                 .contains("/admin/fotos");
     }

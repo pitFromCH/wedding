@@ -1,5 +1,6 @@
 package ch.janaclaudio.hochzeit.versand.service;
 
+import ch.janaclaudio.hochzeit.common.AppAdresse;
 import ch.janaclaudio.hochzeit.common.Sprache;
 import ch.janaclaudio.hochzeit.versand.repository.AuftragStatus;
 import ch.janaclaudio.hochzeit.versand.repository.MailAuftrag;
@@ -28,7 +29,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.support.TransactionTemplate;
-import org.springframework.util.StringUtils;
 
 /**
  * Einziger Weg fuer Mails: Auftraege in der Outbox anlegen und versenden, sofort oder ueber den
@@ -83,25 +83,12 @@ public class Versand {
         this.eigenschaften = eigenschaften;
         this.laeufe = laeufe;
         this.linkBasis = linkBasis(eigenschaften.basisUrl(), kontextpfad);
-        this.startseite = startseite(eigenschaften.basisUrl(), kontextpfad);
+        this.startseite = AppAdresse.startseite(eigenschaften.basisUrl(), kontextpfad);
     }
 
     /** {@code {basis-url}{kontextpfad}/link/}, ohne doppelte Schraegstriche. */
     static String linkBasis(String basisUrl, String kontextpfad) {
-        return startseite(basisUrl, kontextpfad) + "link/";
-    }
-
-    /** {@code {basis-url}{kontextpfad}/}, die Homepage. */
-    static String startseite(String basisUrl, String kontextpfad) {
-        if (!StringUtils.hasText(basisUrl)) {
-            throw new IllegalStateException("app.basis-url (APP_BASIS_URL) fehlt");
-        }
-        String basis = basisUrl.strip().replaceAll("/+$", "");
-        String pfad = kontextpfad == null ? "" : kontextpfad.strip().replaceAll("/+$", "");
-        if (!pfad.isEmpty() && !pfad.startsWith("/")) {
-            pfad = "/" + pfad;
-        }
-        return basis + pfad + "/";
+        return AppAdresse.startseite(basisUrl, kontextpfad) + "link/";
     }
 
     // ------------------------------------------------------------ Auftraege

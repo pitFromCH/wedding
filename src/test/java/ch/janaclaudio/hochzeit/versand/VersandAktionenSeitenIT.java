@@ -380,7 +380,7 @@ class VersandAktionenSeitenIT {
         jdbc.update("UPDATE konto SET passwort_hash = ? WHERE id = (SELECT konto_id FROM haushalt WHERE id = ?)",
                 passwortEncoder.encode("Gast-Passwort-1"), id);
         Browser gast = angemeldet("gast@x.ch", "Gast-Passwort-1");
-        String token = csrf(gast.get("/gast"));
+        String token = csrf(gast.get("/"));
         String abbrechen = "/admin/versand/" + lauf + "/abbrechen";
         String erneut = "/admin/versand/auftrag/" + auftrag + "/erneut-senden";
 

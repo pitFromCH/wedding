@@ -95,7 +95,7 @@ class LoginSperreSeitenIT {
         assertThat(fehlversuche(EMAIL)).isEqualTo(3);
 
         uhr.vor(FUENF_MINUTEN);
-        pruefeEingeloggt(EMAIL, PASSWORT, "/gast");
+        pruefeEingeloggt(EMAIL, PASSWORT, "/");
         assertThat(fehlversuche(EMAIL)).isZero();
 
         assertThat(ausgabe.getAll()).doesNotContainIgnoringCase(EMAIL).doesNotContain(PASSWORT, FALSCH);
@@ -104,11 +104,11 @@ class LoginSperreSeitenIT {
     @Test
     void sperreNachDemFuenftenBeendetSessionsUndReaktivierenHebtSieAuf() throws Exception {
         Browser eingeloggt = Browser.http(port, KONTEXT);
-        assertThat(ort(login(eingeloggt, EMAIL, PASSWORT))).isEqualTo(KONTEXT + "/gast");
-        assertThat(eingeloggt.get("/gast").statusCode()).isEqualTo(200);
+        assertThat(ort(login(eingeloggt, EMAIL, PASSWORT))).isEqualTo(KONTEXT + "/");
+        assertThat(ort(eingeloggt.get("/gast"))).isEqualTo(KONTEXT + "/");
 
         dreiFehlversuche(EMAIL);
-        assertThat(eingeloggt.get("/gast").statusCode()).as("Wartezeit beendet keine Session").isEqualTo(200);
+        assertThat(ort(eingeloggt.get("/gast"))).as("Wartezeit beendet keine Session").isEqualTo(KONTEXT + "/");
         uhr.vor(FUENF_MINUTEN);
         pruefeMeldung(EMAIL, FALSCH, ALLGEMEIN);
         pruefeMeldung(EMAIL, FALSCH, GESPERRT);
@@ -125,7 +125,7 @@ class LoginSperreSeitenIT {
 
         alsAdmin(() -> gaeste.reaktivieren(haushalt));
         assertThat(fehlversuche(EMAIL)).isZero();
-        pruefeEingeloggt(EMAIL, PASSWORT, "/gast");
+        pruefeEingeloggt(EMAIL, PASSWORT, "/");
     }
 
     @Test
@@ -137,7 +137,7 @@ class LoginSperreSeitenIT {
 
         alsAdmin(() -> gaeste.reaktivieren(haushalt));
 
-        pruefeEingeloggt(EMAIL, PASSWORT, "/gast");
+        pruefeEingeloggt(EMAIL, PASSWORT, "/");
     }
 
     @Test
@@ -145,7 +145,7 @@ class LoginSperreSeitenIT {
         pruefeMeldung(EMAIL, FALSCH, ALLGEMEIN);
         pruefeMeldung(EMAIL, FALSCH, ALLGEMEIN);
         assertThat(fehlversuche(EMAIL)).isEqualTo(2);
-        pruefeEingeloggt(EMAIL, PASSWORT, "/gast");
+        pruefeEingeloggt(EMAIL, PASSWORT, "/");
         assertThat(fehlversuche(EMAIL)).isZero();
         pruefeMeldung(EMAIL, FALSCH, ALLGEMEIN);
     }
@@ -222,7 +222,7 @@ class LoginSperreSeitenIT {
     private void pruefeEingeloggt(String email, String passwort, String ziel) throws Exception {
         Browser browser = Browser.http(port, KONTEXT);
         assertThat(ort(login(browser, email, passwort))).isEqualTo(KONTEXT + ziel);
-        assertThat(browser.get(ziel).statusCode()).isEqualTo(200);
+        assertThat(browser.get(ziel).body()).as("eingeloggt").contains("action=\"/produktion/logout\"");
     }
 
     private static HttpResponse<String> login(Browser browser, String email, String passwort) throws Exception {

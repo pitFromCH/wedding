@@ -72,7 +72,10 @@ public class SicherheitsKonfiguration {
     static final String LOGIN_ABGEMELDET = "/login?abgemeldet";
     static final String LOGIN_ABGELAUFEN = "/login?abgelaufen";
     static final String ADMIN_START = "/admin";
-    static final String GAST_START = "/gast";
+    /** Startziel der Gaeste nach Login und Passwort-Setzen: die gemeinsame Startseite. */
+    static final String GAST_START = "/";
+    /** Pfad-Praefix der angemeldeten Gaeste; {@code /gast} selbst fuehrt auf die Startseite. */
+    static final String GAST_BEREICH = "/gast";
     static final String LINK = "/link";
     public static final String PASSWORT_VERGESSEN = "/passwort-vergessen";
     /** Session-/Request-Attribut: gepruefte Formularseite fuer nach dem Login (Pfad ohne Kontext). */
@@ -88,7 +91,7 @@ public class SicherheitsKonfiguration {
                 .authorizeHttpRequests(regeln -> regeln
                         .dispatcherTypeMatchers(DispatcherType.ERROR, DispatcherType.FORWARD).permitAll()
                         .requestMatchers("/admin/**").hasRole(Rolle.ADMINISTRATOR.name())
-                        .requestMatchers("/gast/**", "/api/**").authenticated()
+                        .requestMatchers(GAST_BEREICH + "/**", "/api/**").authenticated()
                         .requestMatchers("/", LOGIN, PASSWORT_VERGESSEN, VorschauFilter.PFAD, "/datenschutz",
                                 "/impressum", "/error", "/css/**", "/js/**", "/img/**", "/vendor/**").permitAll()
                         .anyRequest().permitAll())
@@ -229,7 +232,7 @@ public class SicherheitsKonfiguration {
                 case LOGOUT -> LOGIN_ABGEMELDET;
                 case VorschauFilter.PFAD -> VorschauFilter.PFAD;
                 case PASSWORT_VERGESSEN -> PASSWORT_VERGESSEN;
-                default -> imBereich(pfad, ADMIN_START) || imBereich(pfad, GAST_START) ? LOGIN_ABGELAUFEN : null;
+                default -> imBereich(pfad, ADMIN_START) || imBereich(pfad, GAST_BEREICH) ? LOGIN_ABGELAUFEN : null;
             };
         }
 
@@ -274,14 +277,14 @@ public class SicherheitsKonfiguration {
             String imApp = pfad.substring(kontext.length());
             if (!SICHERER_PFAD.matcher(imApp).matches()
                     || Arrays.stream(imApp.substring(1).split("/")).anyMatch(s -> ".".equals(s) || "..".equals(s))
-                    || !(imBereich(imApp, ADMIN_START) || imBereich(imApp, GAST_START))) {
+                    || !(imBereich(imApp, ADMIN_START) || imBereich(imApp, GAST_BEREICH))) {
                 return null;
             }
             return imApp;
         }
     }
 
-    /** Startseite nach der Anmeldung: ADMINISTRATOR {@code /admin}, alle anderen {@code /gast}. */
+    /** Startseite nach der Anmeldung: ADMINISTRATOR {@code /admin}, alle anderen {@code /}. */
     public static String startseite(Collection<? extends GrantedAuthority> rechte) {
         return istAdmin(rechte) ? ADMIN_START : GAST_START;
     }
@@ -298,7 +301,7 @@ public class SicherheitsKonfiguration {
     /**
      * Nach dem Login zur gespeicherten Zielseite (Vorrang); sonst zur gemerkten Formularseite einer
      * abgelaufenen Session ({@link AbgelaufenesFormular}), eine unter {@code /admin} nur fuer
-     * ADMINISTRATOR; sonst ADMINISTRATOR nach {@code /admin}, alle anderen nach {@code /gast}. Die
+     * ADMINISTRATOR; sonst ADMINISTRATOR nach {@code /admin}, alle anderen nach {@code /}. Die
      * gemerkte Formularseite wird in jedem Fall aus der Session entfernt.
      *
      * <p>Hat der Browser noch keine Sprache gewaehlt (kein Cookie), gilt ab jetzt die Profilsprache des
