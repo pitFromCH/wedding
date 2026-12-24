@@ -29,7 +29,7 @@
 # - Dev moves story to 'review', then runs code-review (fresh context, different LLM recommended)
 # - Retrospective appends its action items to action_items; the status view surfaces open ones
 generated: 12-07-2026 17:32
-last_updated: 12-24-2026 13:49
+last_updated: 12-24-2026 15:33
 project: wedding
 project_key: NOKEY
 tracking_system: file-system
@@ -62,7 +62,7 @@ development_status:
   epic-3-retrospective: done
 
   epic-4: in-progress
-  4-1-öffentliche-homepage-mit-countdown: review
+  4-1-öffentliche-homepage-mit-countdown: done
   4-2-begrüssung-und-kurzvorstellung-des-brautpaars: backlog
   4-3-info-karten-zu-apéro-hochzeit-und-ferien: backlog
   epic-4-retrospective: optional
@@ -240,7 +240,8 @@ action_items:
     epic: 3
     action: "Kleine Korrekturen: Hinweis „ältere Links ungültig“ in der Mail „Passwort
       vergessen“, Link „Anmelden“ auf der Seite „Link nicht mehr gültig“ (mit Story
-      4.1), Vorname bei fehlgeschlagenen Aufträgen leeren (Y9, Y10, Y12)."
+      4.1), Vorname bei fehlgeschlagenen Aufträgen leeren (Y9, Y10, Y12).
+      Stand 2026-12-24: Link „Anmelden“ mit Story 4.1 erledigt, Rest offen."
     owner: "Dev"
     status: open
     ref: "_bmad-output/implementation-artifacts/epic-3-retro-2026-12-23.md"
@@ -249,7 +250,7 @@ action_items:
     action: "Browser-Testsetup mit Story 4.1 und als AC dort eintragen: Countdown,
       Gäste-Navigation, Versand-Fortschritt."
     owner: "PM / Dev"
-    status: open
+    status: done
     ref: "_bmad-output/implementation-artifacts/epic-3-retro-2026-12-23.md"
   - id: "epic-3-retro-item-21-tests-aufräumen-vor-epic-5-massenversand"
     epic: 3
