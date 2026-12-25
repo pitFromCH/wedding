@@ -3,7 +3,8 @@
      (Modell: bereiche, nur freigeschaltete in Reihenfolge) zeigt das Layout die Navigation, darunter stehen "Brautpaar"
      (ab einer Rolle) und die eigenen Bereiche, mit Inhalt (Modell: anlaesse) als Foto und Info-Karte. Gaeste mit Haushalt (vorname) werden mit Namen begruesst.
      Zwischen den Anlaessen und der Wunschliste folgt mit Anlass-Rolle die Rueckmeldung (Story 5.2, Modell:
-     rueckmeldungStand = gespeichert, rueckmeldung = Formular).
+     rueckmeldungStand = gespeichert, rueckmeldung = Formular). Nach dem Anmeldeschluss (Story 5.3, Modell:
+     anmeldeschlussVorbei, ohne Datum null) stehen dort nur die Angaben als Text, und "Jetzt antworten" entfaellt.
      Mit Anlass-Rolle steht unter dem Countdown der Anmeldeschluss, sobald er gesetzt ist (Story 5.1).
      Countdown: Phase serverseitig (VORHER/HEUTE/DANACH), Ticken in js/countdown.js ueber data-*. */-->
 <html th:replace="~{common/layout-gast :: seite(~{::title}, ~{::main})}">
@@ -124,7 +125,7 @@
                     <a class="gast-knopf" th:href="#{${anlass.text('karte')}}" target="_blank"
                        rel="noopener noreferrer"><span><th:block th:text="#{anlass.karte-oeffnen}"></th:block><span
                             class="visually-hidden" th:text="|: #{${anlass.text('ort')}} #{anlass.neuer-tab}|"></span></span></a>
-                    <a class="gast-knopf gast-info__antworten" href="#rueckmeldung"
+                    <a th:unless="${anmeldeschlussVorbei}" class="gast-knopf gast-info__antworten" href="#rueckmeldung"
                        th:text="#{anlass.antworten}"></a>
                 </div>
 
@@ -135,7 +136,7 @@
                             <dd th:text="#{${anlass.text(fakt + '.wert')}}"></dd>
                         </div>
                     </dl>
-                    <a class="gast-knopf gast-info__antworten" href="#rueckmeldung"
+                    <a th:unless="${anmeldeschlussVorbei}" class="gast-knopf gast-info__antworten" href="#rueckmeldung"
                        th:text="#{anlass.antworten}"></a>
                 </div>
             </div>
@@ -146,14 +147,44 @@
              aria-labelledby="rueckmeldung-titel">
         <div class="container gast-text">
             <h2 class="gast-titel" id="rueckmeldung-titel" th:text="#{gast.rueckmeldung}"></h2>
-            <p th:text="${anmeldeschluss != null and !anmeldeschlussVorbei}
+            <p th:unless="${anmeldeschlussVorbei}" th:text="${anmeldeschluss != null}
                     ? #{rueckmeldung.text-bis(${anmeldeschluss})} : #{rueckmeldung.text}"></p>
             <p th:if="${rueckmeldungGespeichert}" class="gast-meldung gast-meldung--ok" role="status"
                th:text="#{rueckmeldung.gespeichert}"></p>
-            <p th:if="${rueckmeldungKonflikt}" class="gast-meldung gast-meldung--fehler" role="alert"
+            <p th:if="${rueckmeldungKonflikt}" th:unless="${anmeldeschlussVorbei}"
+               class="gast-meldung gast-meldung--fehler" role="alert"
                th:text="#{rueckmeldung.konflikt}"></p>
 
-            <form class="gast-formular gast-rueckmeldung" method="post" th:action="@{/gast/rueckmeldung}"
+            <div th:if="${anmeldeschlussVorbei}" class="gast-angaben">
+                <p class="gast-meldung gast-meldung--hinweis" th:attr="role=${rueckmeldungNichtGespeichert} ? 'alert'"><th:block
+                        th:if="${rueckmeldungNichtGespeichert}"><span
+                        th:text="#{rueckmeldung.nicht-gespeichert}"></span> </th:block><span
+                        th:text="#{rueckmeldung.geschlossen}"></span></p>
+
+                <div th:each="a : ${rueckmeldungStand.anlaesse()}" class="gast-antwort"
+                     th:with="zusage=${rueckmeldungStand.antworten().get(a)}"
+                     th:classappend="${zusage == null} ? '' : (${zusage} ? 'gast-antwort--ja' : 'gast-antwort--nein')">
+                    <h3 class="gast-antwort__anlass"
+                        th:text="#{${'gast.bereich.' + #strings.toLowerCase(a.name())}}"></h3>
+                    <p class="gast-antwort__status"
+                       th:text="${zusage == null} ? #{rueckmeldung.status.keine}
+                               : (${zusage} ? #{rueckmeldung.status.ja} : #{rueckmeldung.status.nein})"></p>
+                </div>
+
+                <dl th:if="${rueckmeldungStand.personen() != null or rueckmeldungStand.bemerkung() != null}"
+                    class="gast-angaben__liste">
+                    <div th:if="${rueckmeldungStand.personen() != null}">
+                        <dt th:text="#{rueckmeldung.personen}"></dt>
+                        <dd th:text="${rueckmeldungStand.personen()}"></dd>
+                    </div>
+                    <div th:if="${rueckmeldungStand.bemerkung() != null}">
+                        <dt th:text="#{rueckmeldung.bemerkung.titel}"></dt>
+                        <dd class="gast-angaben__bemerkung" th:text="${rueckmeldungStand.bemerkung()}"></dd>
+                    </div>
+                </dl>
+            </div>
+
+            <form th:unless="${anmeldeschlussVorbei}" class="gast-formular gast-rueckmeldung" method="post" th:action="@{/gast/rueckmeldung}"
                   th:object="${rueckmeldung}" autocomplete="off">
                 <p th:if="${#fields.hasAnyErrors()}" class="gast-meldung gast-meldung--fehler" role="alert"
                    th:text="#{rueckmeldung.fehler}"></p>

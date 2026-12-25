@@ -185,7 +185,7 @@ Verhaltensregeln. Visuelle Spezifikation in `DESIGN.md › Components` (gleiche 
 |---|---|---|
 | noch keine Antwort | Rückmeldung | grauer Statusbalken, Pille „Noch keine Antwort“, Anmeldeschluss gut sichtbar |
 | gespeichert | Rückmeldung | grüner/roter Balken pro Anlass, „Danke! Eure Antwort ist gespeichert.“, Button heisst jetzt „Antwort ändern“ |
-| nach Anmeldeschluss | Rückmeldung | Angaben read-only + `guest-alert` „Meldet euch direkt bei uns“ (FR-19) |
+| nach Anmeldeschluss | Rückmeldung | Angaben read-only (Status pro Anlass, Personenzahl, Bemerkung) + `guest-alert` „Die Anmeldung ist geschlossen. Möchtet ihr etwas ändern? Meldet euch direkt bei uns.“ (FR-19); ohne Antwort graue Pille „Keine Antwort abgegeben“. „Jetzt antworten“ in den Info-Karten ist ausgeblendet. Nach einem zu späten Absenden steht im Hinweis einmalig zusätzlich „Eure letzte Eingabe wurde nicht gespeichert.“ (Entscheide Peter, 2026-12-25, Story 5.3) |
 | Wunschliste leer (alles vergeben) | Wunschliste | „Alle Wünsche sind vergeben – danke! Das grösste Geschenk ist, dass ihr mit uns feiert.“ |
 | Geschenk inzwischen vergeben | Bestätigung | **nichts** wird reserviert; Hinweis „Während ihr ausgewählt habt, wurde ‚Kaffeemaschine‘ vergeben.“; Auswahl ohne dieses Geschenk bleibt stehen, erneut bestätigen `[ASSUMPTION: alles-oder-nichts]` |
 | reserviert | Wunschliste | Bereich „Eure Reservationen“ mit Badge, Hinweis „Zurücknehmen? Meldet euch bei uns.“ (FR-25) |

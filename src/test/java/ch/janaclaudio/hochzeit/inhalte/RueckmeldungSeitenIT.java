@@ -12,8 +12,11 @@ import ch.janaclaudio.hochzeit.gaeste.service.GastDaten;
 import ch.janaclaudio.hochzeit.rueckmeldung.service.AnmeldeschlussVerwaltung;
 import ch.janaclaudio.hochzeit.testbasis.MariaDbKontext;
 import ch.janaclaudio.hochzeit.testbasis.Testdaten;
+import ch.janaclaudio.hochzeit.testbasis.UhrKontext;
+import ch.janaclaudio.hochzeit.testbasis.UhrKontext.StellbareUhr;
 import java.net.URI;
 import java.net.http.HttpResponse;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.HashMap;
 import java.util.List;
@@ -35,14 +38,14 @@ import org.springframework.security.core.authority.AuthorityUtils;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
-/** Sektion „Rueckmeldung“ der Startseite und ihr Formular ueber echtes HTTP unter {@code /produktion} (Story 5.2). */
+/** Sektion „Rueckmeldung“ der Startseite und ihr Formular ueber echtes HTTP unter {@code /produktion} (Stories 5.2, 5.3). */
 @SpringBootTest(
         webEnvironment = WebEnvironment.RANDOM_PORT,
         properties = {
                 "server.servlet.context-path=/produktion",
                 Testdaten.ADMIN_EMAIL_PROPERTY,
                 Testdaten.ADMIN_PASSWORT_PROPERTY})
-@Import(MariaDbKontext.class)
+@Import({MariaDbKontext.class, UhrKontext.class})
 class RueckmeldungSeitenIT {
 
     private static final String KONTEXT = "/produktion";
@@ -52,6 +55,13 @@ class RueckmeldungSeitenIT {
     private static final String PASSWORT = "Sonnenblume-42";
     private static final String DANKE = "Danke! Eure Antwort ist gespeichert.";
     private static final String KONFLIKT = "Eure Antwort wurde inzwischen geändert.";
+    private static final String GESCHLOSSEN =
+            "Die Anmeldung ist geschlossen. Möchtet ihr etwas ändern? Meldet euch direkt bei uns.";
+    private static final String NICHT_GESPEICHERT = "Eure letzte Eingabe wurde nicht gespeichert.";
+    private static final LocalDate VORBEI = LocalDate.of(2026, 8, 7);
+    private static final LocalDate OFFEN = LocalDate.of(2027, 8, 7);
+    private static final Pattern STATUS_GESPERRT = Pattern.compile(
+            "<div class=\"(gast-antwort[^\"]*)\">\\s*<h3[^>]*>([^<]+)</h3>\\s*<p[^>]*>([^<]+)</p>");
     private static final Pattern STATUS = Pattern.compile(
             "<fieldset class=\"([^\"]+)\".*?<legend[^>]*>([^<]+)</legend>.*?-status\">([^<]+)</p>", Pattern.DOTALL);
 
@@ -70,11 +80,15 @@ class RueckmeldungSeitenIT {
     @Autowired
     private AnmeldeschlussVerwaltung anmeldeschluss;
 
+    @Autowired
+    private StellbareUhr uhr;
+
     private Browser browser;
 
     @BeforeEach
     @AfterEach
     void leer() {
+        uhr.stelle(Instant.parse("2026-12-25T10:00:00Z"));
         Testdaten.leereGaeste(jdbc);
         Testdaten.ohneAnmeldeschluss(jdbc);
         browser = Browser.http(port, KONTEXT);
@@ -266,18 +280,167 @@ class RueckmeldungSeitenIT {
     @Test
     void hinweisMitAnmeldeschlussNurBisDahin() throws Exception {
         gastAngemeldet(Rolle.APERO, Rolle.HOCHZEIT);
-        setzeAnmeldeschluss(LocalDate.of(2027, 8, 7));
+        setzeAnmeldeschluss(OFFEN);
         assertThat(sektion()).contains("Bitte antwortet bis Samstag, 7. August 2027.");
         assertThat(sektion("/?lang=fr")).contains("Merci de répondre jusqu’au samedi 7 août 2027.");
         assertThat(sektion("/?lang=it")).contains("Rispondete per favore entro sabato 7 agosto 2027.");
         assertThat(sektion("/?lang=en")).contains("Please reply by Saturday 7 August 2027.");
 
-        // Nach dem Anmeldeschluss: noch keine Sperre (Story 5.3).
-        Testdaten.ohneAnmeldeschluss(jdbc);
-        setzeAnmeldeschluss(LocalDate.of(2026, 8, 7));
-        assertThat(sektion("/?lang=de")).contains("Seid ihr dabei? Ihr könnt").doesNotContain("2026");
-        sende("ja", "nein", "2", "");
-        assertThat(sektion()).contains(DANKE);
+        setzeAnmeldeschluss(VORBEI);
+        assertThat(sektion("/?lang=de")).contains(GESCHLOSSEN).doesNotContain("Seid ihr dabei?", "2026");
+    }
+
+    // -------------------------------------------- Nach dem Anmeldeschluss (Story 5.3)
+
+    @Test
+    void amLetztenTagOffenAbMitternachtNurAngabenAlsText() throws Exception {
+        gastAngemeldet(Rolle.APERO, Rolle.HOCHZEIT);
+        setzeAnmeldeschluss(LocalDate.of(2027, 5, 31));
+        uhr.stelle(Instant.parse("2027-05-31T21:59:59Z"));
+        sende("ja", "nein", "2", "<b>Nüsse</b>\r\nund Käse");
+        assertThat(sektion()).contains(DANKE, "<form");
+
+        uhr.stelle(Instant.parse("2027-05-31T22:00:00Z"));
+        String sektion = sektion();
+        assertThat(statusGesperrt(sektion)).containsExactly(
+                "gast-antwort gast-antwort--ja Apéro: Zugesagt", "gast-antwort gast-antwort--nein Hochzeit: Abgesagt");
+        assertThat(sektion).contains(GESCHLOSSEN, "<dt>Anzahl Personen</dt>", "<dd>2</dd>", "<dt>Bemerkung</dt>",
+                ">&lt;b&gt;Nüsse&lt;/b&gt;\nund Käse</dd>").doesNotContain("<b>", NICHT_GESPEICHERT, "Seid ihr dabei?");
+        pruefeOhneFormular(sektion);
+
+        String seite = browser.get("/").body();
+        assertThat(seite).doesNotContain("Jetzt antworten")
+                .contains("href=\"#rueckmeldung\">Rückmeldung</a>", "Montag, 31. Mai 2027");
+    }
+
+    @Test
+    void gesperrtOhneZusageOhneAntwortUndMitNeuerRolle() throws Exception {
+        gastAngemeldet(Rolle.APERO, Rolle.HOCHZEIT);
+        setzeAnmeldeschluss(VORBEI);
+        String nie = sektion();
+        assertThat(statusGesperrt(nie)).containsExactly(
+                "gast-antwort Apéro: Keine Antwort abgegeben", "gast-antwort Hochzeit: Keine Antwort abgegeben");
+        assertThat(nie).contains(GESCHLOSSEN).doesNotContain("<dl", "Ferien");
+        pruefeOhneFormular(nie);
+
+        setzeAnmeldeschluss(OFFEN);
+        sende("nein", "nein", "2", "");
+        jdbc.update("INSERT INTO konto_rolle (konto_id, rolle) SELECT id, 'FERIEN' FROM konto WHERE email = ?", EMAIL);
+        setzeAnmeldeschluss(VORBEI);
+        browser = Browser.http(port, KONTEXT);
+        anmelden(EMAIL, PASSWORT);
+        String abgesagt = sektion();
+        assertThat(statusGesperrt(abgesagt)).containsExactly("gast-antwort gast-antwort--nein Apéro: Abgesagt",
+                "gast-antwort gast-antwort--nein Hochzeit: Abgesagt", "gast-antwort Ferien: Keine Antwort abgegeben");
+        assertThat(abgesagt).contains(GESCHLOSSEN).doesNotContain("Anzahl Personen", "Bemerkung");
+        assertThat(sektion(browser.get("/"), "ferien")).doesNotContain("Jetzt antworten");
+    }
+
+    /** Gueltig, ungueltig, veraltet oder mit kaputter Version: immer nur der Hinweis mit Zusatz, genau einmal. */
+    @Test
+    void zuSpaetGesendetWirdNichtGespeichert() throws Exception {
+        gastAngemeldet(Rolle.APERO, Rolle.HOCHZEIT);
+        Map<String, String> veraltet = formular("nein", "nein", "", "zu spät");
+        sende("ja", "nein", "2", "gespeichert");
+        sektion(); // Dankesmeldung verbraucht
+        Map<String, String> gueltig = formular("nein", "nein", "", "zu spät");
+        Map<String, String> ungueltig = formular(null, "ja", "99", "zu spät" + "x".repeat(500));
+        Map<String, String> kaputt = formular("nein", "nein", "", "zu spät");
+        kaputt.put("version", "abc");
+        setzeAnmeldeschluss(VORBEI);
+
+        for (Map<String, String> formular : List.of(gueltig, ungueltig, veraltet, kaputt)) {
+            HttpResponse<String> antwort = browser.post(PFAD, formular);
+            assertThat(antwort.statusCode()).isEqualTo(302);
+            assertThat(ort(antwort)).isEqualTo(SEKTION);
+            String sektion = sektion();
+            assertThat(sektion).contains(NICHT_GESPEICHERT, GESCHLOSSEN, "role=\"alert\"", ">gespeichert</dd>")
+                    .doesNotContain(KONFLIKT, DANKE, "zu spät", "fehler");
+            pruefeOhneFormular(sektion);
+            assertThat(sektion()).as("nur einmal").contains(GESCHLOSSEN)
+                    .doesNotContain(NICHT_GESPEICHERT, "role=\"alert\"");
+        }
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM rueckmeldung WHERE version = 0 AND personen = 2"
+                + " AND bemerkung = 'gespeichert'", Integer.class)).isOne();
+
+        // Verschoben: wieder das Formular mit dem gespeicherten Stand, Speichern geht.
+        setzeAnmeldeschluss(OFFEN);
+        assertThat(sektion()).contains("gespeichert</textarea>", "<option value=\"2\" selected", ">Antwort ändern</button>")
+                .doesNotContain(GESCHLOSSEN);
+        sende("ja", "ja", "3", "");
+        assertThat(sektion()).contains(DANKE, "<option value=\"3\" selected");
+        assertThat(browser.get("/").body()).contains("Jetzt antworten");
+    }
+
+    /** Vor Mitternacht beantwortet, die Zielseite des Redirects erst danach geladen. */
+    @Test
+    void fristLaeuftZwischenAntwortUndRedirectAb() throws Exception {
+        gastAngemeldet(Rolle.APERO, Rolle.HOCHZEIT);
+        setzeAnmeldeschluss(LocalDate.of(2027, 5, 31));
+        Instant offen = Instant.parse("2027-05-31T21:59:59Z");
+        Instant vorbei = Instant.parse("2027-05-31T22:00:00Z");
+
+        uhr.stelle(offen);
+        Map<String, String> veraltet = formular("nein", "nein", "", "veraltet");
+        sende("ja", "nein", "2", "gespeichert");
+        uhr.stelle(vorbei);
+        assertThat(sektion()).contains(DANKE, GESCHLOSSEN).doesNotContain(NICHT_GESPEICHERT);
+
+        uhr.stelle(offen);
+        Map<String, String> ungueltig = formular(null, "ja", "99", "ungültig");
+        for (Map<String, String> formular : List.of(ungueltig, veraltet)) {
+            uhr.stelle(offen);
+            browser.post(PFAD, formular);
+            uhr.stelle(vorbei);
+            assertThat(sektion()).contains(NICHT_GESPEICHERT, GESCHLOSSEN, ">gespeichert</dd>")
+                    .doesNotContain("fehler", KONFLIKT, DANKE);
+        }
+    }
+
+    @Test
+    void auchFuerDenAdminGesperrt() throws Exception {
+        anmelden(Testdaten.ADMIN_EMAIL, Testdaten.ADMIN_PASSWORT);
+        Map<String, String> formular = formular("ja", "ja", "1", "");
+        formular.put("antworten[FERIEN]", "ja");
+        setzeAnmeldeschluss(VORBEI);
+        browser.post(PFAD, formular);
+        String sektion = sektion();
+        assertThat(sektion).contains(NICHT_GESPEICHERT, GESCHLOSSEN);
+        assertThat(statusGesperrt(sektion)).hasSize(3);
+        pruefeOhneFormular(sektion);
+        assertThat(anzahl()).isZero();
+    }
+
+    @Test
+    void nurWunschlisteBleibtAuchNachDemAnmeldeschlussOhneSektion() throws Exception {
+        setzeAnmeldeschluss(VORBEI);
+        nurWunschlisteKeineSektionUnd403();
+    }
+
+    @Test
+    void gesperrtInAllenVierSprachen() throws Exception {
+        gastAngemeldet(Rolle.APERO, Rolle.HOCHZEIT);
+        Map<String, String> formular = formular("ja", "ja", "2", "");
+        setzeAnmeldeschluss(VORBEI);
+        pruefeGesperrt("de", formular, "Keine Antwort abgegeben", GESCHLOSSEN, NICHT_GESPEICHERT);
+        pruefeGesperrt("fr", formular, "Aucune réponse donnée", "Les inscriptions sont closes. Vous souhaitez modifier"
+                + " quelque chose\u00a0? Contactez-nous directement.", "Votre dernière saisie n’a pas été enregistrée.");
+        pruefeGesperrt("it", formular, "Nessuna risposta data", "Le iscrizioni sono chiuse. Volete modificare qualcosa?"
+                + " Contattateci direttamente.", "Il vostro ultimo inserimento non è stato salvato.");
+        pruefeGesperrt("en", formular, "No reply given", "Replies are now closed. Would you like to change something?"
+                + " Please contact us directly.", "Your latest input was not saved.");
+    }
+
+    private void pruefeGesperrt(String sprache, Map<String, String> formular, String keine, String geschlossen,
+            String nichtGespeichert) throws Exception {
+        assertThat(sektion("/?lang=" + sprache)).as(sprache).contains(">" + keine + "</p>", geschlossen)
+                .doesNotContain(nichtGespeichert, "??");
+        browser.post(PFAD, formular);
+        assertThat(sektion()).as(sprache).contains(geschlossen, nichtGespeichert).doesNotContain("??");
+    }
+
+    private static void pruefeOhneFormular(String sektion) {
+        assertThat(sektion).doesNotContain("<form", "<button", "<input", "<select", "<textarea", "<fieldset", "??");
     }
 
     @Test
@@ -357,6 +520,12 @@ class RueckmeldungSeitenIT {
         return STATUS.matcher(sektion).results().map(t -> t.group(1) + " " + t.group(2) + ": " + t.group(3)).toList();
     }
 
+    /** Wie {@link #status}, fuer die gesperrte Ansicht. */
+    private static List<String> statusGesperrt(String sektion) {
+        return STATUS_GESPERRT.matcher(sektion).results()
+                .map(t -> t.group(1) + " " + t.group(2) + ": " + t.group(3)).toList();
+    }
+
     private int anzahl() {
         return jdbc.queryForObject("SELECT COUNT(*) FROM rueckmeldung", Integer.class);
     }
@@ -375,7 +544,7 @@ class RueckmeldungSeitenIT {
     }
 
     private void setzeAnmeldeschluss(LocalDate tag) {
-        alsAdmin(() -> anmeldeschluss.setzen(tag, 0, true));
+        alsAdmin(() -> anmeldeschluss.setzen(tag, anmeldeschluss.stand().version(), true));
     }
 
     private static void alsAdmin(Runnable aktion) {

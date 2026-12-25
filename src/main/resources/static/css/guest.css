@@ -811,9 +811,16 @@ html:has(.gast-navigation) {
   color: var(--guest-error);
 }
 
+/* guest-alert: Hinweis, kein Erfolg oder Fehler. */
+.gast-meldung--hinweis {
+  margin-bottom: 0;
+  border: 1px dashed var(--guest-accent);
+}
+
 /* Statusbalken links, der Status steht immer auch als Text da. */
 .gast-antwort {
   --gast-antwort-farbe: var(--guest-muted);
+  display: flow-root; /* umschliesst den Namen (float), auch ausserhalb von fieldset */
   min-width: 0;
   margin: 0;
   padding: var(--guest-space-3) var(--guest-space-4);
@@ -831,7 +838,7 @@ html:has(.gast-navigation) {
   --gast-antwort-farbe: var(--guest-error);
 }
 
-.gast-antwort__anlass {
+.gast .gast-antwort__anlass {
   float: left; /* im Rahmen statt auf dessen Linie */
   width: auto;
   margin: 0 var(--guest-space-3) 0 0;
@@ -877,6 +884,38 @@ html:has(.gast-navigation) {
 /* Alles abgesagt: keine Zusage gewaehlt und kein Anlass mehr offen. Der Server verlaesst sich nicht darauf. */
 .gast-rueckmeldung:not(:has([value="ja"]:checked, [type="radio"]:indeterminate)) .gast-rueckmeldung__personen {
   display: none;
+}
+
+/* Nach dem Anmeldeschluss: Angaben als Text. */
+.gast-angaben {
+  display: flex;
+  flex-direction: column;
+  gap: var(--guest-space-4);
+}
+
+.gast-angaben__liste {
+  display: grid;
+  gap: var(--guest-space-4);
+  margin: 0;
+  font-variant-numeric: lining-nums;
+}
+
+.gast-angaben__liste dt {
+  font-family: var(--guest-font-sans);
+  font-size: var(--guest-eyebrow-size-desktop);
+  font-weight: 400;
+  letter-spacing: var(--guest-label-spacing);
+  text-transform: uppercase;
+  color: var(--guest-primary);
+}
+
+.gast-angaben__liste dd {
+  margin: 0;
+}
+
+.gast-angaben__bemerkung {
+  white-space: pre-wrap; /* Zeilenumbrueche und Leerzeichen wie eingegeben */
+  overflow-wrap: anywhere;
 }
 
 /* ---------- guest-portrait: Kurzvorstellung, am Handy untereinander ---------- */

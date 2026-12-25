@@ -40,13 +40,15 @@ public class RueckmeldungVerwaltung {
     private static final Logger LOG = LoggerFactory.getLogger(RueckmeldungVerwaltung.class);
 
     private final RueckmeldungRepository repository;
+    private final AnmeldeschlussVerwaltung anmeldeschluss;
     private final Berechtigung berechtigung;
     private final Clock uhr;
     private final TransactionTemplate transaktion;
 
-    RueckmeldungVerwaltung(RueckmeldungRepository repository, Berechtigung berechtigung, Clock uhr,
-            PlatformTransactionManager transaktionen) {
+    RueckmeldungVerwaltung(RueckmeldungRepository repository, AnmeldeschlussVerwaltung anmeldeschluss,
+            Berechtigung berechtigung, Clock uhr, PlatformTransactionManager transaktionen) {
         this.repository = repository;
+        this.anmeldeschluss = anmeldeschluss;
         this.berechtigung = berechtigung;
         this.uhr = uhr;
         this.transaktion = new TransactionTemplate(transaktionen);
@@ -72,12 +74,16 @@ public class RueckmeldungVerwaltung {
      * gesendet), wird nichts geschrieben. Bewusst ohne eigene Transaktion um alles: Nach einem Konflikt beim
      * Schreiben braucht der Vergleich mit dem gespeicherten Stand eine neue.
      *
+     * @throws RueckmeldungGeschlossenException wenn der Anmeldeschluss vorbei ist, auch bei ungueltigen Eingaben
      * @throws RueckmeldungUngueltigException wenn ein eigener Anlass offen, die Personenzahl ungueltig oder die
      *         Bemerkung zu lang ist
      * @throws RueckmeldungKonfliktException wenn die Antwort inzwischen geaendert wurde
      */
     @PreAuthorize("@berechtigung.hatAnlass()")
     public void speichern(RueckmeldungEingabe eingabe) {
+        if (anmeldeschluss.stand().vorbei()) {
+            throw new RueckmeldungGeschlossenException();
+        }
         Inhalt inhalt = pruefe(eingabe);
         long kontoId = kontoId().orElseThrow(() -> new AccessDeniedException("Anmeldung ohne Konto"));
         try {

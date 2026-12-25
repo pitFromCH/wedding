@@ -556,6 +556,47 @@ class StartseiteBrowserIT {
         assertThat(personen).isHidden();
     }
 
+    /** Die Frist laeuft bei offenem Formular ab (Story 5.3); auch ein langes Wort ragt danach nicht hinaus. */
+    @Test
+    void amHandyGesperrtNachDemAnmeldeschlussInAllenSprachen() {
+        Testdaten.ohneAnmeldeschluss(jdbc);
+        alsAdmin(() -> anmeldeschluss.setzen(LocalDate.of(2027, 7, 31), 0, true));
+        for (Sprache sprache : Sprache.values()) {
+            Page seite = chromium.handy(o -> o.setReducedMotion(ReducedMotion.REDUCE));
+            meldeGastAn(seite, "Anna", Rolle.APERO, Rolle.HOCHZEIT, Rolle.FERIEN);
+            seite.navigate(basis() + "/?lang=" + sprache.code());
+            waehle(seite, "APERO", "ja");
+            waehle(seite, "HOCHZEIT", "nein");
+            waehle(seite, "FERIEN", "ja");
+            seite.locator(".gast-rueckmeldung select").selectOption("3");
+            String bemerkung = "Zeile 1\n" + "Donaudampfschifffahrt".repeat(10);
+            seite.locator(".gast-rueckmeldung textarea").fill(bemerkung);
+            seite.locator(".gast-rueckmeldung button").tap();
+            assertThat(seite.locator(".gast-meldung--ok")).isVisible();
+
+            seite.locator(".gast-rueckmeldung textarea").fill("zu spät");
+            uhr.stelle(Instant.parse("2027-07-31T22:00:00Z"));
+            seite.locator(".gast-rueckmeldung button").tap();
+
+            assertThat(seite).hasURL(basis() + "/#rueckmeldung");
+            assertThat(seite.locator(".gast-rueckmeldung")).hasCount(0);
+            Locator hinweis = seite.locator(".gast-meldung--hinweis");
+            assertThat(hinweis).isInViewport();
+            assertThat(hinweis).hasCSS("border-top-style", "dashed");
+            assertThat(hinweis.locator("span")).hasCount(2);
+            assertThat(seite.locator(".gast-angaben .gast-antwort--ja")).hasCount(2);
+            assertThat(seite.locator(".gast-angaben .gast-antwort--nein")).hasCount(1);
+            assertThat(seite.locator(".gast-angaben__bemerkung").innerText()).isEqualTo(bemerkung);
+            assertThat(seite.locator(".gast-info__antworten")).hasCount(0);
+            pruefeKeinSeitlichesScrollen(seite, sprache + " gesperrt");
+
+            seite.reload();
+            assertThat(hinweis.locator("span")).hasCount(1);
+        }
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM rueckmeldung WHERE bemerkung = 'zu spät'",
+                Integer.class)).isZero();
+    }
+
     private static void waehle(Page seite, String anlass, String wahl) {
         seite.locator("label:has(input[name='antworten[" + anlass + "]'][value=" + wahl + "])").tap();
     }

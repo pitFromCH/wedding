@@ -10,13 +10,18 @@ import ch.janaclaudio.hochzeit.common.Rolle;
 import ch.janaclaudio.hochzeit.common.Sprache;
 import ch.janaclaudio.hochzeit.gaeste.service.GaesteVerwaltung;
 import ch.janaclaudio.hochzeit.gaeste.service.GastDaten;
+import ch.janaclaudio.hochzeit.rueckmeldung.service.AnmeldeschlussVerwaltung;
 import ch.janaclaudio.hochzeit.rueckmeldung.service.RueckmeldungEingabe;
+import ch.janaclaudio.hochzeit.rueckmeldung.service.RueckmeldungGeschlossenException;
 import ch.janaclaudio.hochzeit.rueckmeldung.service.RueckmeldungKonfliktException;
 import ch.janaclaudio.hochzeit.rueckmeldung.service.RueckmeldungStand;
 import ch.janaclaudio.hochzeit.rueckmeldung.service.RueckmeldungUngueltigException;
 import ch.janaclaudio.hochzeit.rueckmeldung.service.RueckmeldungVerwaltung;
 import ch.janaclaudio.hochzeit.testbasis.Testdaten;
+import ch.janaclaudio.hochzeit.testbasis.UhrKontext.StellbareUhr;
 import ch.janaclaudio.hochzeit.zugang.service.KontoWirdGeloescht;
+import java.time.Instant;
+import java.time.LocalDate;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
@@ -42,7 +47,7 @@ import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
- * Rueckmeldung speichern und loeschen (Story 5.2) gegen eine echte Datenbank; laeuft ueber
+ * Rueckmeldung speichern, sperren und loeschen (Stories 5.2 und 5.3) gegen eine echte Datenbank; laeuft ueber
  * {@link RueckmeldungMariaDbIT} und {@link RueckmeldungPostgresIT} auf beiden DBs.
  */
 @ExtendWith(OutputCaptureExtension.class)
@@ -53,6 +58,12 @@ abstract class RueckmeldungIT {
 
     @Autowired
     private RueckmeldungVerwaltung rueckmeldungen;
+
+    @Autowired
+    private AnmeldeschlussVerwaltung anmeldeschluss;
+
+    @Autowired
+    private StellbareUhr uhr;
 
     @Autowired
     private GaesteVerwaltung gaeste;
@@ -71,6 +82,8 @@ abstract class RueckmeldungIT {
 
     @BeforeEach
     void gast() {
+        uhr.stelle(Instant.parse("2026-12-25T10:00:00Z"));
+        Testdaten.ohneAnmeldeschluss(jdbc);
         Testdaten.leereGaeste(jdbc);
         haushaltId = neuerGast("anna@x.ch");
         kontoId = kontoVon(haushaltId);
@@ -80,6 +93,7 @@ abstract class RueckmeldungIT {
     @AfterEach
     void aufraeumen() {
         SecurityContextHolder.clearContext();
+        Testdaten.ohneAnmeldeschluss(jdbc);
         Testdaten.leereGaeste(jdbc);
     }
 
@@ -212,6 +226,53 @@ abstract class RueckmeldungIT {
         assertThatThrownBy(() -> speichere(Map.of(Anlass.APERO, true), 2, null, null))
                 .isInstanceOf(AccessDeniedException.class);
         assertThat(zeilen("rueckmeldung", "1 = 1")).isZero();
+    }
+
+    // --------------------------------------------------------- Anmeldeschluss
+
+    /** Offen bis 23:59:59 in Zuerich (Sommerzeit), ab Mitternacht gesperrt, mit neuem Datum wieder offen. */
+    @Test
+    void nachDemAnmeldeschlussGesperrtBisErVerschobenWird(CapturedOutput ausgabe) {
+        setzeAnmeldeschluss(LocalDate.of(2027, 5, 31));
+        uhr.stelle(Instant.parse("2027-05-31T21:59:59Z"));
+        speichere(ZU_UND_AB, 2, "Nüsse", null);
+
+        uhr.stelle(Instant.parse("2027-05-31T22:00:00Z"));
+        pruefeGeschlossen(ALLES_AB, null, "Geheim", 0L);
+        pruefeGeschlossen(ZU_UND_AB, 2, "Nüsse", 0L);
+        pruefe(ZU_UND_AB, 2, "Nüsse", 0);
+        assertThat(ausgabe.getAll()).doesNotContain("Nüsse", "Geheim");
+
+        setzeAnmeldeschluss(LocalDate.of(2027, 6, 1));
+        speichere(ALLES_AB, null, "Schade", 0L);
+        pruefe(ALLES_AB, null, "Schade", 1);
+    }
+
+    /** Die Frist zaehlt vor ungueltigen Eingaben und vor dem Konflikt, auch fuer den Admin. */
+    @Test
+    void gesperrtVorJederAnderenPruefung() {
+        speichere(ZU_UND_AB, 2, null, null);
+        setzeAnmeldeschluss(LocalDate.of(2026, 12, 24));
+        pruefeGeschlossen(Map.of(), 11, "x".repeat(501), 0L);
+        pruefeGeschlossen(ALLES_AB, null, null, 7L);
+        pruefe(ZU_UND_AB, 2, null, 0);
+
+        long admin = jdbc.queryForObject("SELECT id FROM konto WHERE email = ?", Long.class, Testdaten.ADMIN_EMAIL);
+        anmelden(admin, Rolle.ADMINISTRATOR);
+        pruefeGeschlossen(Map.of(Anlass.APERO, true, Anlass.HOCHZEIT, true, Anlass.FERIEN, true), 1, null, null);
+        assertThat(zeilen("rueckmeldung", "1 = 1")).isOne();
+
+        anmelden(kontoId, Rolle.WUNSCHLISTE);
+        assertThatThrownBy(() -> speichere(ZU_UND_AB, 2, null, null)).isInstanceOf(AccessDeniedException.class);
+    }
+
+    private void pruefeGeschlossen(Map<Anlass, Boolean> antworten, Integer personen, String bemerkung, Long version) {
+        assertThatThrownBy(() -> speichere(antworten, personen, bemerkung, version))
+                .isInstanceOf(RueckmeldungGeschlossenException.class);
+    }
+
+    private void setzeAnmeldeschluss(LocalDate tag) {
+        alsAdmin(() -> anmeldeschluss.setzen(tag, anmeldeschluss.stand().version(), true));
     }
 
     // -------------------------------------------------------------- Konflikte
