@@ -17,7 +17,7 @@ Gäste sagen bis zum gemeinsamen Anmeldeschluss für jeden Anlass zu oder ab, zu
 
 ## Requirements & Constraints
 
-- **Anmeldeschluss:** ein Datum für alle drei Anlässe, im Admin änderbar (Planwert 31.05.2027). Gültig bis Ende des Tages in `Europe/Zurich`. Nicht gesetzt: Angabe entfällt, Rückmeldung bleibt offen. Wird er in die Zukunft verschoben, ist die Rückmeldung wieder änderbar. Die Wunschliste ist davon unabhängig.
+- **Anmeldeschluss:** ein Datum für alle drei Anlässe, im Admin änderbar (Planwert 31.05.2027). Gültig bis Ende des Tages in `Europe/Zurich`. Nicht gesetzt: Angabe entfällt, Rückmeldung bleibt offen. Einmal gesetzt, lässt er sich ändern, aber nicht entfernen; erlaubt ist ein Jahr vor der Hochzeit bis zum Hochzeitstag. Wird er in die Zukunft verschoben, ist die Rückmeldung wieder änderbar. Die Wunschliste ist davon unabhängig.
 - **Wer:** Gäste mit mindestens einer der Rollen APERO, HOCHZEIT oder FERIEN sehen Anmeldeschluss und Rückmeldung; nur die Anlässe der eigenen Rollen stehen im HTML. Ohne Anlass-Rolle keine Sektion, direkter Aufruf 403.
 - **Was:** Zu-/Absage pro Anlass, **eine** Personenzahl 1–10 pro Haushalt für alle Anlässe (entfällt, wenn alles abgesagt ist), optionale Bemerkung bis 500 Zeichen. Bis zum Anmeldeschluss beliebig oft änderbar.
 - **Nach dem Anmeldeschluss:** nur lesen, mit Hinweis, sich direkt beim Brautpaar zu melden. Auch ein verspäteter POST speichert nichts und zeigt den Hinweis statt eines Fehlers.
@@ -29,11 +29,11 @@ Gäste sagen bis zum gemeinsamen Anmeldeschluss für jeden Anlass zu oder ab, zu
 ## Technical Decisions
 
 - **Bereich `rueckmeldung`** besitzt Anmeldeschluss und Rückmeldungen (eine pro Haushalt über `konto_id`, dazu eine Antwort pro `Anlass`). Fremde Daten nur per ID und DTO über den Service des Besitzers.
-- **Abhängigkeiten azyklisch, vor dem Bau klären:** Die Gäste-Liste braucht Antwortzahlen aus `rueckmeldung`; Rückmeldungen-Liste und Reminder brauchen Namen aus `gaeste`. Zudem soll `rueckmeldung` auf `KontoWirdGeloescht` reagieren, das heute in `gaeste` liegt; sein Ort ist laut Epic-3-Retro vor Epic 5 zu entscheiden. Direkte Aufrufe in beide Richtungen ergeben einen Zyklus, den ArchUnit ablehnt. Haushaltsdaten gehören `gaeste`, Konto, Rollen und Sprache `zugang`.
+- **Abhängigkeiten azyklisch, vor dem Bau klären:** Die Gäste-Liste braucht Antwortzahlen aus `rueckmeldung`; Rückmeldungen-Liste und Reminder brauchen Namen aus `gaeste`. `KontoWirdGeloescht` liegt seit Story 5.2 in `zugang`, damit `rueckmeldung` nicht von `gaeste` abhängt. Direkte Aufrufe in beide Richtungen ergeben einen Zyklus, den ArchUnit ablehnt. Haushaltsdaten gehören `gaeste`, Konto, Rollen und Sprache `zugang`.
 - **Löschen:** Die Rückmeldung verschwindet mit dem Haushalt, synchron in derselben Transaktion.
-- **Frist zentral im Service:** „vorbei“ und „noch n Tage“ an einer Stelle berechnen, Zeitpunkt in UTC speichern; Mitternacht und Sommerzeit testen. Die Sperre gilt im Service, nicht nur im Template.
+- **Frist zentral im Service (seit 5.1):** `AnmeldeschlussVerwaltung.stand()` liefert „vorbei“ und „noch n Tage“; nirgends sonst nachrechnen. Der Aufruf verlangt ein angemeldetes Konto mit Anlass-Rolle, Hintergrundläufe (Reminder, 5.6) brauchen einen eigenen Leseweg. Die Sperre gilt im Service, nicht nur im Template.
 - **Schema:** nur portable Flyway-Migrationen, Zugriff nur über JPA, Tests gegen MariaDB und PostgreSQL. Veränderbare Entities mit `@Version`; ein Konflikt ergibt eine verständliche Meldung, nichts wird still überschrieben.
-- **Zugriff:** `/admin/**` nur ADMINISTRATOR; Anlässe nur über den zentralen Berechtigungs-Service, Services zusätzlich mit `@PreAuthorize`. Jede neue Route gehört in den Rollenmatrix-Test.
+- **Zugriff:** `/admin/**` nur ADMINISTRATOR; Anlässe nur über den zentralen Berechtigungs-Service (`Berechtigung.hatAnlass()` für „mindestens eine Anlass-Rolle“), Services zusätzlich mit `@PreAuthorize`. Jede neue Route gehört in den Rollenmatrix-Test.
 - **Mail nur über `versand`:** Bestätigungen und einzelne Reminder als `EINZEL`, Sammel-Reminder als Massenlauf (`MASSE`, höchstens einer gleichzeitig). Bestätigungen entstehen nur, wenn das Speichern erfolgreich ist; ein Mailfehler lässt die Rückmeldung bestehen. Kein automatischer Retry, Inhalt nach dem Versand geleert.
 - **Letzter Reminder:** erst setzen, wenn der Auftrag `gesendet` ist; Rückmeldung aus `versand` gegen die Abhängigkeitsrichtung per `ApplicationEvent` oder über die bestehenden Ports von `versand`.
 - **Etappen:** massgeblich sind die konfigurierten Werte (Standard 50 pro Etappe, 500 pro Tag), nicht die 10er-Etappen der UX-Unterlagen.
@@ -43,7 +43,7 @@ Gäste sagen bis zum gemeinsamen Anmeldeschluss für jeden Anlass zu oder ab, zu
 ## UX & Interaction Patterns
 
 - **Ort:** Seit Epic 4 sind Homepage und Gäste-Seite **eine gemeinsame Seite**; „`/gast`“ in älteren Texten meint diese für eingeloggte Gäste. Der Anmeldeschluss steht gut sichtbar im Hero (Format der Sprache), die Rückmeldung ist eine eigene Sektion nach Ferien und vor Wunschliste, mit Navigationseintrag. „Jetzt antworten“ in den Info-Karten scrollt dorthin, ohne weiches Scrollen bei `prefers-reduced-motion`.
-- **Navigation:** „Rückmeldung“ passt bei 1200 px voraussichtlich nur mit engeren Abständen oder höherem Umbruchpunkt; vor Story 5.2 neu messen, Französisch als Admin ist am engsten.
+- **Navigation:** „Rückmeldung“ passt bei 1200 px auf eine Zeile (Story 5.2); beim Admin auf Französisch bleiben nur noch rund 25 px frei, ein weiterer Punkt passt dort nicht mehr.
 - **Rückmeldekarte:** pro Anlass Statusbalken plus Pille (grau „Noch keine Antwort“, grün „Zugesagt“, rot „Abgesagt“), Wahl „Ja, gerne“ / „Leider nicht“, Personenzahl, Bemerkung mit Hinweis „z. B. andere Personenzahl je Anlass, Allergien“, „Antwort senden“. Danach „Danke! Eure Antwort ist gespeichert.“ und „Antwort ändern“. Fehler am Feld, Eingaben bleiben erhalten.
 - **Nach der Frist:** Angaben als Text, Hinweis „Meldet euch direkt bei uns“ als `guest-alert`; ohne Antwort „Keine Antwort abgegeben“.
 - **Einstellungen:** Karte „Anmeldeschluss“ mit Datum, „noch n Tage“ und Speichern; ein Datum in der Vergangenheit verlangt eine Bestätigung. Weitere Karten folgen in Epic 8.
@@ -53,7 +53,7 @@ Gäste sagen bis zum gemeinsamen Anmeldeschluss für jeden Anlass zu oder ab, zu
 
 ## Cross-Story Dependencies
 
-- 5.1 liefert die Frist für 5.2, 5.3 und 5.6; 5.2 das Datenmodell für 5.3 bis 5.6; 5.5 Liste und Filter „Keine Rückmeldung“ für 5.6.
+- 5.1 ist umgesetzt und liefert die Frist für 5.2, 5.3 und 5.6; 5.2 das Datenmodell für 5.3 bis 5.6; 5.5 Liste und Filter „Keine Rückmeldung“ für 5.6.
 - Baut auf Epic 2 (Gäste-Liste, Löschen), Epic 3 (Berechtigungs-Service, Outbox, Massenversand mit Fortschritt) und Epic 4 (gemeinsame Seite, Info-Karten, Browser-Tests) auf.
 - Offen aus der Epic-3-Retro: vor Epic 5 `MassenversandIT` aufteilen und gemeinsame Testhelfer herauslösen; doppeltes Mail-Layout spätestens mit 5.4 angehen; fehlgeschlagene Einzelmails im Admin anzeigen, spätestens mit Story 8.2, betrifft auch Bestätigungen und einzelne Reminder.
 - Epic 8 nutzt Antworten und Anmeldeschluss für Kennzahlen und „Was ist zu tun?“ und setzt Rückmeldungen als Testdaten zurück; die Einstellungsseite wird dort erweitert.

@@ -183,9 +183,11 @@ public class SicherheitsKonfiguration {
      *
      * <p>Fuer {@code /login?abgelaufen} merkt sich die (neue) Session die Formularseite aus dem
      * {@code Referer}, falls sie geprueft ist ({@link #gepruefterReferer}); {@link ZielNachRolle}
-     * fuehrt nach dem Login dorthin. Query und Fragment des {@code Referer} (z. B.
-     * {@code ?filter=gesperrt}) werden bewusst verworfen, es zaehlt nur der Pfad. Ohne {@code _csrf}-Parameter, unter {@code /api}, auf
-     * oeffentlichen Pfaden und in allen anderen Faellen bleibt es bei 403.
+     * fuehrt nach dem Login dorthin. Formulare der Gaeste stehen auf der Startseite und senden an eine Adresse
+     * unter {@code /gast}, die per GET zu ihrer Sektion fuehrt: Von dort merkt sie sich diese Adresse.
+     * Query und Fragment des {@code Referer} (z. B. {@code ?filter=gesperrt}) werden bewusst verworfen, es zaehlt
+     * nur der Pfad. Ohne {@code _csrf}-Parameter, unter {@code /api}, auf oeffentlichen Pfaden und in allen anderen
+     * Faellen bleibt es bei 403.
      */
     static class AbgelaufenesFormular implements AccessDeniedHandler {
 
@@ -238,6 +240,9 @@ public class SicherheitsKonfiguration {
 
         private static void merkeFormularseite(HttpServletRequest request) {
             String formularseite = gepruefterReferer(request);
+            if (formularseite == null) {
+                formularseite = gastFormularDerStartseite(request);
+            }
             if (formularseite != null) {
                 request.getSession().setAttribute(ZIEL_NACH_LOGIN, formularseite);
                 return;
@@ -254,6 +259,18 @@ public class SicherheitsKonfiguration {
          * ohne {@code .}/{@code ..}-Segmente und ohne kodierte Zeichen; sonst {@code null}.
          */
         static String gepruefterReferer(HttpServletRequest request) {
+            String pfad = refererImApp(request);
+            return pfad != null && sicherImBereich(pfad, ADMIN_START, GAST_BEREICH) ? pfad : null;
+        }
+
+        /** Eigene Adresse der Anfrage unter {@code /gast}, wenn sie von der Startseite kommt, sonst {@code null}. */
+        static String gastFormularDerStartseite(HttpServletRequest request) {
+            String pfad = request.getRequestURI().substring(request.getContextPath().length());
+            return GAST_START.equals(refererImApp(request)) && sicherImBereich(pfad, GAST_BEREICH) ? pfad : null;
+        }
+
+        /** Ungepruefter Pfad des {@code Referer} ohne Kontextpfad und Query, nur vom selben Host, sonst {@code null}. */
+        private static String refererImApp(HttpServletRequest request) {
             String referer = request.getHeader(HttpHeaders.REFERER);
             if (referer == null) {
                 return null;
@@ -274,13 +291,13 @@ public class SicherheitsKonfiguration {
             if (pfad == null || !pfad.startsWith(kontext + "/")) {
                 return null;
             }
-            String imApp = pfad.substring(kontext.length());
-            if (!SICHERER_PFAD.matcher(imApp).matches()
-                    || Arrays.stream(imApp.substring(1).split("/")).anyMatch(s -> ".".equals(s) || "..".equals(s))
-                    || !(imBereich(imApp, ADMIN_START) || imBereich(imApp, GAST_BEREICH))) {
-                return null;
-            }
-            return imApp;
+            return pfad.substring(kontext.length());
+        }
+
+        private static boolean sicherImBereich(String pfad, String... bereiche) {
+            return SICHERER_PFAD.matcher(pfad).matches()
+                    && Arrays.stream(pfad.substring(1).split("/")).noneMatch(s -> ".".equals(s) || "..".equals(s))
+                    && Arrays.stream(bereiche).anyMatch(bereich -> imBereich(pfad, bereich));
         }
     }
 

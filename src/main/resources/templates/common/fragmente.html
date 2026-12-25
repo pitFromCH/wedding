@@ -21,10 +21,11 @@
     </svg>
 </div>
 
-<!--/* guest-navbar der Startseite mit Login: Marke, "Brautpaar" und eigene Bereiche (Anker), "Admin", Sprachen,
-     Abmelden. Unter 1200 px klappt das Menue ueber den Inhalt; js/gast-navigation.js schliesst es wieder und markiert
-     den Punkt der aktuellen Sektion (aria-current). */-->
-<header th:fragment="gast-navigation(bereiche, brautpaar)" class="gast-navigation navbar navbar-expand-xl">
+<!--/* guest-navbar der Startseite mit Login: Marke, "Brautpaar", eigene Anlaesse, "Rueckmeldung" und Wunschliste
+     (Anker, Reihenfolge wie die Sektionen in start.html), "Admin", Sprachen, Abmelden. Unter 1200 px klappt das
+     Menue ueber den Inhalt; js/gast-navigation.js schliesst es wieder und markiert den Punkt der aktuellen Sektion
+     (aria-current). */-->
+<header th:fragment="gast-navigation(bereiche, brautpaar, anlaesse, rueckmeldung)" class="gast-navigation navbar navbar-expand-xl">
     <div class="container">
         <a class="gast-marke" th:href="@{/}" th:text="#{marke.namen}"></a>
         <button class="gast-navigation__knopf navbar-toggler" type="button" data-bs-toggle="collapse"
@@ -41,7 +42,14 @@
                     <li th:if="${brautpaar}">
                         <a class="gast-navigation__link" href="#brautpaar" th:text="#{gast.brautpaar}"></a>
                     </li>
-                    <li th:each="b : ${bereiche}">
+                    <li th:each="b : ${bereiche}" th:if="${anlaesse.containsKey(b)}">
+                        <a class="gast-navigation__link" th:href="|#${b.pfad()}|"
+                           th:text="#{${'gast.bereich.' + b.pfad()}}"></a>
+                    </li>
+                    <li th:if="${rueckmeldung}">
+                        <a class="gast-navigation__link" href="#rueckmeldung" th:text="#{gast.rueckmeldung}"></a>
+                    </li>
+                    <li th:each="b : ${bereiche}" th:unless="${anlaesse.containsKey(b)}">
                         <a class="gast-navigation__link" th:href="|#${b.pfad()}|"
                            th:text="#{${'gast.bereich.' + b.pfad()}}"></a>
                     </li>

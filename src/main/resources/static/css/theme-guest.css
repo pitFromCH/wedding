@@ -120,6 +120,7 @@
   --guest-fade-mid: rgba(246, 241, 234, 0.7);
   --guest-input-border: #73685d;             /* Feldrahmen, >= 3:1 auf Papier/Elfenbein */
   --guest-error: #9b2c2c;                    /* Fehlertext (AA auf Papier), nie allein als Signal */
+  --guest-ok: #3f6b3f;                       /* Zusage, gespeichert (AA auf Papier), nie allein als Signal */
 
   /* ---------- Schriften ---------- */
   --guest-font-serif: "Cormorant Garamond", Georgia, "Times New Roman", serif;

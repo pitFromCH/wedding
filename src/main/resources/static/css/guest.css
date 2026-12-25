@@ -758,6 +758,14 @@ html:has(.gast-navigation) {
   margin: var(--guest-space-4) 0 var(--guest-space-5);
 }
 
+.gast-info__fakten {
+  margin: 0;
+}
+
+.gast .gast-info__antworten {
+  margin-top: var(--guest-space-4);
+}
+
 .gast-info__fakten > div + div {
   margin-top: var(--guest-space-4);
   padding-top: var(--guest-space-4);
@@ -783,6 +791,92 @@ html:has(.gast-navigation) {
   .gast-info {
     padding: var(--guest-space-7);
   }
+}
+
+/* ---------- guest-rsvp-card: Rueckmeldung, vorlaeufige Darstellung ---------- */
+.gast-meldung {
+  margin: 0 0 var(--guest-space-4);
+  padding: var(--guest-space-3) var(--guest-space-4);
+  font-weight: 500;
+  background: var(--guest-paper);
+  border: 1px solid currentColor;
+  border-radius: var(--guest-radius);
+}
+
+.gast-meldung--ok {
+  color: var(--guest-ok);
+}
+
+.gast-meldung--fehler {
+  color: var(--guest-error);
+}
+
+/* Statusbalken links, der Status steht immer auch als Text da. */
+.gast-antwort {
+  --gast-antwort-farbe: var(--guest-muted);
+  min-width: 0;
+  margin: 0;
+  padding: var(--guest-space-3) var(--guest-space-4);
+  background: var(--guest-paper);
+  border: 1px solid var(--guest-accent-soft);
+  border-left: 4px solid var(--gast-antwort-farbe);
+  border-radius: var(--guest-radius);
+}
+
+.gast-antwort--ja {
+  --gast-antwort-farbe: var(--guest-ok);
+}
+
+.gast-antwort--nein {
+  --gast-antwort-farbe: var(--guest-error);
+}
+
+.gast-antwort__anlass {
+  float: left; /* im Rahmen statt auf dessen Linie */
+  width: auto;
+  margin: 0 var(--guest-space-3) 0 0;
+  font-size: var(--guest-date-size);
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+.gast-antwort__status {
+  display: inline-block;
+  margin: 0;
+  padding: 0 var(--guest-space-3);
+  font-family: var(--guest-font-sans);
+  font-size: var(--guest-small-size);
+  line-height: 2;
+  color: var(--gast-antwort-farbe);
+  border: 1px solid currentColor;
+  border-radius: var(--guest-radius-full);
+}
+
+.gast-antwort__wahl {
+  clear: both;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--guest-space-5);
+}
+
+.gast-antwort__wahl label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--guest-space-2);
+  min-height: var(--guest-tap-min);
+  cursor: pointer;
+}
+
+.gast-antwort__wahl input {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  accent-color: var(--guest-primary);
+}
+
+/* Alles abgesagt: keine Zusage gewaehlt und kein Anlass mehr offen. Der Server verlaesst sich nicht darauf. */
+.gast-rueckmeldung:not(:has([value="ja"]:checked, [type="radio"]:indeterminate)) .gast-rueckmeldung__personen {
+  display: none;
 }
 
 /* ---------- guest-portrait: Kurzvorstellung, am Handy untereinander ---------- */

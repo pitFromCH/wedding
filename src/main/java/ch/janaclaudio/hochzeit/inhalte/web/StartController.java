@@ -22,7 +22,7 @@ import org.springframework.web.servlet.resource.ResourceUrlProvider;
 
 /**
  * Gemeinsame Startseite {@code /}: fuer alle Foto, Namen, Datum und Countdown; mit Login dazu persoenliche
- * Begruessung, Navigation, Brautpaar und Sektionen der eigenen Bereiche. {@code /gast} und
+ * Begruessung, Navigation, Brautpaar, Sektionen der eigenen Bereiche und Rueckmeldung. {@code /gast} und
  * {@code /gast/{bereich}} (nur angemeldet, Regel in der
  * Sicherheitskonfiguration) fuehren als alte Adressen hierher bzw. zur Sektion; ohne Rolle 403, unbekannter
  * Bereich 404.
@@ -63,9 +63,17 @@ class StartController {
             model.addAttribute("anlaesse", anlaesse(bereiche));
             model.addAttribute("brautpaar", seite.zeigtBrautpaar());
             model.addAttribute("vorname", seite.vorname().orElse(null));
-            seite.anmeldeschluss().ifPresent(tag -> {
-                model.addAttribute("anmeldeschlussIso", tag.toString());
-                model.addAttribute("anmeldeschluss", sprache.datumsformat().format(tag));
+            seite.anmeldeschluss().ifPresent(stand -> {
+                model.addAttribute("anmeldeschlussIso", stand.datum().toString());
+                model.addAttribute("anmeldeschluss", sprache.datumsformat().format(stand.datum()));
+                model.addAttribute("anmeldeschlussVorbei", stand.vorbei());
+            });
+            seite.rueckmeldung().ifPresent(stand -> {
+                model.addAttribute("rueckmeldungStand", stand);
+                // Nach einem Fehler kommt das Formular mit den Eingaben per Flash (RueckmeldungController).
+                if (!model.containsAttribute(RueckmeldungFormular.NAME)) {
+                    model.addAttribute(RueckmeldungFormular.NAME, RueckmeldungFormular.aus(stand));
+                }
             });
         }
         return "start";

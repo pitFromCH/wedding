@@ -105,6 +105,9 @@ class RollenmatrixIT {
         ROUTEN.put("POST /link/{token}", Zugriff.LINK_OEFFENTLICH);
         ROUTEN.put("GET /gast", Zugriff.ALTE_ADRESSE);
         ROUTEN.put("GET /gast/{bereich}", Zugriff.BEREICH);
+        ROUTEN.put("GET /gast/rueckmeldung", Zugriff.BEREICH);
+        // Leeres Formular: Redirect zur Sektion mit Fehlern.
+        ROUTEN.put("POST /gast/rueckmeldung", Zugriff.BEREICH);
         ROUTEN.put("GET /vorschau", Zugriff.NUR_MIT_GATE);
         ROUTEN.put("POST /vorschau", Zugriff.NUR_MIT_GATE);
         ROUTEN.put("GET /admin", Zugriff.ADMINISTRATOR);
@@ -283,6 +286,15 @@ class RollenmatrixIT {
             assertThat(html.contains("href=\"#" + bereich.pfad() + "\"")).as(bereich + " bei " + erlaubt)
                     .isEqualTo(erlaubt.contains(bereich));
         }
+        // Rueckmeldung (Story 5.2) ab einer Anlass-Rolle, darin nur die eigenen Anlaesse.
+        boolean anlass = erlaubt.stream().anyMatch(b -> b != Bereich.WUNSCHLISTE);
+        for (String angabe : new String[] {"id=\"rueckmeldung\"", "href=\"#rueckmeldung\"", "/gast/rueckmeldung"}) {
+            assertThat(html.contains(angabe)).as(angabe + " bei " + erlaubt).isEqualTo(anlass);
+        }
+        for (Anlass a : Anlass.values()) {
+            assertThat(html.contains("antworten[" + a.name() + "]")).as(a + " bei " + erlaubt)
+                    .isEqualTo(erlaubt.contains(Bereich.valueOf(a.name())));
+        }
         // Die Kurzvorstellung (Story 4.2) steht ab einer beliebigen Rolle da.
         for (String brautpaar : new String[] {"id=\"brautpaar\"", "href=\"#brautpaar\""}) {
             assertThat(html.contains(brautpaar)).as(brautpaar + " bei " + erlaubt).isEqualTo(!erlaubt.isEmpty());
@@ -303,6 +315,21 @@ class RollenmatrixIT {
                 assertThat(antwort.getStatus()).as(pfad + " als " + rolle).isEqualTo(erlaubt ? 302 : 403);
                 assertThat(antwort.getRedirectedUrl()).as(pfad + " als " + rolle)
                         .isEqualTo(erlaubt ? "/#" + bereich.pfad() : null);
+            }
+        }
+    }
+
+    /** Rueckmeldung (Story 5.2): lesen und senden mit jeder Anlass-Rolle, sonst 403. */
+    @Test
+    void rueckmeldungNurMitAnlassRolle() throws Exception {
+        for (Rolle rolle : Rolle.values()) {
+            for (String route : new String[] {"GET /gast/rueckmeldung", "POST /gast/rueckmeldung"}) {
+                var antwort = mvc.perform(anfrage(route).with(user("gast@example.ch").roles(rolle.name())))
+                        .andReturn().getResponse();
+                boolean erlaubt = rolle != Rolle.WUNSCHLISTE;
+                assertThat(antwort.getStatus()).as(route + " als " + rolle).isEqualTo(erlaubt ? 302 : 403);
+                assertThat(antwort.getRedirectedUrl()).as(route + " als " + rolle)
+                        .isEqualTo(erlaubt ? "/#rueckmeldung" : null);
             }
         }
     }

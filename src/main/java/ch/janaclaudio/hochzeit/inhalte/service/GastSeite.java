@@ -4,15 +4,17 @@ import ch.janaclaudio.hochzeit.common.Bereich;
 import ch.janaclaudio.hochzeit.common.Berechtigung;
 import ch.janaclaudio.hochzeit.gaeste.service.EigenerHaushalt;
 import ch.janaclaudio.hochzeit.inhalte.service.Anlass.Programmpunkt;
+import ch.janaclaudio.hochzeit.rueckmeldung.service.AnmeldeschlussStand;
 import ch.janaclaudio.hochzeit.rueckmeldung.service.AnmeldeschlussVerwaltung;
-import java.time.LocalDate;
+import ch.janaclaudio.hochzeit.rueckmeldung.service.RueckmeldungStand;
+import ch.janaclaudio.hochzeit.rueckmeldung.service.RueckmeldungVerwaltung;
 import java.time.LocalTime;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 
-/** Begruessung und Bereiche der Startseite fuer das angemeldete Konto. */
+/** Begruessung, Bereiche und Rueckmeldung der Startseite fuer das angemeldete Konto. */
 @Service
 public class GastSeite {
 
@@ -33,11 +35,14 @@ public class GastSeite {
     private final Berechtigung berechtigung;
     private final EigenerHaushalt haushalt;
     private final AnmeldeschlussVerwaltung anmeldeschluss;
+    private final RueckmeldungVerwaltung rueckmeldungen;
 
-    GastSeite(Berechtigung berechtigung, EigenerHaushalt haushalt, AnmeldeschlussVerwaltung anmeldeschluss) {
+    GastSeite(Berechtigung berechtigung, EigenerHaushalt haushalt, AnmeldeschlussVerwaltung anmeldeschluss,
+            RueckmeldungVerwaltung rueckmeldungen) {
         this.berechtigung = berechtigung;
         this.haushalt = haushalt;
         this.anmeldeschluss = anmeldeschluss;
+        this.rueckmeldungen = rueckmeldungen;
     }
 
     /** Vorname fuer die Begruessung; leer ohne Haushalt (Admin). */
@@ -52,10 +57,24 @@ public class GastSeite {
         return !berechtigung.sichtbareBereiche().isEmpty();
     }
 
-    /** Letzter Tag fuer Rueckmeldungen, auch wenn vergangen; leer ohne Anlass-Rolle oder solange nicht gesetzt. */
+    /** Gesetzter Anmeldeschluss, auch wenn vorbei; leer ohne Anlass-Rolle oder solange nicht gesetzt. */
     @PreAuthorize("isAuthenticated()")
-    public Optional<LocalDate> anmeldeschluss() {
-        return berechtigung.hatAnlass() ? Optional.ofNullable(anmeldeschluss.stand().datum()) : Optional.empty();
+    public Optional<AnmeldeschlussStand> anmeldeschluss() {
+        return berechtigung.hatAnlass()
+                ? Optional.of(anmeldeschluss.stand()).filter(AnmeldeschlussStand::gesetzt)
+                : Optional.empty();
+    }
+
+    /** Eigene Rueckmeldung, auch wenn noch nichts beantwortet ist; leer ohne Anlass-Rolle. */
+    @PreAuthorize("isAuthenticated()")
+    public Optional<RueckmeldungStand> rueckmeldung() {
+        return berechtigung.hatAnlass() ? Optional.of(rueckmeldungen.eigene()) : Optional.empty();
+    }
+
+    /** Anker der Sektion „Rueckmeldung“ auf der Startseite; ohne Anlass-Rolle {@code AccessDeniedException}. */
+    @PreAuthorize("@berechtigung.hatAnlass()")
+    public String rueckmeldungAnker() {
+        return "rueckmeldung";
     }
 
     /** Eigene Bereiche in Anzeigereihenfolge; leer fuer ein Konto ohne Rolle. */

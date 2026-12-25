@@ -30,7 +30,7 @@
 <a class="gast-skip visually-hidden-focusable" href="#inhalt" th:text="#{navigation.zum-inhalt}"></a>
 
 <th:block th:if="${bereiche != null}">
-    <header th:replace="~{common/fragmente :: gast-navigation(${bereiche}, ${brautpaar})}"></header>
+    <header th:replace="~{common/fragmente :: gast-navigation(${bereiche}, ${brautpaar}, ${anlaesse}, ${rueckmeldungStand != null})}"></header>
 </th:block>
 <header th:if="${bereiche == null}" class="gast-kopf">
     <div class="container gast-kopf__innen">

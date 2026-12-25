@@ -35,7 +35,6 @@ import java.util.Set;
 import java.util.function.Supplier;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import java.util.stream.Stream;
 import javax.imageio.ImageIO;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -116,8 +115,9 @@ class GastSeitenIT {
         HttpResponse<String> seite = browser.get("/");
 
         assertThat(seite.statusCode()).isEqualTo(200);
-        assertThat(navigation(seite)).containsExactly("brautpaar=Brautpaar", "apero=Apéro", "wunschliste=Wünsche");
-        assertThat(sektionen(seite)).containsExactly("brautpaar", "apero", "wunschliste");
+        assertThat(navigation(seite)).containsExactly("brautpaar=Brautpaar", "apero=Apéro",
+                "rueckmeldung=Rückmeldung", "wunschliste=Wünsche");
+        assertThat(sektionen(seite)).containsExactly("brautpaar", "apero", "rueckmeldung", "wunschliste");
         assertThat(seite.body())
                 .contains("id=\"apero-titel\">Apéro im Schloss Hünegg</h2>", "id=\"wunschliste-titel\">Wünsche</h2>")
                 .contains(">Hier findet ihr bald mehr.</p>")
@@ -168,7 +168,8 @@ class GastSeitenIT {
     void gewaehlteSpracheFranzoesisch() throws Exception {
         gastAngemeldet(Rolle.HOCHZEIT);
         HttpResponse<String> seite = browser.get("/?lang=fr");
-        assertThat(navigation(seite)).containsExactly("brautpaar=Les mariés", "hochzeit=Mariage");
+        assertThat(navigation(seite)).containsExactly("brautpaar=Les mariés", "hochzeit=Mariage",
+                "rueckmeldung=Réponse");
         assertThat(seite.body())
                 .contains("<html lang=\"fr-CH\"", ">Nous sommes ravis que vous soyez là !</p>",
                         "id=\"hochzeit-titel\">Mariage à la Trinkhalle</h2>")
@@ -353,7 +354,8 @@ class GastSeitenIT {
     private void pruefeInfoKarten(Sprache sprache, String datum, String apero, String hochzeit, String vorlaeufig,
             String ferien, String unterkunft) throws Exception {
         HttpResponse<String> seite = browser.get("/?lang=" + sprache.code());
-        assertThat(sektionen(seite)).as(sprache.code()).containsExactly("brautpaar", "apero", "hochzeit", "ferien");
+        assertThat(sektionen(seite)).as(sprache.code()).containsExactly("brautpaar", "apero", "hochzeit", "ferien",
+                "rueckmeldung");
         assertThat(seite.body()).as(sprache.code()).doesNotContain("??");
         for (String[] karte : new String[][] {{"apero", apero}, {"hochzeit", hochzeit}}) {
             assertThat(sektion(seite, karte[0])).as(sprache.code())
@@ -522,8 +524,7 @@ class GastSeitenIT {
                 .containsPattern("href=\"/produktion/\">\\s*<span class=\"nav-link-title\">Gästeansicht</span>")
                 .contains("href=\"/produktion/\">Zur Gästeansicht</a>");
 
-        List<String> alle = Stream.concat(Stream.of("brautpaar"), Arrays.stream(Bereich.values()).map(Bereich::pfad))
-                .toList();
+        List<String> alle = List.of("brautpaar", "apero", "hochzeit", "ferien", "rueckmeldung", "wunschliste");
         for (Sprache sprache : Sprache.values()) {
             HttpResponse<String> seite = browser.get("/?lang=" + sprache.code());
             assertThat(seite.statusCode()).isEqualTo(200);

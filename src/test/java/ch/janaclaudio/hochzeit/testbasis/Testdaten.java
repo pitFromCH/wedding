@@ -19,10 +19,12 @@ public final class Testdaten {
     }
 
     /**
-     * Loescht Outbox, Massenlaeufe, Magic Links, alle Haushalte und alle Konten ausser dem Admin-Konto aus der
-     * Konfiguration (Reihenfolge der Fremdschluessel).
+     * Loescht Rueckmeldungen (auch die des Admin-Kontos), Outbox, Massenlaeufe, Magic Links, alle Haushalte
+     * und alle Konten ausser dem Admin-Konto aus der Konfiguration (Reihenfolge der Fremdschluessel).
      */
     public static void leereGaeste(JdbcTemplate jdbc) {
+        jdbc.update("DELETE FROM rueckmeldung_antwort");
+        jdbc.update("DELETE FROM rueckmeldung");
         jdbc.update("DELETE FROM mail_auftrag");
         jdbc.update("DELETE FROM mail_lauf");
         jdbc.update("DELETE FROM magic_link");

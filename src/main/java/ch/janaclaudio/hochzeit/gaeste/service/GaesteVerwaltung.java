@@ -9,6 +9,7 @@ import ch.janaclaudio.hochzeit.versand.service.Versand;
 import ch.janaclaudio.hochzeit.zugang.service.KontoAnsicht;
 import ch.janaclaudio.hochzeit.zugang.service.KontoDaten;
 import ch.janaclaudio.hochzeit.zugang.service.KontoVerwaltung;
+import ch.janaclaudio.hochzeit.zugang.service.KontoWirdGeloescht;
 import ch.janaclaudio.hochzeit.zugang.service.LinkStand;
 import java.text.Collator;
 import java.time.Clock;

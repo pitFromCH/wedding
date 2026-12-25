@@ -29,7 +29,7 @@
 # - Dev moves story to 'review', then runs code-review (fresh context, different LLM recommended)
 # - Retrospective appends its action items to action_items; the status view surfaces open ones
 generated: 12-07-2026 17:32
-last_updated: 12-25-2026 10:23
+last_updated: 12-25-2026 11:10
 project: wedding
 project_key: NOKEY
 tracking_system: file-system
@@ -69,7 +69,7 @@ development_status:
 
   epic-5: in-progress
   5-1-anmeldeschluss-setzen-und-anzeigen: done
-  5-2-rückmeldung-abgeben-und-ändern: backlog
+  5-2-rückmeldung-abgeben-und-ändern: review
   5-3-rückmeldung-nach-dem-anmeldeschluss-sperren: backlog
   5-4-bestätigungsmails-bei-jeder-rückmeldung: backlog
   5-5-rückmeldungen-liste-für-den-admin: backlog

@@ -31,7 +31,12 @@ public class Berechtigung {
 
     /** {@code true}, wenn das angemeldete Konto zu mindestens einem {@link Anlass} eingeladen ist. */
     public boolean hatAnlass() {
-        return Arrays.stream(Anlass.values()).map(Anlass::rolle).anyMatch(this::hatRolle);
+        return !anlaesse().isEmpty();
+    }
+
+    /** Anlaesse, zu denen das angemeldete Konto eingeladen ist, in der Reihenfolge von {@link Anlass}. */
+    public List<Anlass> anlaesse() {
+        return Arrays.stream(Anlass.values()).filter(a -> hatRolle(a.rolle())).toList();
     }
 
     private boolean hatRolle(Rolle rolle) {

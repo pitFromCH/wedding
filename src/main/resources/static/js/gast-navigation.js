@@ -115,7 +115,8 @@
     markiere();
   }
 
-  menue.addEventListener("click", function (ereignis) {
+  /* Alle Anker der Seite, auch "Jetzt antworten": Steht das Ziel schon in der Adresse, kommt kein hashchange. */
+  document.addEventListener("click", function (ereignis) {
     var link = ereignis.target.closest('a[href^="#"]');
     if (link) {
       springe(link.getAttribute("href"));

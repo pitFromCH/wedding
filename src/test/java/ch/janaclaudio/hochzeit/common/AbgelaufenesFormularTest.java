@@ -72,6 +72,22 @@ class AbgelaufenesFormularTest {
         assertThat(AbgelaufenesFormular.gepruefterReferer(mitReferer(null))).isNull();
     }
 
+    /** Formulare der Gaeste stehen auf der Startseite und senden unter {@code /gast} (Story 5.2). */
+    @ParameterizedTest
+    @CsvSource(nullValues = "null", value = {
+            "https://hochzeit.example.ch/produktion/, /gast/rueckmeldung, /gast/rueckmeldung",
+            "https://hochzeit.example.ch/produktion/?lang=fr, /gast/rueckmeldung, /gast/rueckmeldung",
+            "https://boese.example/produktion/, /gast/rueckmeldung, null",
+            "https://hochzeit.example.ch/produktion/datenschutz, /gast/rueckmeldung, null",
+            "null, /gast/rueckmeldung, null",
+            "https://hochzeit.example.ch/produktion/, /admin/gaeste/neu, null",
+            "https://hochzeit.example.ch/produktion/, /gast/%2e%2e/admin, null"})
+    void vonDerStartseiteZaehltDieGastAdresseSelbst(String referer, String pfad, String erwartet) {
+        MockHttpServletRequest anfrage = mitReferer(referer);
+        anfrage.setRequestURI("/produktion" + pfad);
+        assertThat(AbgelaufenesFormular.gastFormularDerStartseite(anfrage)).isEqualTo(erwartet);
+    }
+
     @Test
     void ohneKontextpfad() {
         MockHttpServletRequest anfrage = mitReferer("https://hochzeit.example.ch/admin/gaeste/neu");

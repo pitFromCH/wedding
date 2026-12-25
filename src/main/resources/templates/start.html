@@ -2,6 +2,8 @@
 <!--/* Gemeinsame Startseite (Story 4.1). Fuer alle: Foto, Namen, Datum, Countdown. Ohne Login folgt "Anmelden"; mit Login
      (Modell: bereiche, nur freigeschaltete in Reihenfolge) zeigt das Layout die Navigation, darunter stehen "Brautpaar"
      (ab einer Rolle) und die eigenen Bereiche, mit Inhalt (Modell: anlaesse) als Foto und Info-Karte. Gaeste mit Haushalt (vorname) werden mit Namen begruesst.
+     Zwischen den Anlaessen und der Wunschliste folgt mit Anlass-Rolle die Rueckmeldung (Story 5.2, Modell:
+     rueckmeldungStand = gespeichert, rueckmeldung = Formular).
      Mit Anlass-Rolle steht unter dem Countdown der Anmeldeschluss, sobald er gesetzt ist (Story 5.1).
      Countdown: Phase serverseitig (VORHER/HEUTE/DANACH), Ticken in js/countdown.js ueber data-*. */-->
 <html th:replace="~{common/layout-gast :: seite(~{::title}, ~{::main})}">
@@ -95,9 +97,9 @@
         </div>
     </section>
 
-    <section th:each="b : ${bereiche}" th:with="anlass=${anlaesse.get(b)}" class="gast-sektion gast-bereich"
-             th:id="${b.pfad()}" th:aria-labelledby="|${b.pfad()}-titel|">
-        <div th:if="${anlass != null}" class="container gast-anlass">
+    <section th:each="b : ${bereiche}" th:if="${anlaesse.containsKey(b)}" th:with="anlass=${anlaesse.get(b)}"
+             class="gast-sektion gast-bereich" th:id="${b.pfad()}" th:aria-labelledby="|${b.pfad()}-titel|">
+        <div class="container gast-anlass">
             <div class="gast-anlass__kopf">
                 <p class="gast-anlass__eyebrow" th:text="#{${anlass.text('eyebrow')}}"></p>
                 <h2 class="gast-titel" th:id="|${b.pfad()}-titel|" th:text="#{${anlass.text('titel')}}"></h2>
@@ -122,17 +124,98 @@
                     <a class="gast-knopf" th:href="#{${anlass.text('karte')}}" target="_blank"
                        rel="noopener noreferrer"><span><th:block th:text="#{anlass.karte-oeffnen}"></th:block><span
                             class="visually-hidden" th:text="|: #{${anlass.text('ort')}} #{anlass.neuer-tab}|"></span></span></a>
+                    <a class="gast-knopf gast-info__antworten" href="#rueckmeldung"
+                       th:text="#{anlass.antworten}"></a>
                 </div>
 
-                <dl th:unless="${#lists.isEmpty(anlass.fakten())}" class="gast-info gast-info__fakten">
-                    <div th:each="fakt : ${anlass.fakten()}">
-                        <dt th:text="#{${anlass.text(fakt)}}"></dt>
-                        <dd th:text="#{${anlass.text(fakt + '.wert')}}"></dd>
-                    </div>
-                </dl>
+                <div th:unless="${#lists.isEmpty(anlass.fakten())}" class="gast-info">
+                    <dl class="gast-info__fakten">
+                        <div th:each="fakt : ${anlass.fakten()}">
+                            <dt th:text="#{${anlass.text(fakt)}}"></dt>
+                            <dd th:text="#{${anlass.text(fakt + '.wert')}}"></dd>
+                        </div>
+                    </dl>
+                    <a class="gast-knopf gast-info__antworten" href="#rueckmeldung"
+                       th:text="#{anlass.antworten}"></a>
+                </div>
             </div>
         </div>
-        <div th:if="${anlass == null}" class="container gast-text">
+    </section>
+
+    <section th:if="${rueckmeldungStand != null}" class="gast-sektion gast-bereich" id="rueckmeldung"
+             aria-labelledby="rueckmeldung-titel">
+        <div class="container gast-text">
+            <h2 class="gast-titel" id="rueckmeldung-titel" th:text="#{gast.rueckmeldung}"></h2>
+            <p th:text="${anmeldeschluss != null and !anmeldeschlussVorbei}
+                    ? #{rueckmeldung.text-bis(${anmeldeschluss})} : #{rueckmeldung.text}"></p>
+            <p th:if="${rueckmeldungGespeichert}" class="gast-meldung gast-meldung--ok" role="status"
+               th:text="#{rueckmeldung.gespeichert}"></p>
+            <p th:if="${rueckmeldungKonflikt}" class="gast-meldung gast-meldung--fehler" role="alert"
+               th:text="#{rueckmeldung.konflikt}"></p>
+
+            <form class="gast-formular gast-rueckmeldung" method="post" th:action="@{/gast/rueckmeldung}"
+                  th:object="${rueckmeldung}" autocomplete="off">
+                <p th:if="${#fields.hasAnyErrors()}" class="gast-meldung gast-meldung--fehler" role="alert"
+                   th:text="#{rueckmeldung.fehler}"></p>
+                <input type="hidden" name="version" th:value="${rueckmeldung.version}">
+
+                <fieldset th:each="a : ${rueckmeldungStand.anlaesse()}" class="gast-antwort"
+                          th:with="feld=|antworten[${a.name()}]|, id=|antwort-${#strings.toLowerCase(a.name())}|,
+                                   wahl=${rueckmeldung.antworten.get(a.name())},
+                                   zusage=${rueckmeldungStand.antworten().get(a)},
+                                   falsch=${#fields.hasErrors(feld)}"
+                          th:classappend="${zusage == null} ? '' : (${zusage} ? 'gast-antwort--ja' : 'gast-antwort--nein')"
+                          th:attr="aria-describedby=${falsch} ? |${id}-status ${id}-fehler| : |${id}-status|">
+                    <legend class="gast-antwort__anlass"
+                            th:text="#{${'gast.bereich.' + #strings.toLowerCase(a.name())}}"></legend>
+                    <p class="gast-antwort__status" th:id="|${id}-status|"
+                       th:text="${zusage == null} ? #{rueckmeldung.status.offen}
+                               : (${zusage} ? #{rueckmeldung.status.ja} : #{rueckmeldung.status.nein})"></p>
+                    <div class="gast-antwort__wahl">
+                        <label><input type="radio" th:name="${feld}" value="ja" th:checked="${wahl == 'ja'}">
+                            <span th:text="#{rueckmeldung.ja}"></span></label>
+                        <label><input type="radio" th:name="${feld}" value="nein" th:checked="${wahl == 'nein'}">
+                            <span th:text="#{rueckmeldung.nein}"></span></label>
+                    </div>
+                    <p th:if="${falsch}" class="gast-formular__fehler" th:id="|${id}-fehler|"
+                       th:text="#{rueckmeldung.fehler.anlass}"></p>
+                </fieldset>
+
+                <!--/* Ist alles abgesagt, blendet guest.css das Feld aus; der Server ignoriert es ohne Zusage. */-->
+                <div class="gast-formular__feld gast-rueckmeldung__personen"
+                     th:with="falsch=${#fields.hasErrors('personen')}">
+                    <label class="gast-formular__label" for="personen" th:text="#{rueckmeldung.personen}"></label>
+                    <select class="gast-formular__eingabe" id="personen" name="personen"
+                            th:attr="aria-invalid=${falsch} ? 'true', aria-describedby=${falsch} ? 'personen-fehler'">
+                        <option value="" th:text="#{rueckmeldung.personen.waehlen}"></option>
+                        <option th:each="n : ${#numbers.sequence(1, 10)}" th:value="${n}" th:text="${n}"
+                                th:selected="${#strings.toString(n) == rueckmeldung.personen}"></option>
+                    </select>
+                    <p th:if="${falsch}" id="personen-fehler" class="gast-formular__fehler"
+                       th:text="#{rueckmeldung.fehler.personen}"></p>
+                </div>
+
+                <div class="gast-formular__feld" th:with="falsch=${#fields.hasErrors('bemerkung')}">
+                    <label class="gast-formular__label" for="bemerkung" th:text="#{rueckmeldung.bemerkung}"></label>
+                    <!--/* Der Umbruch am Anfang gehoert nicht zum Inhalt (HTML-Regel). */-->
+                    <textarea class="gast-formular__eingabe" id="bemerkung" name="bemerkung" rows="4" maxlength="500"
+                              th:attr="aria-invalid=${falsch} ? 'true',
+                                       aria-describedby=${falsch} ? 'bemerkung-hinweis bemerkung-fehler' : 'bemerkung-hinweis'"
+                              th:text="|&#10;${rueckmeldung.bemerkung}|"></textarea>
+                    <p id="bemerkung-hinweis" class="gast-formular__hinweis" th:text="#{rueckmeldung.bemerkung.hinweis}"></p>
+                    <p th:if="${falsch}" id="bemerkung-fehler" class="gast-formular__fehler"
+                       th:text="#{rueckmeldung.fehler.bemerkung}"></p>
+                </div>
+
+                <button class="gast-knopf gast-formular__knopf" type="submit"
+                        th:text="${rueckmeldungStand.beantwortet()} ? #{rueckmeldung.aendern} : #{rueckmeldung.senden}"></button>
+            </form>
+        </div>
+    </section>
+
+    <section th:each="b : ${bereiche}" th:unless="${anlaesse.containsKey(b)}" class="gast-sektion gast-bereich"
+             th:id="${b.pfad()}" th:aria-labelledby="|${b.pfad()}-titel|">
+        <div class="container gast-text">
             <h2 class="gast-titel" th:id="|${b.pfad()}-titel|" th:text="#{${'gast.bereich.' + b.pfad()}}"></h2>
             <p class="gast-bereich__folgt" th:text="#{gast.bereich-folgt}"></p>
         </div>

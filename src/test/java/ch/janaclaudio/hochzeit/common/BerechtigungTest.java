@@ -72,6 +72,18 @@ class BerechtigungTest {
     }
 
     @Test
+    void eigeneAnlaesseInFesterReihenfolge() {
+        anmelden(Rolle.FERIEN, Rolle.WUNSCHLISTE, Rolle.APERO);
+        assertThat(berechtigung.anlaesse()).containsExactly(Anlass.APERO, Anlass.FERIEN);
+        anmelden(Rolle.ADMINISTRATOR);
+        assertThat(berechtigung.anlaesse()).containsExactly(Anlass.values());
+        anmelden(Rolle.WUNSCHLISTE);
+        assertThat(berechtigung.anlaesse()).isEmpty();
+        SecurityContextHolder.clearContext();
+        assertThat(berechtigung.anlaesse()).isEmpty();
+    }
+
+    @Test
     void unbekannterBereichIstNieErlaubt() {
         anmelden(Rolle.ADMINISTRATOR);
         assertThat(berechtigung.darf(null)).isFalse();

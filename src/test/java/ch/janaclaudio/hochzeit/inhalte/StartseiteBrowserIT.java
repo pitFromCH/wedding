@@ -3,7 +3,6 @@ package ch.janaclaudio.hochzeit.inhalte;
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThat;
 
-import ch.janaclaudio.hochzeit.common.Bereich;
 import ch.janaclaudio.hochzeit.common.Rolle;
 import ch.janaclaudio.hochzeit.common.Sprache;
 import ch.janaclaudio.hochzeit.gaeste.service.GaesteVerwaltung;
@@ -25,11 +24,9 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
 import java.util.Set;
 import java.util.regex.Pattern;
-import java.util.stream.Stream;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
@@ -71,7 +68,7 @@ class StartseiteBrowserIT {
 
     /** Anker aller Navigationspunkte in Reihenfolge. */
     private static final List<String> SEKTIONEN =
-            Stream.concat(Stream.of("brautpaar"), Arrays.stream(Bereich.values()).map(Bereich::pfad)).toList();
+            List.of("brautpaar", "apero", "hochzeit", "ferien", "rueckmeldung", "wunschliste");
     private static final String GAST_EMAIL = "anna@x.ch";
     private static final String GAST_PASSWORT = "Sonnenblume-42";
 
@@ -325,7 +322,7 @@ class StartseiteBrowserIT {
 
     @Test
     void angetipptesZielAmSeitenendeGiltBisZumWegscrollen() {
-        // So hoch, dass die vorletzte Sektion (Ferien) den oberen Rand nicht erreicht: Der Sprung endet am Seitenende.
+        // So hoch, dass die vorletzte Sektion (Rueckmeldung) den oberen Rand nicht erreicht: Der Sprung endet am Seitenende.
         Page seite = meldeAn(desktop(1600));
         String vorletzte = SEKTIONEN.get(SEKTIONEN.size() - 2);
         menue(seite).locator("a[href='#" + vorletzte + "']").click();
@@ -354,7 +351,7 @@ class StartseiteBrowserIT {
 
     @Test
     void direktGeladenesZielAmSeitenendeIstMarkiert() {
-        // So hoch, dass die vorletzte Sektion (Ferien) den oberen Rand nicht erreicht: Der Sprung endet am Seitenende.
+        // So hoch, dass die vorletzte Sektion (Rueckmeldung) den oberen Rand nicht erreicht: Der Sprung endet am Seitenende.
         Page seite = meldeAn(desktop(1600));
         String vorletzte = SEKTIONEN.get(SEKTIONEN.size() - 2);
         seite.navigate(basis() + "/gast/" + vorletzte);
@@ -449,7 +446,7 @@ class StartseiteBrowserIT {
                 assertThat(karte.x).as(sprache + " " + anlass).isEqualTo(foto.x);
             }
         }
-        assertThat(seite.locator("#apero .gast-knopf").boundingBox().height).isGreaterThanOrEqualTo(44);
+        assertThat(seite.locator("#apero .gast-info__antworten").boundingBox().height).isGreaterThanOrEqualTo(44);
     }
 
     @Test
@@ -475,6 +472,94 @@ class StartseiteBrowserIT {
                 .isEqualTo(seite.locator("#hochzeit .gast-anlass__foto").boundingBox().x);
     }
 
+    // --------------------------------------------------------- Rueckmeldung (Story 5.2)
+
+    @Test
+    void jetztAntwortenZeigtDieSektionUnterDerNavigation() {
+        Page seite = angemeldet(chromium.handy());
+        for (String anlass : List.of("apero", "hochzeit", "ferien")) {
+            scrolleZu(seite, anlass, 0);
+            seite.locator("#" + anlass + " .gast-info__antworten").tap();
+            assertThat(seite).hasURL(basis() + "/#rueckmeldung");
+            Locator titel = seite.locator("#rueckmeldung-titel");
+            assertThat(titel).isInViewport();
+            assertThat(titel.boundingBox().y).as(anlass).isGreaterThanOrEqualTo(hoehe(seite, ".gast-navigation"));
+            pruefeMarkiert(seite, "rueckmeldung");
+        }
+    }
+
+    /** Steht das Ziel schon in der Adresse, gibt es kein hashchange; markiert wird es trotzdem. */
+    @Test
+    void jetztAntwortenNochmalsMarkiertAmSeitenendeDieRueckmeldung() {
+        Page seite = meldeAn(desktop(1600));
+        for (int i = 0; i < 2; i++) {
+            scrolleZu(seite, "apero", 0);
+            pruefeMarkiert(seite, "apero");
+            seite.locator("#apero .gast-info__antworten").click();
+            warteAufSeitenende(seite);
+            assertThat(seite).hasURL(basis() + "/#rueckmeldung");
+            pruefeMarkiert(seite, "rueckmeldung");
+        }
+    }
+
+    /** Vom Ausfuellen bis zum Aendern in jeder Sprache: kein seitliches Scrollen, Tippziele mindestens 44 px. */
+    @Test
+    void amHandyAntwortenInAllenSprachen() {
+        for (Sprache sprache : Sprache.values()) {
+            Page seite = chromium.handy(o -> o.setReducedMotion(ReducedMotion.REDUCE));
+            meldeGastAn(seite, "Anna", Rolle.APERO, Rolle.HOCHZEIT, Rolle.FERIEN);
+            seite.navigate(basis() + "/?lang=" + sprache.code());
+            Locator formular = seite.locator(".gast-rueckmeldung");
+            Locator senden = formular.locator("button[type=submit]");
+            pruefeKeinSeitlichesScrollen(seite, sprache + " leer");
+            for (Locator ziel : formular.locator("label:has(input), select, textarea, button").all()) {
+                assertThat(ziel.boundingBox().height).as(sprache.code()).isGreaterThanOrEqualTo(44);
+            }
+
+            senden.tap();
+            assertThat(formular.locator(".gast-formular__fehler")).hasCount(3);
+            assertThat(seite).hasURL(basis() + "/#rueckmeldung");
+            assertThat(seite.locator("#rueckmeldung-titel")).isInViewport();
+            pruefeKeinSeitlichesScrollen(seite, sprache + " Fehler");
+
+            waehle(seite, "APERO", "ja");
+            waehle(seite, "HOCHZEIT", "nein");
+            waehle(seite, "FERIEN", "ja");
+            formular.locator("select").selectOption("3");
+            formular.locator("textarea").fill("Zeile 1\nZeile 2");
+            senden.tap();
+            assertThat(seite.locator(".gast-meldung--ok")).isInViewport();
+            assertThat(formular.locator(".gast-antwort--ja")).hasCount(2);
+            assertThat(formular.locator("select")).hasValue("3");
+            assertThat(formular.locator("textarea")).hasValue("Zeile 1\nZeile 2");
+            pruefeKeinSeitlichesScrollen(seite, sprache + " gespeichert");
+        }
+    }
+
+    /** Ausgeblendet nur, wenn alles abgesagt ist; reines CSS, darum auch ohne JavaScript. */
+    @Test
+    void personenzahlVerschwindetWennAllesAbgesagtIst() {
+        Page seite = chromium.handy(o -> o.setJavaScriptEnabled(false));
+        meldeGastAn(seite, "Anna", Rolle.APERO, Rolle.HOCHZEIT);
+        Locator personen = seite.locator(".gast-rueckmeldung select");
+        assertThat(personen).isVisible();
+        assertThat(personen).hasValue("");
+        waehle(seite, "APERO", "nein");
+        assertThat(personen).isVisible();
+        waehle(seite, "HOCHZEIT", "nein");
+        assertThat(personen).isHidden();
+        waehle(seite, "HOCHZEIT", "ja");
+        assertThat(personen).isVisible();
+        waehle(seite, "HOCHZEIT", "nein");
+        seite.locator(".gast-rueckmeldung button").tap();
+        assertThat(seite.locator(".gast-meldung--ok")).isVisible();
+        assertThat(personen).isHidden();
+    }
+
+    private static void waehle(Page seite, String anlass, String wahl) {
+        seite.locator("label:has(input[name='antworten[" + anlass + "]'][value=" + wahl + "])").tap();
+    }
+
     /** Neuer Tab, ohne Herkunftsseite; die Startseite bleibt offen. Der Kartendienst wird im Test nicht aufgerufen. */
     @Test
     void karteOeffnetInNeuemTabOhneHerkunft() {
@@ -484,7 +569,7 @@ class StartseiteBrowserIT {
             herkunft.add(route.request().headers().getOrDefault("referer", ""));
             route.fulfill(new Route.FulfillOptions().setContentType("text/html").setBody("<title>Karte</title>"));
         });
-        Page karte = seite.context().waitForPage(() -> seite.locator("#hochzeit .gast-knopf").click());
+        Page karte = seite.context().waitForPage(() -> seite.locator("#hochzeit .gast-knopf[target=_blank]").click());
 
         assertThat(karte).hasTitle("Karte");
         assertThat(karte).hasURL("https://www.google.com/maps/search/?api=1&query=Trinkhalle+Matten+bei+Interlaken");

@@ -51,6 +51,7 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-3-3-gaeste-seite-mit-bereichen-nach-rolle.md`
   summary: Gäste-Navigation für weitere Punkte vorbereiten: „Brautpaar“ (Story 4.2) und „Rückmeldung“ (Story 5.2) brauchen einen höheren Umbruchpunkt (UX nennt 1200 px) oder engere Abstände.
   evidence: Browser-Messung bei der Umsetzung: bei 992 px sind auf Französisch neben der Marke nur rund 25 px frei; Links haben `white-space: nowrap`, weitere Punkte laufen über.
+  status: erledigt mit den Stories 4.2 (Umbruchpunkt 1200 px) und 5.2 („Rückmeldung“, 2026-12-25).
 - source_spec: `_bmad-output/implementation-artifacts/spec-3-4-login-sperre-nach-fehlversuchen.md`
   summary: Notfallablauf in `docs/betrieb.md` für ein blockiertes Admin-Konto beschreiben (SQL, das `fehlversuche` und `wartezeit_bis` zurücksetzt), spätestens mit Story 8.5.
   evidence: Wer die Admin-Adresse kennt, kann mit einem falschen Login alle 5 Minuten die Wartezeit immer wieder neu starten; der Admin kommt dann nicht hinein, und eine IP-Sperre ist ausgeschlossen.
@@ -73,6 +74,7 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-4-2-begruessung-und-kurzvorstellung.md`
   summary: Vor Story 5.2 den Platz in der Navigation neu messen; „Rückmeldung“ passt bei 1200 px voraussichtlich nur mit engeren Abständen oder höherem Umbruchpunkt.
   evidence: Messung bei der Umsetzung von 4.2: Beim Admin auf Französisch sind bei 1200 px noch rund 107 px frei. `StartseiteBrowserIT.navigationIstAb1200PixelEinzeiligInAllenSprachen` prüft nur die heutigen Punkte.
+  status: erledigt mit Story 5.2 (2026-12-25) — mit kurzen Namen („Réponse“, „Risposta“, „RSVP“) passt der neue Punkt bei 1200 px in allen vier Sprachen auf eine Zeile, auch beim Admin; Abstände und Umbruchpunkt unverändert, der Test prüft ihn mit.
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-4-3-info-karten-apero-hochzeit-ferien.md`
   summary: Vor dem ersten echten Einladungsversand Zeiten, Programm, Kleidung und Shuttle (Apéro, Hochzeit) sowie Zeitraum, Unterkunft und Anreise der Ferien bestätigen lassen, die Texte anpassen und den Hinweis „Vorläufiges Programm – Änderungen möglich“ entfernen (`anlass.*` in vier Sprachen, Zeiten der Programmpunkte in `GastSeite`; 02:00 in `anlass.hochzeit.programm.tanz` und 02:15 in `anlass.hochzeit.hinweis` stehen als Text in allen vier Bundles). Strassenadresse der Trinkhalle ergänzen (`anlass.hochzeit.adresse`). Vor dem Go-live prüft Peter die Texte auf Französisch, Italienisch und Englisch.
@@ -81,3 +83,7 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-3-1-neuer-link-auch-mit-passwort.md`
   summary: Ausnahme „Admin sendet Gästen mit Passwort jederzeit einen Link zum Zurücksetzen“ in AD-5 der Architektur, AR-13 in `epics.md` und in der Mail-Tabelle von `EXPERIENCE.md` nachführen, zusammen mit Retro-Item 22.
   evidence: AD-5 und AR-13 nennen höchstens eine Link-Mail pro Konto und Zeitfenster; `EXPERIENCE.md` nennt bei „Passwort vergessen“ nur den Gast als Auslöser.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-5-2-rueckmeldung-abgeben-und-aendern.md`
+  summary: Vor dem ersten echten Einladungsversand die Datenschutzerklärung schreiben (vier Sprachen), auch zu Angaben über Allergien in der Bemerkung und dazu, wann die Daten nach der Hochzeit gelöscht werden.
+  evidence: Das Bemerkungsfeld nennt „Allergien“ als Beispiel, also Gesundheitsangaben im Freitext; `datenschutz.text` lautet noch „Die Datenschutzerklärung folgt in Kürze.“
