@@ -77,3 +77,7 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-4-3-info-karten-apero-hochzeit-ferien.md`
   summary: Vor dem ersten echten Einladungsversand Zeiten, Programm, Kleidung und Shuttle (Apéro, Hochzeit) sowie Zeitraum, Unterkunft und Anreise der Ferien bestätigen lassen, die Texte anpassen und den Hinweis „Vorläufiges Programm – Änderungen möglich“ entfernen (`anlass.*` in vier Sprachen, Zeiten der Programmpunkte in `GastSeite`; 02:00 in `anlass.hochzeit.programm.tanz` und 02:15 in `anlass.hochzeit.hinweis` stehen als Text in allen vier Bundles). Strassenadresse der Trinkhalle ergänzen (`anlass.hochzeit.adresse`). Vor dem Go-live prüft Peter die Texte auf Französisch, Italienisch und Englisch.
   evidence: Story 4.3 zeigt auf Entscheid von Peter (2026-12-24) die unbestätigten Angaben aus Prototyp V1 mit diesem Hinweis; die Unterkunft steht als „Noch nicht gebucht“. Als Adresse der Trinkhalle steht nur „Matten bei Interlaken“; Italienisch und Englisch sind neu übersetzt.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-3-1-neuer-link-auch-mit-passwort.md`
+  summary: Ausnahme „Admin sendet Gästen mit Passwort jederzeit einen Link zum Zurücksetzen“ in AD-5 der Architektur, AR-13 in `epics.md` und in der Mail-Tabelle von `EXPERIENCE.md` nachführen, zusammen mit Retro-Item 22.
+  evidence: AD-5 und AR-13 nennen höchstens eine Link-Mail pro Konto und Zeitfenster; `EXPERIENCE.md` nennt bei „Passwort vergessen“ nur den Gast als Auslöser.

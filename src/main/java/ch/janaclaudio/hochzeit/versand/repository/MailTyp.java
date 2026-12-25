@@ -13,8 +13,8 @@ public enum MailTyp {
      */
     NEUER_LINK,
     /**
-     * Vom Kontoinhaber angeforderter Link (Story 3.5): wie {@link #MAGIC_LINK}, aber auch fuer Konten mit
-     * Passwort, mit eigenem Text und ohne Vornamen.
+     * Link zum Zuruecksetzen, vom Kontoinhaber (Story 3.5) oder vom Administrator ausgeloest: wie
+     * {@link #MAGIC_LINK}, aber auch fuer Konten mit Passwort, mit eigenem Text und ohne Vornamen.
      */
     PASSWORT_VERGESSEN,
     /**

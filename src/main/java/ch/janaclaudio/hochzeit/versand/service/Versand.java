@@ -104,6 +104,18 @@ public class Versand {
         return sendeSofort(neuerLinkAuftrag(kontoId, vorname));
     }
 
+    /**
+     * Wie {@link #sendeLinkSofort}, aber mit der Mail „Passwort vergessen“, fuer Konten mit Passwort. Der
+     * Administrator loest sie aus, darum gilt das Zeitfenster aus {@link #passwortVergessenAuftrag} hier nicht;
+     * dort zaehlt diese Mail aber mit.
+     */
+    public Ausgang sendePasswortLinkSofort(long kontoId) {
+        MailAuftrag auftrag = neueTransaktion.execute(status ->
+                auftraege.save(MailAuftrag.passwortVergessen(kontoId, uhr.instant())));
+        LOG.info("Auftrag {} angelegt (Passwort-Link durch Admin, Konto {})", auftrag.getId(), kontoId);
+        return sendeSofort(auftrag.getId());
+    }
+
     /** Legt einen offenen EINZEL-Auftrag fuer einen neuen Link an (eigene Transaktion). */
     public long neuerLinkAuftrag(long kontoId, String vorname) {
         Objects.requireNonNull(vorname, "vorname");

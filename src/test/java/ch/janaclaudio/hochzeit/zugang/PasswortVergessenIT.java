@@ -222,7 +222,20 @@ abstract class PasswortVergessenIT {
     }
 
     @Test
-    void vomAdminGesendeterLinkZaehltNichtFuerDasZeitfenster() {
+    void vomAdminAnGastMitPasswortGesendeterLinkZaehltFuerDasZeitfenster() {
+        long konto = konto(EMAIL, "{noop}alt");
+        assertThat(versand.sendePasswortLinkSofort(konto)).isEqualTo(Ausgang.GESENDET);
+
+        passwortVergessen.anfordern(EMAIL);
+
+        assertThat(staende()).containsExactly("GESENDET");
+        // Umgekehrt gilt fuer den Administrator kein Zeitfenster.
+        assertThat(versand.sendePasswortLinkSofort(konto)).isEqualTo(Ausgang.GESENDET);
+        assertThat(gueltigeLinks(konto)).isEqualTo(1);
+    }
+
+    @Test
+    void vomAdminAnGastOhnePasswortGesendeterLinkZaehltNichtFuerDasZeitfenster() {
         long konto = konto(EMAIL, null);
         versand.sendeLinkSofort(konto, "Anna");
 

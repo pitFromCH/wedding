@@ -231,15 +231,24 @@ abstract class VersandIT {
     }
 
     @Test
-    void gastMitPasswortBekommtKeinenLink() {
+    void gastMitPasswortBekommtDenLinkZumZuruecksetzen() {
         GastAnsicht gast = gaeste.erfassen(new GastDaten("Muster", "Anna", "anna@x.ch", EnumSet.of(Rolle.APERO),
                 Sprache.DE));
         jdbc.update("UPDATE konto SET passwort_hash = '{noop}x' WHERE id = ?", kontoVon(gast.id()));
 
         assertThat(gaeste.finde(gast.id()).orElseThrow().einladung()).isEqualTo("PASSWORT_GESETZT");
-        assertThat(gaeste.finde(gast.id()).orElseThrow().linkSendbar()).isFalse();
-        assertThat(gaeste.neuenLinkSenden(gast.id()).ergebnis()).isEqualTo(LinkErgebnis.PASSWORT_GESETZT);
-        assertThat(anzahl("mail_auftrag")).isZero();
+        assertThat(gaeste.finde(gast.id()).orElseThrow().linkSendbar()).isTrue();
+        assertThat(gaeste.neuenLinkSenden(gast.id()).ergebnis()).isEqualTo(LinkErgebnis.GESENDET);
+        // Kein Zeitfenster fuer den Administrator: ein zweiter Link geht sofort hinaus und ersetzt den ersten.
+        assertThat(gaeste.neuenLinkSenden(gast.id()).ergebnis()).isEqualTo(LinkErgebnis.GESENDET);
+
+        assertThat(jdbc.queryForList("SELECT typ FROM mail_auftrag", String.class))
+                .containsExactly("PASSWORT_VERGESSEN", "PASSWORT_VERGESSEN");
+        assertThat(jdbc.queryForList("SELECT ungueltig FROM magic_link ORDER BY id", Boolean.class))
+                .containsExactly(true, false);
+        assertThat(jdbc.queryForObject("SELECT passwort_hash FROM konto WHERE id = ?", String.class,
+                kontoVon(gast.id()))).as("altes Passwort gilt bis zum Einloesen").isEqualTo("{noop}x");
+        assertThat(gaeste.finde(gast.id()).orElseThrow().einladung()).isEqualTo("PASSWORT_GESETZT");
     }
 
     @Test

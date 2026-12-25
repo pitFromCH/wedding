@@ -177,7 +177,7 @@ class GaesteController {
 
     /**
      * Sendet sofort einen neuen persoenlichen Link (kein Bestaetigungsschritt); der Flash zeigt den
-     * echten Ausgang. Gesperrte Gaeste und Gaeste mit Passwort bekommen nichts (Fehler-Alert).
+     * echten Ausgang. Gesperrte Gaeste bekommen nichts (Fehler-Alert).
      */
     @PostMapping("/{id:[0-9]+}/link")
     String neuenLinkSenden(@PathVariable long id, RedirectAttributes flash, Locale locale) {
@@ -191,7 +191,7 @@ class GaesteController {
         flash.addFlashAttribute(switch (ergebnis.ergebnis()) {
             case GESENDET -> "meldung";
             case NOCH_UNTERWEGS -> "hinweis";
-            case FEHLGESCHLAGEN, GESPERRT, PASSWORT_GESETZT -> "fehler";
+            case FEHLGESCHLAGEN, GESPERRT -> "fehler";
         }, text(schluessel, locale, ergebnis.anzeigename()));
         return ZUR_LISTE;
     }

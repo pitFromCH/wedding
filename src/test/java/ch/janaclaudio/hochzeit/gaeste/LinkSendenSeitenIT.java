@@ -23,6 +23,8 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -146,8 +148,40 @@ class LinkSendenSeitenIT {
     }
 
     @Test
+    void gastMitPasswortBekommtMailZumZuruecksetzen() throws Exception {
+        long id = gast("Dubois", "Claire", "claire@example.fr", Sprache.FR);
+        jdbc.update("UPDATE konto SET passwort_hash = '{noop}alt' WHERE email = ?", "claire@example.fr");
+
+        String liste = admin.get("/admin/gaeste").body();
+        assertThat(liste)
+                .contains("Passwort gesetzt")
+                .contains("action=\"/produktion/admin/gaeste/" + id + "/link\"");
+        admin.post("/admin/gaeste/" + id + "/link", Map.of("_csrf", csrf(admin.get("/admin/gaeste"))));
+
+        assertThat(admin.get("/admin/gaeste").body())
+                .contains("Neuer Link an Claire Dubois gesendet.")
+                .contains("Passwort gesetzt")
+                .doesNotContain("admin-fehler", "??");
+        List<JsonNode> mails = mailpit.warteAuf(1);
+        assertThat(mails).hasSize(1);
+        JsonNode mail = mailpit.nachricht(mails.getFirst().path("ID").asString());
+        assertThat(mail.path("Subject").asString()).isEqualTo("Choisir un nouveau mot de passe");
+        Matcher link = Pattern.compile("https://hochzeit\\.example/produktion(/link/[A-Za-z0-9_-]{43})")
+                .matcher(mail.path("Text").asString());
+        assertThat(link.find()).isTrue();
+
+        Browser gast = Browser.http(port, KONTEXT);
+        HttpResponse<String> gesetzt = gast.post(link.group(1), Map.of("passwort", "neues-passwort-27",
+                "wiederholung", "neues-passwort-27", "_csrf", csrf(gast.get(link.group(1)))));
+        assertThat(gesetzt.statusCode()).isEqualTo(302);
+        assertThat(jdbc.queryForObject("SELECT passwort_hash FROM konto WHERE email = ?", String.class,
+                "claire@example.fr")).isNotEqualTo("{noop}alt");
+    }
+
+    @Test
     void gesperrterGastOhneMenuepunktUndDirekterPostMeldetFehler() throws Exception {
         long id = gast("Muster", "Anna", "anna@x.ch", Sprache.DE);
+        jdbc.update("UPDATE konto SET passwort_hash = '{noop}x' WHERE email = ?", "anna@x.ch");
         admin.post("/admin/gaeste/" + id + "/sperren", Map.of("_csrf", csrf(admin.get("/admin/gaeste"))));
 
         String liste = admin.get("/admin/gaeste").body();

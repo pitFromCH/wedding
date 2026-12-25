@@ -682,6 +682,12 @@ damit er sein Passwort setzen kann, und damit jede Mail der App zuverlässig üb
 **And** das Token ist nur als Hash gespeichert, 14 Tage gültig, einmal verwendbar, und ein neuer Link macht alle älteren Links dieses Kontos ungültig (FR-8, AR-16)
 **And** ich sehe „Neuer Link an Claire Dubois gesendet.“; schlägt der Versand fehl, erscheint ein Fehler-Alert (UX-DR32)
 
+**Given** ein Gast mit Status „Passwort gesetzt“, der sein Passwort vergessen hat (ergänzt 2026-12-25)
+**When** ich im ⋯-Menü „Neuen Link senden“ wähle
+**Then** bekommt er sofort die Mail „Neues Passwort setzen“ (wie Story 3.5) in seiner Profilsprache, mit einem Link nach denselben Regeln (14 Tage, einmal verwendbar, ältere ungültig)
+**And** sein bisheriges Passwort gilt, bis er über den Link ein neues setzt
+**And** gesperrte Gäste bekommen keinen Link, und „Neue Links senden“ (Story 3.8) geht nur an Gäste ohne Passwort
+
 **Given** die Mail wird erzeugt
 **When** sie beim Gast ankommt
 **Then** ist sie in seiner Profilsprache (DE/FR/IT/EN), enthält Anrede, Einladungssatz, Button „Einladung öffnen“ mit dem Link aus der konfigurierten Basis-URL und den Hinweis „14 Tage gültig, nur einmal verwendbar“, aber keine Orte und keine Passwörter (NFR-4, NFR-7, AR-20, AR-23, UX-DR41)

@@ -15,7 +15,7 @@ public record LinkRegel(Art art, long letzterLink) {
     public enum Art {
         /** Einzelner Link durch den Administrator: auch wenn das Konto schon Links hat. */
         EINZELN,
-        /** Vom Kontoinhaber angefordert: auch mit Passwort. */
+        /** Vom Kontoinhaber oder vom Administrator zum Zuruecksetzen ausgeloest: auch mit Passwort. */
         PASSWORT_VERGESSEN,
         /** Einladungslauf: nur, wenn das Konto noch nie einen Link bekam. */
         ERSTER_LINK,

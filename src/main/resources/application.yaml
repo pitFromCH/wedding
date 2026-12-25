@@ -104,7 +104,8 @@ app:
   # Outbox-Scheduler: Pause zwischen zwei Laeufen (ISO-8601, z. B. PT10S); erster Lauf nach einer Pause.
   # warten: so lange warten "Neuen Link senden", "Erneut senden" und die Testmail hoechstens auf andere Mails;
   # danach meldet die Seite "noch unterwegs", und der Scheduler sendet die Mail.
-  # passwort-vergessen-fenster: hoechstens eine selbst angeforderte Link-Mail pro Konto in dieser Zeit.
+  # passwort-vergessen-fenster: in dieser Zeit nach einer Mail zum Zuruecksetzen (auch vom Admin ausgeloest)
+  # bekommt das Konto keine weitere selbst angeforderte; der Admin kann immer senden.
   versand:
     intervall: ${APP_VERSAND_INTERVALL:PT10S}
     warten: PT30S

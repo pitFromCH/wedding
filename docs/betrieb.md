@@ -141,7 +141,7 @@ Flyway migriert nur vorwärts. Ein Rollback ist darum **vorheriges Image + Resto
 | `APP_CONTEXT_PATH` | `/produktion` | Kontextpfad der App |
 | `APP_TLS_AKTIV` | `true` | `false` = reines HTTP (nur für Tests ohne Zertifikat; mit aktivem Gate nicht nutzbar, siehe „Lokal“) |
 | `APP_TLS_ORDNER` | `/data/tls` | Ordner mit `fullchain.pem` und `privkey.pem` |
-| `APP_VERSAND_PASSWORT_VERGESSEN_FENSTER` | `PT15M` | „Passwort vergessen“: höchstens eine Link-Mail pro Konto in dieser Zeit (ISO-8601, z. B. `PT30M`; mindestens `PT1M`, sonst bricht der Start ab); fehlgeschlagene Mails und vom Admin gesendete Links zählen nicht |
+| `APP_VERSAND_PASSWORT_VERGESSEN_FENSTER` | `PT15M` | „Passwort vergessen“: höchstens eine Link-Mail pro Konto in dieser Zeit (ISO-8601, z. B. `PT30M`; mindestens `PT1M`, sonst bricht der Start ab); fehlgeschlagene Mails und vom Admin gesendete Links an Gäste ohne Passwort zählen nicht |
 | `APP_VERSAND_ETAPPE` | `50` | Massenversand: Mails pro Etappe (mindestens 1); ein laufender Versand behält den Wert, mit dem er gestartet wurde |
 | `APP_VERSAND_PAUSE` | `PT1M` | Pause zwischen zwei Etappen (ISO-8601, mindestens `PT1S`) |
 | `APP_VERSAND_TAGESKONTINGENT` | `500` | Mails pro Kalendertag (Europe/Zurich, mindestens 1). Es zählen alle gesendeten Mails; ist es erreicht, wartet nur der Massenversand bis 00:00, einzelne Mails gehen weiter hinaus |

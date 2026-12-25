@@ -160,8 +160,9 @@ public class GaesteVerwaltung {
 
     /**
      * Sendet dem Gast sofort einen neuen persoenlichen Link (EINZEL-Auftrag im versand, aeltere Links
-     * werden erst mit dem erfolgreichen Versand ungueltig). Gesperrte Gaeste und Gaeste mit Passwort
-     * bekommen nichts. Wer schon einmal einen Link bekam, erhaelt den Text „Neuer Link“ statt der
+     * werden erst mit dem erfolgreichen Versand ungueltig). Gesperrte Gaeste bekommen nichts. Wer schon
+     * ein Passwort hat, erhaelt die Mail zum Zuruecksetzen; das bisherige gilt, bis ein neues gesetzt ist.
+     * Wer noch keines hat, aber schon einmal einen Link bekam, erhaelt den Text „Neuer Link“ statt der
      * Einladung. Bewusst ohne Transaktion: der Versand arbeitet in eigenen Transaktionen.
      *
      * @throws GastNichtGefundenException bei unbekannter ID
@@ -175,11 +176,9 @@ public class GaesteVerwaltung {
             LOG.info("Haushalt {}: kein Link, Konto gesperrt", id);
             return new LinkVersand(LinkErgebnis.GESPERRT, anzeigename);
         }
-        if (stand(konto).zustand() == LinkStand.Zustand.PASSWORT_GESETZT) {
-            LOG.info("Haushalt {}: kein Link, Passwort schon gesetzt", id);
-            return new LinkVersand(LinkErgebnis.PASSWORT_GESETZT, anzeigename);
-        }
-        Ausgang ausgang = versand.sendeLinkSofort(konto.id(), haushalt.getVorname());
+        Ausgang ausgang = stand(konto).zustand() == LinkStand.Zustand.PASSWORT_GESETZT
+                ? versand.sendePasswortLinkSofort(konto.id())
+                : versand.sendeLinkSofort(konto.id(), haushalt.getVorname());
         LOG.info("Haushalt {}: neuer Link {}", id, ausgang);
         return new LinkVersand(switch (ausgang) {
             case GESENDET -> LinkErgebnis.GESENDET;

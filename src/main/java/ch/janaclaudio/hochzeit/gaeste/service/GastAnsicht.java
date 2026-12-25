@@ -2,7 +2,6 @@ package ch.janaclaudio.hochzeit.gaeste.service;
 
 import ch.janaclaudio.hochzeit.common.Rolle;
 import ch.janaclaudio.hochzeit.common.Sprache;
-import ch.janaclaudio.hochzeit.gaeste.repository.Einladungsstatus;
 import java.util.List;
 
 /**
@@ -19,9 +18,9 @@ public record GastAnsicht(long id, String name, String vorname, String email, Li
         Sprache sprache, String einladung, int resttage, long haushaltVersion, long kontoVersion,
         boolean gesperrt) {
 
-    /** Ob „Neuen Link senden“ erlaubt ist: nicht gesperrt und noch kein Passwort. */
+    /** Ob „Neuen Link senden“ erlaubt ist: nicht gesperrt, auch mit Passwort. */
     public boolean linkSendbar() {
-        return !gesperrt && !Einladungsstatus.PASSWORT_GESETZT.name().equals(einladung);
+        return !gesperrt;
     }
 
     @Override

@@ -234,10 +234,10 @@ class LinkSeitenIT {
         assertThat(nochmals.body()).contains(UNGUELTIG, ">Abmelden</button>")
                 .doesNotContain("/produktion/login", ">Anmelden<");
 
-        // Gaeste-Liste: "Passwort gesetzt", kein Menuepunkt "Neuen Link senden".
+        // Gaeste-Liste: "Passwort gesetzt", der Menuepunkt "Neuen Link senden" bleibt.
         Browser admin = adminAngemeldet();
         String liste = admin.get("/admin/gaeste").body();
-        assertThat(liste).contains("Passwort gesetzt").doesNotContain("Neuen Link senden");
+        assertThat(liste).contains("Passwort gesetzt", "Neuen Link senden");
 
         assertThat(ausgabe.getAll()).contains("Passwort fuer Konto " + anna.konto() + " gesetzt")
                 .doesNotContain(TOKEN, PASSWORT, "anna@x.ch");

@@ -241,7 +241,8 @@ action_items:
     action: "Kleine Korrekturen: Hinweis „ältere Links ungültig“ in der Mail „Passwort
       vergessen“, Link „Anmelden“ auf der Seite „Link nicht mehr gültig“ (mit Story
       4.1), Vorname bei fehlgeschlagenen Aufträgen leeren (Y9, Y10, Y12).
-      Stand 2026-12-24: Link „Anmelden“ mit Story 4.1 erledigt, Rest offen."
+      Stand 2026-12-24: Link „Anmelden“ mit Story 4.1 erledigt. 2026-12-25: Hinweis
+      „ältere Links ungültig“ erledigt, Rest (Y12) offen."
     owner: "Dev"
     status: open
     ref: "_bmad-output/implementation-artifacts/epic-3-retro-2026-12-23.md"

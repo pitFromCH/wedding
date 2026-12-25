@@ -4,7 +4,7 @@
 
 [# th:utext="#{mail.passwort.knopf}" /]: [(${link})]
 
-[# th:utext="#{mail.link.hinweis(${tage})}" /]
+[# th:utext="#{mail.neuer-link.hinweis(${tage})}" /]
 
 [# th:utext="#{mail.passwort.ignorieren}" /]
 
